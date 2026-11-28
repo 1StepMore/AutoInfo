@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.0](https://github.com/1StepMore/AutoInfo/compare/v1.35.23...v1.36.0) (2026-11-28)
+
+
+### Features
+
+* **config:** 富格式 extract_fields 正式支持 ([#985](https://github.com/1StepMore/AutoInfo/issues/985)) ([fd231fd](https://github.com/1StepMore/AutoInfo/commit/fd231fdfb53720f5ecd3e7e4cd9f5aef52b8b52d))
+
 ## [1.35.23](https://github.com/1StepMore/AutoInfo/compare/v1.35.22...v1.35.23) (2026-11-28)
 
 

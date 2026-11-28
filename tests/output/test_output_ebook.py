@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import base64
 import io
-import shutil
 import zipfile
 from pathlib import Path
 
@@ -38,6 +37,7 @@ def _tmp_autoinfo_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_render_epub_roundtrip(tmp_path: Path) -> None:
     """render_epub produces a readable EPUB3 with spine, TOC, and language."""
+    pytest.importorskip("ebooklib")
     import ebooklib
     from ebooklib.epub import read_epub
 
@@ -68,6 +68,7 @@ def test_render_epub_roundtrip(tmp_path: Path) -> None:
 
 def test_epub_xhtml_wellformed() -> None:
     """Every chapter's XHTML parses under lxml (XML-well-formed)."""
+    pytest.importorskip("ebooklib")
     import ebooklib
 
     result = render_epub(
@@ -94,6 +95,7 @@ def test_epub_xhtml_wellformed() -> None:
 
 def test_render_epub_empty_chapters() -> None:
     """render_epub rejects an empty chapter list."""
+    pytest.importorskip("ebooklib")
     with pytest.raises(ValueError, match="zero chapters"):
         render_epub(title="Empty", author="AutoInfo", lang="en", chapters=[])
 
@@ -107,6 +109,7 @@ def test_render_epub_empty_chapter_body() -> None:
     kb-import-export validation scenario).  Empty bodies must render to a
     valid empty-paragraph fragment.
     """
+    pytest.importorskip("ebooklib")
     import ebooklib
     from ebooklib.epub import read_epub
 
@@ -133,6 +136,7 @@ def test_render_epub_empty_chapter_body() -> None:
 
 def test_render_audiobook_chapters(monkeypatch: pytest.MonkeyPatch) -> None:
     """render_audiobook returns a ZIP bundle + chaptered MP3 for N chapters."""
+    pytest.importorskip("mutagen")
     import autoinfo.output.ebook as ebook_mod
 
     fake_mp3 = b"ID3\x04\x00\x00\x00\x00\x00\x00fake"
@@ -180,12 +184,15 @@ def test_render_audiobook_empty_chapters() -> None:
         render_audiobook(chapters=[])
 
 
-@pytest.mark.skipif(
-    shutil.which("ebook-convert") is not None,
-    reason="calibre installed; can't test the missing-binary path",
-)
-def test_render_mobi_no_calibre() -> None:
+def test_render_mobi_no_calibre(monkeypatch: pytest.MonkeyPatch) -> None:
     """render_mobi raises RuntimeError with a calibre install hint."""
+    # render_epub is only used here to produce valid input bytes for
+    # render_mobi, so it still needs ebooklib — skip without it.
+    pytest.importorskip("ebooklib")
+    # Simulate a missing calibre binary instead of relying on the real
+    # environment, so the RuntimeError path is verified deterministically
+    # whether or not calibre happens to be installed.
+    monkeypatch.setattr("shutil.which", lambda name: None)
     epub_result = render_epub(
         title="Mobi Test",
         author="AutoInfo",

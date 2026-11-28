@@ -120,7 +120,9 @@ LLM-based structured extraction, summarization, and a queryable knowledge base.
 
 ```bash
 # Install
-pip install -e ".[dev]"
+pip install -e ".[dev,ebook]"
+# The `ebook` extra (ebooklib/mutagen) is required for EPUB/MOBI/audiobook
+# output and the full test suite; without it those tests skip.
 
 # Initialize with demo domain
 autoinfo init --demo medical-research

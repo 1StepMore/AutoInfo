@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.2](https://github.com/1StepMore/AutoInfo/compare/v1.36.1...v1.36.2) (2026-11-29)
+
+
+### Documentation
+
+* 写明平台支持 —— Windows/Linux 已验证，macOS 未验证 ([#996](https://github.com/1StepMore/AutoInfo/issues/996)) ([886ac09](https://github.com/1StepMore/AutoInfo/commit/886ac098f066908eb71d4da2ea101df420faf80d))
+
 ## [1.36.1](https://github.com/1StepMore/AutoInfo/compare/v1.36.0...v1.36.1) (2026-11-29)
 
 

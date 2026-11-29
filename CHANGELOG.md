@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.1](https://github.com/1StepMore/AutoInfo/compare/v1.36.0...v1.36.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **tests:** 可选依赖缺失时 skip + README 安装命令补 [ebook] ([#987](https://github.com/1StepMore/AutoInfo/issues/987)) ([#988](https://github.com/1StepMore/AutoInfo/issues/988)) ([6834f64](https://github.com/1StepMore/AutoInfo/commit/6834f648cde9ff658e13719f3020f8534c831936))
+
+
+### Tests
+
+* **cli:** 按 sys.executable 同目录定位 autoinfo，不再走 PATH ([#995](https://github.com/1StepMore/AutoInfo/issues/995)) ([e69faad](https://github.com/1StepMore/AutoInfo/commit/e69faadba73ebb5d48489abdabaadc5d713e6161)), closes [#993](https://github.com/1StepMore/AutoInfo/issues/993)
+
 ## [1.36.0](https://github.com/1StepMore/AutoInfo/compare/v1.35.23...v1.36.0) (2026-11-28)
 
 

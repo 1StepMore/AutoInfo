@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.3](https://github.com/1StepMore/AutoInfo/compare/v1.36.2...v1.36.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **output:** export 前先 init_db，首次导出不再抛裸 sqlite 错 ([#998](https://github.com/1StepMore/AutoInfo/issues/998)) ([41fd95b](https://github.com/1StepMore/AutoInfo/commit/41fd95b7d2ef83f0c177be9461e0f93605b8cc6f)), closes [#994](https://github.com/1StepMore/AutoInfo/issues/994)
+
+
+### Tests
+
+* Windows 路径健壮性 + kb parity 守卫粒度（[#990](https://github.com/1StepMore/AutoInfo/issues/990) [#991](https://github.com/1StepMore/AutoInfo/issues/991) 后续） ([#992](https://github.com/1StepMore/AutoInfo/issues/992)) ([328f299](https://github.com/1StepMore/AutoInfo/commit/328f299fe529078db888ca0db9168d233950c27c))
+
 ## [1.36.2](https://github.com/1StepMore/AutoInfo/compare/v1.36.1...v1.36.2) (2026-11-29)
 
 

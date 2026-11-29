@@ -405,4 +405,8 @@ jobs:
       # future additions must stay free of Chrome/ffmpeg/external-network
       # dependencies.
       - name: Windows-sensitive test subset
-        run: pytest tests/scripts/test_quality_gate.py tests/scripts/test_check_signoff_identity.py tests/gov/test_entry.py tests/gov/test_scan.py tests/mcp/test_mcp_dispatch.py tests/mcp/test_output_persistence.py tests/mcp/test_agent_callback_shutdown.py -q
+        # test_b11_fixes.py 是 Windows 专属用例（_run_cli_step 的进程组/pid 上报：POSIX 用
+        # setsid，Windows 用 CREATE_NEW_PROCESS_GROUP + taskkill /T），之前不在清单里 ⇒
+        # 它在真机上失败时无法与 CI 对照（#991）。本文件不依赖 Chrome/ffmpeg/外部网络，
+        # 符合本子集「future additions must stay free of …」的约定。
+        run: pytest tests/scripts/test_quality_gate.py tests/scripts/test_check_signoff_identity.py tests/gov/test_entry.py tests/gov/test_scan.py tests/mcp/test_mcp_dispatch.py tests/mcp/test_output_persistence.py tests/mcp/test_agent_callback_shutdown.py tests/integration/test_b11_fixes.py -q

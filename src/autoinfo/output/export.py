@@ -133,6 +133,13 @@ def export_kb(
     entries: list[dict[str, Any]] = []
     if db_path.exists():
         index = SQLiteIndex(db_path)
+        # The DB file can exist while the ``entries`` table does not: ``collect``
+        # creates the database, but the schema is only materialised by
+        # ``init_db()``. Without this, a first-run ``export`` (before ``process``)
+        # died with a bare ``sqlite3.OperationalError: no such table: entries``
+        # (#994). ``init_db`` is CREATE TABLE IF NOT EXISTS, so it is a no-op on
+        # an already-initialised KB.
+        index.init_db()
         if domain:
             entries = index.list_entries(domain, limit=99999)
         else:

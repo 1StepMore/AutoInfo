@@ -408,15 +408,21 @@ class TestB08SubprocessOrphan:
             # The child stays alive long enough to be inspected: it writes its
             # own pid to a file, then sleeps.  stdout is consumed by
             # communicate() inside the worker thread, hence the file channel.
-            # sys.executable carries no spaces here, and it must stay unquoted:
-            # a leading quote trips cmd.exe's /C quote-stripping, which nests a
-            # second cmd layer and changes the observed tree.
+            # sys.executable must stay QUOTED: a clone path carrying a space
+            # (the #990 Windows-exam checkout) makes cmd.exe resolve the bare
+            # token at the first space, the child never starts and the pid
+            # file is never written.  Quoting is safe here because the command
+            # carries three quoted spans (exe, body, pid path): with more than
+            # two quotes cmd's /C strip-first-and-last rule leaves the inner
+            # spans intact — verified through the real _run_cli_step, where a
+            # bare spaced interpreter fails with "not recognized" while the
+            # quoted one runs the child to completion.
             pid_path = tmp_path / "child.pid"
             py_code = (
                 "import os, sys, time; "
                 "open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(60)"
             )
-            command = f'{sys.executable} -c "{py_code}" "{pid_path}"'
+            command = f'"{sys.executable}" -c "{py_code}" "{pid_path}"'
             result: dict[str, Any] = {}
 
             def runner() -> None:

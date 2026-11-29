@@ -25,6 +25,22 @@ needs_runtime = pytest.mark.skipif(
 )
 
 
+def _domain_absent_from_runtime(domain: str) -> bool:
+    """True when neither the file tree nor the index has any row for `domain`.
+
+    The guard is evaluated at *test* time, not collection time: an earlier
+    test in the same session (E2E journeys, process runs) may create
+    `knowledge/` + `autoinfo.db` mid-run, and that runtime typically covers
+    only the domains it exercised (#990). A domain absent from both sides
+    carries no parity signal — skip it with a reason instead of failing on
+    `assert 0 > 0`. Presence on either side still runs the real comparison,
+    so a one-sided domain (file without row, or row without file) fails.
+    """
+    files = sum(_files_by_domain_tier().get((domain, tier), 0) for tier in TIERS)
+    rows = sum(_rows_by_domain_tier().get((domain, tier), 0) for tier in TIERS)
+    return files == 0 and rows == 0
+
+
 def _files_by_domain_tier() -> dict[tuple[str, str], int]:
     counts: dict[tuple[str, str], int] = {}
     for path in KNOWLEDGE.rglob("*.md"):
@@ -67,6 +83,11 @@ def test_no_index_row_points_at_missing_or_non_tier_file() -> None:
 @needs_runtime
 @pytest.mark.parametrize("domain", VERIFICATION_DOMAINS)
 def test_verification_domain_tier_counts_match(domain: str) -> None:
+    if _domain_absent_from_runtime(domain):
+        pytest.skip(
+            f"runtime KB has no data for domain {domain!r} "
+            "(neither files nor index rows — domain not exercised by this runtime)"
+        )
     files = {tier: _files_by_domain_tier().get((domain, tier), 0) for tier in TIERS}
     rows = {tier: _rows_by_domain_tier().get((domain, tier), 0) for tier in TIERS}
     assert rows == files

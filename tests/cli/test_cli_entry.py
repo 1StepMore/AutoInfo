@@ -9,15 +9,30 @@ must behave identically; this guards against regressions of the module entry
 from __future__ import annotations
 
 import inspect
-import shutil
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 import autoinfo.cli.__main__ as cli_main
 from autoinfo.cli import app as cli_app
 from tests._ansi import strip_ansi
+
+
+def _console_script(name: str) -> Path:
+    """绝对路径：与当前解释器同目录的 console script。
+
+    不能走 PATH（#993）：机器上可能还装着同一脚本的其它副本（编辑器 venv、
+    Hermes runtime venv、``pip install --user`` 等），一旦 ``autoinfo`` 命中
+    那一份，比较的就是两个**不同安装**的 help 渲染（不同 typer 版本带不带
+    ``<bool>`` 类型列），会稳定假红。``sys.executable`` 指向被测 venv，
+    它的同目录就是该 venv 的 scripts 目录。
+    """
+    suffix = ".exe" if os.name == "nt" else ""
+    return Path(sys.executable).parent / f"{name}{suffix}"
+
 
 
 def test_main_module_imports_cleanly() -> None:
@@ -67,8 +82,8 @@ def _normalize_help(text: str) -> list[str]:
 
 
 @pytest.mark.skipif(
-    shutil.which("autoinfo") is None,
-    reason="autoinfo console script not installed on PATH",
+    not _console_script("autoinfo").is_file(),
+    reason="autoinfo console script not installed next to the running interpreter",
 )
 def test_python_m_matches_console_script_help() -> None:
     """Module entry help is identical to the console script (same Typer app)."""
@@ -79,7 +94,7 @@ def test_python_m_matches_console_script_help() -> None:
         timeout=120,
     )
     script = subprocess.run(
-        ["autoinfo", "--help"],
+        [str(_console_script("autoinfo")), "--help"],
         capture_output=True,
         text=True,
         timeout=120,

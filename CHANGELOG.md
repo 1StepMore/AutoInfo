@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.4](https://github.com/1StepMore/AutoInfo/compare/v1.36.3...v1.36.4) (2026-11-30)
+
+
+### Documentation
+
+* **nightly:** 2026-11-27 夜跑台账（21/21 域、gap_units 0 @ efb84b6f） ([#977](https://github.com/1StepMore/AutoInfo/issues/977)) ([58f316a](https://github.com/1StepMore/AutoInfo/commit/58f316adf90ac4439eef922ec2bec593116a1c9a))
+
 ## [1.36.3](https://github.com/1StepMore/AutoInfo/compare/v1.36.2...v1.36.3) (2026-11-29)
 
 

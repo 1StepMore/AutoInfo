@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -1357,8 +1358,8 @@ class TestFacetedSearch:
 
         result = store.search_knowledge_base(
             query="IVF",
-            filter_date_from="2026-01-01",
-            filter_date_to="2026-12-31",
+            filter_date_from=(date.today() - timedelta(days=365)).isoformat(),
+            filter_date_to=(date.today() + timedelta(days=365)).isoformat(),
         )
         assert len(result["entries"]) >= 1
 

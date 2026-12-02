@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.5](https://github.com/1StepMore/AutoInfo/compare/v1.36.4...v1.36.5) (2026-12-02)
+
+
+### Tests
+
+* **freshness:** 用时钟推导替代未来日期字面量（[#1003](https://github.com/1StepMore/AutoInfo/issues/1003)） ([#1004](https://github.com/1StepMore/AutoInfo/issues/1004)) ([378b807](https://github.com/1StepMore/AutoInfo/commit/378b80790a0d2d4f9681c910deb159b91236f1dd))
+
 ## [1.36.4](https://github.com/1StepMore/AutoInfo/compare/v1.36.3...v1.36.4) (2026-11-30)
 
 

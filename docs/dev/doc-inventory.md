@@ -14,14 +14,14 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Metric | Value |
 |--------|-------|
 | Total files | 164 |
-| Total lines | 41787 |
+| Total lines | 41793 |
 | Active files | 132 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
 | Category — schemas | 4 files / 397 lines |
 | Category — adr | 16 files / 995 lines |
-| Category — specs | 12 files / 9959 lines |
+| Category — specs | 12 files / 9965 lines |
 | Category — validation-reports | 42 files / 7072 lines |
 | Category — docs/dev | 46 files / 11836 lines |
 | Category — docs/root | 10 files / 1655 lines |
@@ -117,7 +117,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/required-api-keys.md` | 167 | docs/dev | active | — |
 | `dev/research/综合报告-资讯付费与AI触达研究.md` | 702 | docs/dev | active | — |
 | `dev/source-diagnosis.md` | 176 | docs/dev | active | — |
-| `dev/specs/data-models.md` | 779 | specs | active | — |
+| `dev/specs/data-models.md` | 785 | specs | active | — |
 | `dev/specs/delivery.md` | 1315 | specs | active | — |
 | `dev/specs/end-user-matrix.yaml` | 1926 | specs | active | — |
 | `dev/specs/expectations.md` | 1229 | specs | active | — |

@@ -5183,6 +5183,7 @@ class KBStore:
                         related_concepts=fm.get("related_concepts", []),
                         linked_entries=fm.get("linked_entries", []),
                         quality_flags=fm.get("quality_flags", {}),
+                        quality_gate_status=fm.get("quality_gate_status", {}),
                         language=fm.get("language", ""),
                     )
                     self.index.index_entry(entry)
@@ -5512,12 +5513,23 @@ def _build_frontmatter(
 
     # Include quality gate flags in frontmatter for transparency
     flags: dict[str, bool] = dict(entry.quality_flags)
+    # Issue #1004: explicit tri-state per gate.  ``quality_flags`` keeps its
+    # original meaning (did the gate block?) for backward compatibility; this
+    # map disambiguates "ran and did not block" from "never ran".  Existing
+    # values are kept and overridden per gate by this run's results.
+    gate_status: dict[str, str] = dict(entry.quality_gate_status)
     tos_compliant: bool | None = None
     tos_classification: str | None = None
     if quality_results:
         # quality_results overrides entry.quality_flags when provided
         for gname, gresult in quality_results.items():
             flags[gname] = gresult.flagged
+            if not getattr(gresult, "judged", True):
+                gate_status[gname] = "unevaluated"
+            elif gresult.flagged:
+                gate_status[gname] = "flag"
+            else:
+                gate_status[gname] = "pass"
         # Extract ToS compliance metadata from G1-TosCompliance gate
         g1tos = quality_results.get("G1-TosCompliance")
         if g1tos is not None:
@@ -5525,6 +5537,8 @@ def _build_frontmatter(
             tos_classification = str(g1tos.details.get("source_tos", "")) or None
     if flags:
         data["quality_flags"] = flags
+    if gate_status:
+        data["quality_gate_status"] = gate_status
     if tos_compliant is not None:
         data["tos_compliant"] = tos_compliant
     if tos_classification is not None:

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.37.0](https://github.com/1StepMore/AutoInfo/compare/v1.36.6...v1.37.0) (2026-12-03)
+
+
+### Features
+
+* **quality:** 显式区分质量门未评估与通过 ([#1012](https://github.com/1StepMore/AutoInfo/issues/1012)) ([#1013](https://github.com/1StepMore/AutoInfo/issues/1013)) ([7e3566d](https://github.com/1StepMore/AutoInfo/commit/7e3566dfcb53b96fc274b383a8c24110e21588ff))
+
 ## [1.36.6](https://github.com/1StepMore/AutoInfo/compare/v1.36.5...v1.36.6) (2026-12-03)
 
 

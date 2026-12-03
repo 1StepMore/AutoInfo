@@ -126,6 +126,10 @@ quality_tier: 1          # 1-4, propagated from source config (G1 input)
 source_score: 90.0       # 0-100 deterministic credibility score from quality_tier via SOURCE_TIER_SCORE_MAP (E9)
 status: "active"       # "active" | "deprecated" | "archived"  ("deleted" is a DB column, not a status; `stale` is set via mark_stale flag)
 tier: "01-Raw"         # "01-Raw" | "02-Draft" | "03-Wiki"
+quality_flags:         # per-gate: did the gate block? (legacy boolean — false only means "not blocked")
+  G3-RelevanceScoring: true
+quality_gate_status:   # per-gate tri-state: "pass" | "flag" | "unevaluated" (#1004)
+  G3-RelevanceScoring: "pass"
 custom_fields:        # optional — domain extraction fields plus reserved product analysis key
   key_findings: ["..."]
   product_analysis:   # written during differentiated product generation (premium-briefing / enterprise-briefing / magazine-digest)
@@ -138,6 +142,8 @@ custom_fields:        # optional — domain extraction fields plus reserved prod
 ```
 
 `custom_fields["product_analysis"]` is persisted via `KBStore.update_entry_metadata` at product-generation time (no new store/tool) and is filterable through `search_knowledge_base(filter_custom_fields={...})` — dot-path into `custom_fields`, `""` = presence, non-empty = exact match, path-injection validated (see mcp-tools.md).
+
+`quality_flags` is a legacy boolean map: `false` only means "the gate did not block" — it does **not** tell you whether the gate ever ran. To judge whether a gate was actually evaluated, read `quality_gate_status`, whose values are `"pass"` (ran, did not block), `"flag"` (ran, flagged), or `"unevaluated"` (could not run — LLM unreachable/misconfigured, so `passed` is not a verdict). Entries written before #1004 have no `quality_gate_status` key; it reads back as `{}` and must not be treated as all-pass.
 
 ---
 

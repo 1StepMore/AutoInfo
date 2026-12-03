@@ -235,6 +235,11 @@ class KBEntry:
     related_concepts: list[str] = field(default_factory=list)
     linked_entries: list[str] = field(default_factory=list)
     quality_flags: dict[str, bool] = field(default_factory=dict)
+    # Issue #1004: per-gate tri-state verdict — "pass" / "flag" / "unevaluated".
+    # ``quality_flags`` alone cannot distinguish "gate ran and did not block"
+    # from "gate never ran" (both render as False); this field makes the
+    # distinction explicit.  Empty for entries written before #1004.
+    quality_gate_status: dict[str, str] = field(default_factory=dict)
     user_id: str = ""  # Multi-user support — empty string means "all users"
     version: int = 1
     previous_version: int = 0

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.36.6](https://github.com/1StepMore/AutoInfo/compare/v1.36.5...v1.36.6) (2026-12-03)
+
+
+### Bug Fixes
+
+* **validation:** exempt modal future dates from year-hallucination gate ([#1009](https://github.com/1StepMore/AutoInfo/issues/1009)) ([#1010](https://github.com/1StepMore/AutoInfo/issues/1010)) ([d53912f](https://github.com/1StepMore/AutoInfo/commit/d53912f08404d88cca2819c2b65626b8877c4904))
+
 ## [1.36.5](https://github.com/1StepMore/AutoInfo/compare/v1.36.4...v1.36.5) (2026-12-02)
 
 

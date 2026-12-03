@@ -440,6 +440,25 @@ _FORWARD_LOOKING_RE = re.compile(
     r"upcoming|could|strateg(?:y|ies)?)\b",
     re.IGNORECASE,
 )
+# #1009 — "modal future + on <Month> <D>, <YYYY>" is a SCHEDULED future date,
+# not a hallucinated completed-fact year.  English news routinely writes
+# "He will assume the role on February 8, 2027", which the generic
+# ``_FORWARD_LOOKING_RE`` verb list does not cover and which falls through
+# ``_MONTH_YEAR_RE`` (day present) to the bare ``_YEAR_RE`` branch.  Kept
+# deliberately STRICT — a modal verb, then at most 80 non-sentence chars, then
+# ``on <Month> <day>, <4-digit year>`` — so a bare ``will`` never exempts an
+# unrelated future year elsewhere in the same line (the match span decides,
+# see ``_is_modal_future_date``).  Optional markdown emphasis is tolerated
+# because products bold dates ("on **February 8, 2027**").
+_MODAL_FUTURE_DATE_RE = re.compile(
+    r"\b(?:will|shall|is expected to|are expected to|is set to|are set to"
+    r"|is scheduled to|are scheduled to|is due to|are due to|is slated to"
+    r"|take(?:s)? effect|go(?:es)? into effect)\b"
+    r"[^.\n]{0,80}?\bon\s+\*{0,2}\s*(?:January|February|March|April|May|June"
+    r"|July|August|September|October|November|December)\s+\d{1,2},"
+    r"\s*\*{0,2}\s*(?:18|19|20)\d{2}\b",
+    re.IGNORECASE,
+)
 # Chinese forward-looking / deadline markers (#851): mixed-corpus domains
 # (e.g. tech-ai-developer) produce Chinese-language products whose future
 # years sit in legitimate forward/deadline contexts — compliance deadlines
@@ -1007,6 +1026,11 @@ def _no_year_hallucination(text: str, domain: str, product: str) -> AssertionRes
                     "informational (source-grounded, not a failure): "
                     f"future bare month-year {m.group(0)!r} ({year})"
                 )
+            elif _is_modal_future_date(*_line_span(body, m)):
+                informational.append(
+                    "informational (forward-looking date, not a failure): "
+                    f"future date-year {m.group(0)!r} ({year})"
+                )
             else:
                 failures.append(f"future bare month-year {m.group(0)!r} ({year})")
         elif year < _MIN_PLAUSIBLE_YEAR:
@@ -1027,6 +1051,11 @@ def _no_year_hallucination(text: str, domain: str, product: str) -> AssertionRes
             if _is_source_grounded(raw_line, m.group(0)):
                 informational.append(
                     f"informational (source-grounded, not a failure): future year {year}"
+                )
+            elif _is_modal_future_date(*_line_span(body, m)):
+                informational.append(
+                    "informational (forward-looking date, not a failure): "
+                    f"future date-year {m.group(0)!r} ({year})"
                 )
             else:
                 failures.append(f"future year {year}")
@@ -1133,6 +1162,31 @@ def _is_forward_looking(text: str, m: re.Match[str]) -> bool:
         or _FROM_YEAR_RE.search(line)
         or _FOR_YEAR_RE.search(line)
     )
+
+
+def _is_modal_future_date(line: str, lo: int, hi: int) -> bool:
+    """#1009 — True when the year token at ``lo:hi`` (0-based, on ``line``)
+    falls INSIDE a "modal future + on <Month> <D>, <YYYY>" date phrase.
+
+    Span-scoped on purpose: a line may carry both a legitimate scheduled date
+    ("will assume the role on February 8, 2027") and a bare hallucinated year
+    ("Revenue in 2031 hit 4.2B") — only the year inside the phrase is
+    exempted, so a whole-line match is never enough.
+    """
+    for dm in _MODAL_FUTURE_DATE_RE.finditer(line):
+        if dm.start() <= lo and hi <= dm.end():
+            return True
+    return False
+
+
+def _line_span(text: str, m: re.Match[str]) -> tuple[str, int, int]:
+    """Return ``(line, lo, hi)`` — the line containing ``m`` plus the token's
+    0-based offsets within that line."""
+    line_start = text.rfind("\n", 0, m.start()) + 1
+    line_end = text.find("\n", m.end())
+    if line_end == -1:
+        line_end = len(text)
+    return text[line_start:line_end], m.start() - line_start, m.end() - line_start
 
 
 def _is_named_year(text: str, m: re.Match[str]) -> bool:

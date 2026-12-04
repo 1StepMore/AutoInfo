@@ -129,10 +129,28 @@ app = typer.Typer(
 )
 
 
+def _print_version(value: bool) -> bool:
+    """``--version`` as an eager option: print and exit before any command runs."""
+    if value:
+        from autoinfo._version import __version__
+
+        typer.echo(f"autoinfo {__version__}")
+        raise typer.Exit()
+    return value
+
+
 @app.callback()
 def main(
     ctx: typer.Context,
     json: bool = typer.Option(False, "--json", help="Enable JSON output"),
+    version: bool = typer.Option(
+        False,
+        "--version",
+        "-V",
+        is_eager=True,
+        callback=_print_version,
+        help="Show the AutoInfo version and exit.",
+    ),
 ) -> None:
     """AutoInfo CLI — collect, process, and manage your information."""
     load_user_env()

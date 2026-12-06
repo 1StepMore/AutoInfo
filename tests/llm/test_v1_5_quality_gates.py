@@ -1930,10 +1930,11 @@ class TestG0G4InProcessingPipeline:
             ),
             patch("autoinfo.process.KBStore", return_value=mock_store),
             patch.object(LLMExtractor, "_get_litellm", return_value=mock_extract_llm),
-            patch.object(
-                G4FactualConsistency,
-                "_get_litellm",
-                return_value=mock_g4_llm,
+            # G4 calls call_with_fallback (not _get_litellm); mock the real seam
+            # so the verdict is deterministic (#1027).
+            patch(
+                "autoinfo.quality.call_with_fallback",
+                return_value=mock_g4_llm.completion.return_value,
             ),
         ):
             from autoinfo.process import run_processing

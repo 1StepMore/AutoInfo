@@ -8,7 +8,7 @@ Covers:
     - G4FactualConsistency.check() when litellm is unavailable
     - G4 result stored in KB frontmatter via run_processing (--check-factual)
     - Without --check-factual, G4 is skipped
-    - G4 failure doesn't block the pipeline
+    - G4 failures fail closed (block storage, #1027)
 """
 
 from __future__ import annotations
@@ -235,7 +235,7 @@ class TestG4FactualConsistencyCheck:
     def test_handles_incomplete_json(
         self, sample_item: Item, sample_extraction: ExtractionResult
     ) -> None:
-        """LLM returns JSON missing 'contradiction' key → treated as no contradiction."""
+        """LLM returns JSON missing 'contradiction' → NOT judged, not a pass (#1027)."""
         mock_llm = _mock_litellm({"explanation": "No contradiction field"})
         with patch(
             "autoinfo.quality.call_with_fallback", return_value=mock_llm.completion.return_value
@@ -243,10 +243,12 @@ class TestG4FactualConsistencyCheck:
             g4 = G4FactualConsistency(model="test/test")
             result = g4.check(sample_item, sample_extraction)
 
-        # Missing key defaults to contradiction=False
-        assert result.passed is True
-        assert result.flagged is False
-        assert result.details["contradiction"] is False
+        # A missing verdict must fail closed, not default to "no contradiction".
+        assert result.passed is False
+        assert result.flagged is True
+        assert result.judged is False
+        assert result.details["contradiction"] is None
+        assert result.details["action"] == "block"
 
     def test_skips_when_no_summary(
         self, sample_item: Item, sample_extraction: ExtractionResult
@@ -354,7 +356,7 @@ class TestG4PipelineIntegration:
         process_items: list[Item],
         process_extraction: ExtractionResult,
     ) -> None:
-        """When --check-factual is set, G4 result is in quality_results."""
+        """When --check-factual is set, a G4 contradiction blocks storage."""
         mock_ext = MagicMock(return_value=process_extraction)
         mock_quality = MagicMock(return_value=_make_quality_results_base())
         # Mock G4 to return a contradiction
@@ -383,23 +385,11 @@ class TestG4PipelineIntegration:
 
             result = run_processing("medical-research", check_factual=True)
 
-        # Pipeline completed
-        assert result.kb_entries_created == 1
-        assert result.errors == []
-
-        # Verify G4 was called
+        # G4 ran and its contradiction verdict blocked storage (#1027)
         mock_g4_instance.check.assert_called_once()
-
-        # Verify G4 result was passed to store_entry (3rd positional arg)
-        call_args = mock_store.store_entry.call_args
-        assert call_args is not None
-        args, _ = call_args
-        quality_results = args[2] if len(args) > 2 else {}
-        assert "G4-SummaryFactual" in quality_results
-        assert quality_results["G4-SummaryFactual"].flagged is True
-
-        # Item log should contain g4 info
-        assert result.per_item_logs[0].get("g4_flagged") is True
+        assert result.kb_entries_created == 0
+        assert result.errors == []
+        mock_store.store_entry.assert_not_called()
 
     def test_g4_skipped_without_flag(
         self,
@@ -435,12 +425,12 @@ class TestG4PipelineIntegration:
         quality_results = args[2] if len(args) > 2 else {}
         assert "G4-SummaryFactual" not in quality_results
 
-    def test_g4_failure_does_not_block_pipeline(
+    def test_g4_failure_blocks_item_but_run_completes(
         self,
         process_items: list[Item],
         process_extraction: ExtractionResult,
     ) -> None:
-        """When G4 raises an exception, pipeline continues to next item."""
+        """A G4 exception fails closed: item blocked, run still completes."""
         mock_ext = MagicMock(return_value=process_extraction)
         mock_quality = MagicMock(return_value=_make_quality_results_base())
 
@@ -462,31 +452,24 @@ class TestG4PipelineIntegration:
         ):
             result = run_processing("medical-research", check_factual=True)
 
-        # Pipeline still completed
-        assert result.kb_entries_created == 1
+        # The run completed, but the unjudged G4 result blocked storage.
+        assert result.kb_entries_created == 0
         assert result.errors == []
-
-        # The fallback G4 result should be in quality_results (3rd positional arg)
-        call_args = mock_store.store_entry.call_args
-        args, _ = call_args
-        quality_results = args[2] if len(args) > 2 else {}
-        assert "G4-SummaryFactual" in quality_results
-        # The fallback result has contradiction=None (uncertain)
-        assert quality_results["G4-SummaryFactual"].details.get("contradiction") is None
+        mock_store.store_entry.assert_not_called()
 
     def test_g4_passed_flag_in_item_log(
         self,
         process_items: list[Item],
         process_extraction: ExtractionResult,
     ) -> None:
-        """Item log records g4_flagged and g4_contradiction."""
+        """Item log records g4_flagged and g4_contradiction on a passing item."""
         mock_ext = MagicMock(return_value=process_extraction)
         mock_quality = MagicMock(return_value=_make_quality_results_base())
         mock_g4_result = QualityResult(
             gate_name="G4-SummaryFactual",
-            passed=False,
-            flagged=True,
-            details={"contradiction": True, "explanation": "Mock contradiction"},
+            passed=True,
+            flagged=False,
+            details={"contradiction": False, "explanation": "Summary matches source."},
         )
 
         mock_entry = KBEntry(entry_id="test", title="test", domain="test")
@@ -508,5 +491,5 @@ class TestG4PipelineIntegration:
             result = run_processing("medical-research", check_factual=True)
 
         log = result.per_item_logs[0]
-        assert log.get("g4_flagged") is True
-        assert log.get("g4_contradiction") is True
+        assert log.get("g4_flagged") is False
+        assert log.get("g4_contradiction") is False

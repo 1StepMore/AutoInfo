@@ -1581,9 +1581,11 @@ def run_processing(
                 g4_result = gate_outcomes.get("G4-SummaryFactual")
                 if g4_result is not None:
                     quality_results["G4-SummaryFactual"] = g4_result
-                    # G4 hard gate: block action → skip storage
-                    # (G4 already writes its own diagnostics to _failed/ internally)
-                    if g4_result.details.get("action") == "block":
+                    # G4 hard gate: anything that is not an explicit "no
+                    # contradiction" verdict fails closed and skips storage
+                    # (a contradiction, an unjudged response, or an exception
+                    # — G4 writes its own diagnostics to _failed/ internally).
+                    if not g4_result.passed:
                         item_log["status"] = "g4_blocked"
                         logger.warning(
                             "G4 blocked item %s — skipping storage",

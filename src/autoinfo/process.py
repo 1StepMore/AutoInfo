@@ -979,6 +979,36 @@ def _write_failed_item(
     )
 
 
+def _resolve_gate_config(
+    config: Config | None, domain: str
+) -> dict[str, QualityGateConfig]:
+    """Resolve the effective quality-gate config for *domain*.
+
+    Precedence: defaults ← global ``quality_gates`` ← per-domain overrides.
+
+    Issue #170: a project config with NO ``quality_gates`` (the init template
+    only writes them for NEW projects) silently degrades G3 to lexical scoring,
+    which rejects multilingual / weak-keyword-hit content and leaves the KB
+    processing layer empty.  Issue #1028: a *partially* configured
+    ``quality_gates`` (e.g. only G3) left every other gate unconfigured, so G4
+    ran with ``retries=0`` (a single attempt).  Laying the documented defaults
+    underneath means only unconfigured gates inherit them; an explicit user
+    value — including ``retries: 0`` — always wins.
+    """
+    gate_config: dict[str, QualityGateConfig] = {}
+    if config is None:
+        # No config at all: gates resolve their own built-in defaults.
+        return gate_config
+    # Start with global quality_gates
+    gate_config.update(config.quality_gates)
+    # Override with domain-specific config
+    for d in config.domains:
+        if d.name == domain:
+            gate_config.update(d.quality_gates)
+            break
+    return {**default_quality_gates(), **gate_config}
+
+
 def run_processing(
     domain: str,
     model: str | None = None,
@@ -1202,23 +1232,9 @@ def run_processing(
                     )
                 break
 
-    # Resolve gate config: merge global defaults with domain overrides
-    gate_config: dict[str, QualityGateConfig] = {}
-    if config:
-        # Start with global quality_gates
-        gate_config.update(config.quality_gates)
-        # Override with domain-specific config
-        for d in config.domains:
-            if d.name == domain:
-                gate_config.update(d.quality_gates)
-                break
-    # Issue #170: a project config with NO quality_gates (init template only
-    # writes them for NEW projects) silently degrades G3 to lexical scoring,
-    # which rejects multilingual / weak-keyword-hit content and leaves the KB
-    # processing layer empty.  Apply the documented default gates (LLM retries
-    # on G3/G4/G5) when nothing is configured — same defaults `init` writes.
-    if config and not gate_config:
-        gate_config = default_quality_gates()
+    # Resolve gate config: defaults ← global ← domain overrides (issues #170,
+    # #1028 — a partial quality_gates block must not drop the other gates).
+    gate_config: dict[str, QualityGateConfig] = _resolve_gate_config(config, domain)
 
     # Resolve the domain config for keyword auto-discovery (#179): toggle,
     # AUTO_ADDED cap and minimum candidate length.  Defaults (on / 100 / 2)

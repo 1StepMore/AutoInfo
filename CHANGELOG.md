@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.37.2](https://github.com/1StepMore/AutoInfo/compare/v1.37.1...v1.37.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **quality:** G4 fails closed on contradiction, missing verdict, or error ([#1027](https://github.com/1StepMore/AutoInfo/issues/1027)) ([#1029](https://github.com/1StepMore/AutoInfo/issues/1029)) ([94d15a9](https://github.com/1StepMore/AutoInfo/commit/94d15a9c6b7e6c86774ec5fa0188d597b1e83980))
+
 ## [1.37.1](https://github.com/1StepMore/AutoInfo/compare/v1.37.0...v1.37.1) (2026-12-06)
 
 

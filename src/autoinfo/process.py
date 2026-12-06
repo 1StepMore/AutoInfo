@@ -1602,6 +1602,27 @@ def run_processing(
                 stats["logged"] = False
                 return item_log, stats
 
+            # Issue #1017: a gate configured with ``action: skip`` means "do not
+            # store this item".  G1/G1-ToS/G2 report that verdict in
+            # ``details["action"]``; honour it here — before Step c storage —
+            # so the configuration actually does something.  Only a gate that
+            # WITHHELD a pass can skip the item: passing results also echo the
+            # configured action (e.g. G2 annotates unique items with the dedup
+            # action), and those must keep flowing to storage.  G4/G7 ``block``
+            # keep their own statuses above (unchanged), and the default
+            # G1/G2 ``flag`` action keeps storing items.
+            for skip_gate, result in quality_results.items():
+                if not result.passed and str(result.details.get("action") or "") == "skip":
+                    item_log["status"] = "gate_skipped"
+                    item_log["skip_gate"] = skip_gate
+                    logger.info(
+                        "gate %s returned action=skip for item %s — skipping storage",
+                        skip_gate,
+                        item.id,
+                    )
+                    stats["logged"] = False
+                    return item_log, stats
+
             g1 = quality_results.get("G1-SourceAuthority")
             g2 = quality_results.get("G2-Dedup")
             g3 = quality_results.get("G3-RelevanceScoring")

@@ -1679,6 +1679,27 @@ class TestGateConfigIntegration:
 # ===================================================================
 
 
+class _PassingG4:
+    """G4 stub: constructs without an LLM and always passes.
+
+    The real gate resolves ``llm.judgment_model`` in ``__init__`` and raises
+    when no model is configured; tests that only care about the storage path
+    (#1027) should not depend on that resolution.
+    """
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        pass
+
+    def check(self, *args: object, **kwargs: object) -> QualityResult:
+        return QualityResult(
+            gate_name="G4-SummaryFactual",
+            passed=True,
+            score=1.0,
+            flagged=False,
+            details={"contradiction": False, "explanation": "Summary matches source."},
+        )
+
+
 class TestG0G4InProcessingPipeline:
     """G0 and G4 hard gate enforcement in ``run_processing()``.
 
@@ -1918,10 +1939,6 @@ class TestG0G4InProcessingPipeline:
             }
         )
 
-        mock_g4_llm = self._make_mock_litellm(
-            {"contradiction": False, "explanation": "Summary matches source."}
-        )
-
         with (
             patch("autoinfo.process.get_config_path", return_value=config_path),
             patch(
@@ -1930,12 +1947,12 @@ class TestG0G4InProcessingPipeline:
             ),
             patch("autoinfo.process.KBStore", return_value=mock_store),
             patch.object(LLMExtractor, "_get_litellm", return_value=mock_extract_llm),
-            # G4 calls call_with_fallback (not _get_litellm); mock the real seam
-            # so the verdict is deterministic (#1027).
-            patch(
-                "autoinfo.quality.call_with_fallback",
-                return_value=mock_g4_llm.completion.return_value,
-            ),
+            # #1027: stub the gate class itself — its constructor resolves the
+            # judgment model and raises when no LLM is configured (CI has no
+            # .autoinfo/config.yaml), so patching ``check`` alone never runs and
+            # the raised exception is now a blocking verdict.  Its parsing is
+            # covered by tests/llm/test_quality_g4.py.
+            patch("autoinfo.process.G4FactualConsistency", _PassingG4),
         ):
             from autoinfo.process import run_processing
 

@@ -7,12 +7,25 @@ so ``_decorate_tools`` mutation never leaks across calls.
 
 from __future__ import annotations
 
+import json
+import os
+from datetime import datetime, timezone
 from typing import Any
 
 from mcp.types import Tool
 
 from autoinfo.mcp import context as mcp_context
 from autoinfo.mcp.errors import ErrorCode, error_response
+
+# Issue #1020: gates whose "block" action is the platform's safety floor.
+# A downgrade from a blocking action (or a retries→0 collapse) on one of
+# these must be an explicit, reasoned, audited decision — never a silent
+# side effect of a partial ``set_gate_config`` call.
+_HARD_GATE_NAMES: frozenset[str] = frozenset(
+    {"G0-SchemaIntegrity", "G4-SummaryFactual"}
+)
+
+_MIN_DOWNGRADE_REASON_LEN = 10
 
 
 def build_tools() -> list[Tool]:
@@ -79,7 +92,15 @@ def build_tools() -> list[Tool]:
         ),
         Tool(
             name="set_gate_config",
-            description="Update gate configuration for a domain. Provide gate-specific fields (action, threshold, retries for quality gates; enabled, action_on_failure for delivery gates)",
+            description=(
+                "Update gate configuration for a domain. Provide gate-specific "
+                "fields (action, threshold, retries for quality gates; enabled, "
+                "action_on_failure for delivery gates). Downgrading a hard gate "
+                "(G0/G4: block→flag/skip or retries→0) is denied unless "
+                "allow_hard_downgrade=true and a reason (≥10 chars) are supplied. "
+                "Every change — allowed or denied — is appended to "
+                ".autoinfo/audit/gate_config.jsonl."
+            ),
             inputSchema={
                 "type": "object",
                 "properties": {
@@ -134,6 +155,23 @@ def build_tools() -> list[Tool]:
                                 "enum": ["block", "fallback", "flag"],
                             },
                         },
+                    },
+                    "allow_hard_downgrade": {
+                        "type": "boolean",
+                        "description": (
+                            "Explicit approval for downgrading a hard gate "
+                            "(block→flag/skip or retries→0). Required for such "
+                            "changes; ignored otherwise."
+                        ),
+                        "default": False,
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": (
+                            "Human-readable justification (≥10 characters) for a "
+                            "hard-gate downgrade. Required with "
+                            "allow_hard_downgrade; stored in the audit log."
+                        ),
                     },
                 },
                 "required": ["domain", "gate", "config"],
@@ -308,15 +346,156 @@ def _handle_get_gate_config(domain: str, gate: str) -> dict[str, Any]:
     }
 
 
+def _lookup_gate(mapping: dict[str, Any], gate: str) -> Any | None:
+    """Look *gate* up in a gate mapping, tolerating short/long key forms."""
+    if not mapping:
+        return None
+    if gate in mapping:
+        return mapping[gate]
+    from autoinfo.config import _GATE_CONFIG_KEY_MAP
+
+    canonical = _GATE_CONFIG_KEY_MAP.get(gate, gate)
+    if canonical in mapping:
+        return mapping[canonical]
+    for key, value in mapping.items():
+        if _GATE_CONFIG_KEY_MAP.get(str(key), str(key)) == canonical:
+            return value
+    return None
+
+
+def _current_quality_gate(
+    cfg: Any, domain_cfg: Any, gate: str
+) -> Any | None:
+    """Return the effective current quality gate (domain → global → default)."""
+    from autoinfo.config import _DEFAULT_QUALITY_GATES, QualityGateConfig
+
+    current = _lookup_gate(domain_cfg.quality_gates, gate) or _lookup_gate(
+        cfg.quality_gates, gate
+    )
+    if current is not None:
+        return current
+
+    short = gate.split("-", 1)[0]
+    default_raw = _DEFAULT_QUALITY_GATES.get(short)
+    if default_raw is None:
+        return None
+    return QualityGateConfig(
+        name=gate,
+        category=str(default_raw.get("category", "soft")),
+        retries=int(default_raw.get("retries", 0)),
+        retry_models=list(default_raw.get("retry_models", [])),
+        action=str(default_raw.get("action", "flag")),
+        threshold=default_raw.get("threshold", None),
+        window_days=int(default_raw.get("window_days", 0)),
+    )
+
+
+def _is_hard_gate(gate: str, current: Any | None, new: Any | None) -> bool:
+    """Return whether *gate* is a hard gate by name, category, or action."""
+    from autoinfo.config import _GATE_CONFIG_KEY_MAP, SOFT_GATE_ACTIONS
+
+    canonical = _GATE_CONFIG_KEY_MAP.get(gate, gate)
+    if gate in _HARD_GATE_NAMES or canonical in _HARD_GATE_NAMES:
+        return True
+    for gate_cfg in (current, new):
+        if gate_cfg is None:
+            continue
+        if getattr(gate_cfg, "category", "soft") == "hard":
+            return True
+        # An action outside SOFT_GATE_ACTIONS (i.e. "block") is a hard
+        # semantic even when the category was mislabelled.
+        if getattr(gate_cfg, "action", "flag") not in SOFT_GATE_ACTIONS:
+            return True
+    return False
+
+
+def _is_hard_downgrade(current: Any | None, new: Any | None) -> bool:
+    """Return whether the change weakens a hard gate's blocking behaviour."""
+    from autoinfo.config import HARD_GATE_ACTIONS
+
+    if current is None or new is None:
+        return False
+    before_action = str(getattr(current, "action", "flag"))
+    after_action = str(getattr(new, "action", "flag"))
+    if before_action in HARD_GATE_ACTIONS and after_action not in HARD_GATE_ACTIONS:
+        return True
+    before_retries = int(getattr(current, "retries", 0))
+    after_retries = int(getattr(new, "retries", 0))
+    return before_retries > 0 and after_retries == 0
+
+
+def _gate_snapshot(gate_cfg: Any | None) -> dict[str, Any]:
+    """Serialize a gate config for the audit record (name omitted)."""
+    if gate_cfg is None:
+        return {}
+    from dataclasses import asdict as _asdict
+
+    snapshot = _asdict(gate_cfg)
+    snapshot.pop("name", None)
+    return snapshot
+
+
+def _gate_audit_path() -> Any:
+    """Return ``<config_dir>/audit/gate_config.jsonl``."""
+    return mcp_context._config_path().parent / "audit" / "gate_config.jsonl"
+
+
+def _append_gate_audit(entry: dict[str, Any]) -> None:
+    """Append one JSON line to the gate-config audit log.
+
+    Creates the parent directory at ``0o700`` and the file at ``0o600``.
+    Raises on any I/O failure — the caller treats an unwritable audit log as
+    a hard failure (fail-closed).
+    """
+    path = _gate_audit_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    line = json.dumps(entry, ensure_ascii=False, default=str) + "\n"
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(line)
+    os.chmod(path, 0o600)
+
+
+def _gate_audit_entry(
+    *,
+    gate: str,
+    before: dict[str, Any],
+    after: dict[str, Any],
+    allowed: bool,
+    reason: str | None,
+    denied_because: str | None,
+) -> dict[str, Any]:
+    """Build one audit record with the canonical field set."""
+    return {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "actor": "mcp",
+        "gate": gate,
+        "before": before,
+        "after": after,
+        "allowed": allowed,
+        "reason": reason,
+        "denied_because": denied_because,
+    }
+
+
 def _handle_set_gate_config(
     domain: str,
     gate: str,
     config: dict[str, Any],
+    allow_hard_downgrade: bool = False,
+    reason: str | None = None,
 ) -> dict[str, Any]:
     """Update gate configuration for a domain.
 
     *config* should contain gate-specific fields (e.g. ``action``, ``threshold``
     for quality gates; ``enabled``, ``action_on_failure`` for delivery gates).
+
+    Issue #1020: downgrading a hard gate (G0/G4) from a blocking action to a
+    non-blocking one, or collapsing ``retries`` to 0, requires an explicit
+    ``allow_hard_downgrade=True`` plus a non-empty ``reason`` (≥10 chars).
+    Every attempt — allowed or denied — is appended to
+    ``<config_dir>/audit/gate_config.jsonl``; if the audit write fails the
+    change is not applied (fail-closed).
     """
     try:
         cfg = mcp_context._load_config()
@@ -345,6 +524,7 @@ def _handle_set_gate_config(
 
     new_gc: QualityGateConfig | None = None
     new_dc: DeliveryGateConfig | None = None
+    before_gate: Any | None = None
 
     if is_quality:
         new_gc = QualityGateConfig(
@@ -356,13 +536,88 @@ def _handle_set_gate_config(
             threshold=config.get("threshold", None),
             enabled=bool(config.get("enabled", True)),
         )
-        domain_cfg.quality_gates[gate] = new_gc
+        before_gate = _current_quality_gate(cfg, domain_cfg, gate)
     else:
         new_dc = DeliveryGateConfig(
             name=gate,
             enabled=bool(config.get("enabled", True)),
             action_on_failure=str(config.get("action_on_failure", "block")),
         )
+        before_gate = _lookup_gate(domain_cfg.delivery_gates, gate) or _lookup_gate(
+            cfg.delivery_gates, gate
+        )
+
+    new_gate: Any = new_gc if is_quality else new_dc
+    before_snapshot = _gate_snapshot(before_gate)
+    after_snapshot = _gate_snapshot(new_gate)
+
+    # -- Hard-gate downgrade guard (Issue #1020) -------------------------
+    downgrade = is_quality and _is_hard_gate(gate, before_gate, new_gc) and (
+        _is_hard_downgrade(before_gate, new_gc)
+    )
+    audit_reason = reason.strip() if isinstance(reason, str) else None
+    if audit_reason == "":
+        audit_reason = None
+
+    if downgrade:
+        approved = allow_hard_downgrade is True and audit_reason is not None and (
+            len(audit_reason) >= _MIN_DOWNGRADE_REASON_LEN
+        )
+        if not approved:
+            denied_because = (
+                f"hard-gate downgrade for '{gate}' requires "
+                "allow_hard_downgrade=true and a reason of at least "
+                f"{_MIN_DOWNGRADE_REASON_LEN} characters; configuration not written"
+            )
+            try:
+                _append_gate_audit(
+                    _gate_audit_entry(
+                        gate=gate,
+                        before=before_snapshot,
+                        after=after_snapshot,
+                        allowed=False,
+                        reason=audit_reason,
+                        denied_because=denied_because,
+                    )
+                )
+            except Exception as exc:
+                return mcp_context._error_from_exc(
+                    exc,
+                    "Gate config change denied and the audit log could not be written",
+                )
+            return error_response(
+                code=ErrorCode.CONFIRMATION_REQUIRED,
+                message=(
+                    f"Refusing to downgrade hard gate '{gate}' "
+                    f"({before_snapshot.get('action')} → {after_snapshot.get('action')}, "
+                    f"retries {before_snapshot.get('retries')} → {after_snapshot.get('retries')}). "
+                    f"Pass allow_hard_downgrade=true and reason (≥{_MIN_DOWNGRADE_REASON_LEN} chars) "
+                    "to proceed. No configuration was written."
+                ),
+                actionable=True,
+            )
+
+    # -- Audit before the write (fail-closed) ----------------------------
+    try:
+        _append_gate_audit(
+            _gate_audit_entry(
+                gate=gate,
+                before=before_snapshot,
+                after=after_snapshot,
+                allowed=True,
+                reason=audit_reason,
+                denied_because=None,
+            )
+        )
+    except Exception as exc:
+        return mcp_context._error_from_exc(
+            exc,
+            "Gate config audit log could not be written; configuration unchanged",
+        )
+
+    if is_quality and new_gc is not None:
+        domain_cfg.quality_gates[gate] = new_gc
+    elif new_dc is not None:
         domain_cfg.delivery_gates[gate] = new_dc
 
     mcp_context._save_config(cfg)

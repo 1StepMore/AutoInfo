@@ -3728,6 +3728,7 @@ def run_quality_gates(
     llm_timeout: float | None = None,
     llm_model: str | None = None,
     precomputed: dict[str, QualityResult] | None = None,
+    skip_gates: set[str] | None = None,
 ) -> dict[str, QualityResult]:
     """Run the collection-time quality gates on *item*, in canonical order.
 
@@ -3750,6 +3751,10 @@ def run_quality_gates(
         Optional gate-name → :class:`QualityResult` map of results already
         produced by the caller.  Those gates are NOT re-run (issue #583:
         the pipeline's pre-extraction G0 decision is reused here).
+    skip_gates:
+        Optional set of gate names to skip entirely — they are neither run
+        nor reported (issue #1019: the pipeline's concurrent G3 owns the
+        gate, so the serial pass must not compute a throwaway lexical score).
 
     Returns
     -------
@@ -3782,6 +3787,8 @@ def run_quality_gates(
     registry = _build_gate_registry(llm_model, llm_timeout)
     results: dict[str, QualityResult] = {}
     for name in QUALITY_GATE_ORDER:
+        if skip_gates and name in skip_gates:
+            continue
         if precomputed and name in precomputed:
             results[name] = precomputed[name]
             continue

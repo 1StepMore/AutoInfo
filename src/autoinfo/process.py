@@ -1392,13 +1392,6 @@ def run_processing(
                 or check_translation
                 or (config is not None and config.cefr.enabled)
             )
-            serial_gate_config: dict[str, QualityGateConfig] | None = gate_config
-            if run_concurrent_g3:
-                # G3 will be re-run concurrently — strip its config from the
-                # serial call so the serial G3 stays the cheap lexical score.
-                serial_gate_config = dict(gate_config) if gate_config else None
-                if serial_gate_config is not None:
-                    serial_gate_config.pop("G3-RelevanceScoring", None)
             quality_results = run_quality_gates(
                 item,
                 context={
@@ -1406,7 +1399,7 @@ def run_processing(
                     "existing_entries": existing_entries,
                     "topic_keywords": topic_keywords,
                 },
-                gate_config=serial_gate_config if serial_gate_config else None,
+                gate_config=gate_config,
                 llm_timeout=llm_timeout,
                 # Issue #173: the SERIAL G3 path (default CLI, no
                 # --check-factual) must score with the configured production
@@ -1414,9 +1407,12 @@ def run_processing(
                 llm_model=_g3_llm_model(proc_config),
                 # Issue #583: G0 already decided above; never re-run it.
                 precomputed={"G0-SchemaIntegrity": g0_check_result},
+                # Issue #1019: when G3 runs concurrently below it owns the
+                # gate — skip it here entirely instead of computing a
+                # throwaway lexical score and popping the result afterwards
+                # (which scored every item twice and paid the LLM cost twice).
+                skip_gates={"G3-RelevanceScoring"} if run_concurrent_g3 else None,
             )
-            if run_concurrent_g3:
-                quality_results.pop("G3-RelevanceScoring", None)
 
             # Step b1: post-extraction concurrent gates — G4 (when enabled),
             # G5 (when enabled), the CEFR LLM classification and G3 (when
@@ -1550,8 +1546,22 @@ def run_processing(
                     # so every LLM call failed and silently neutral-passed at
                     # score=50 (46/46 items flat 50, relevance filtering dead).
                     g3_model = _g3_llm_model(proc_config)
-                    g3 = G3RelevanceScoring(model=g3_model, timeout=llm_timeout)
-                    return g3.check(item, topic_keywords, threshold, g3_config)
+                    try:
+                        g3 = G3RelevanceScoring(model=g3_model, timeout=llm_timeout)
+                        return g3.check(item, topic_keywords, threshold, g3_config)
+                    except Exception as exc:
+                        # Issue #1019: match the serial G3 contract — an LLM
+                        # failure degrades to lexical scoring instead of
+                        # failing the whole item.
+                        logger.warning(
+                            "G3 relevance check failed for item %s: %s — "
+                            "falling back to lexical scoring",
+                            item.id,
+                            exc,
+                        )
+                        return G3RelevanceScoring(model="", timeout=llm_timeout).check(
+                            item, topic_keywords, threshold, None
+                        )
 
                 sub_tasks.append(("G3-RelevanceScoring", _run_g3))
             # Step b2: run the concurrent gates and emit their results in

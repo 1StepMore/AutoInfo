@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.0](https://github.com/1StepMore/AutoInfo/compare/v1.37.2...v1.38.0) (2026-12-06)
+
+
+### Features
+
+* **mcp:** guard hard-gate downgrades and audit gate config changes ([#1020](https://github.com/1StepMore/AutoInfo/issues/1020)) ([#1033](https://github.com/1StepMore/AutoInfo/issues/1033)) ([8be448b](https://github.com/1StepMore/AutoInfo/commit/8be448bc2a3fde34cdc0e66df30b3b6d6b9cfc7b))
+
+
+### Bug Fixes
+
+* **process:** keep default quality gates with partial config ([#1028](https://github.com/1StepMore/AutoInfo/issues/1028)) ([#1031](https://github.com/1StepMore/AutoInfo/issues/1031)) ([4f475eb](https://github.com/1StepMore/AutoInfo/commit/4f475ebcb524a03e19a0d71b38ebbe6122afc093))
+
 ## [1.37.2](https://github.com/1StepMore/AutoInfo/compare/v1.37.1...v1.37.2) (2026-12-06)
 
 

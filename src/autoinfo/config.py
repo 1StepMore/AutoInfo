@@ -202,6 +202,13 @@ SOURCE_CORE_KEYS: frozenset[str] = frozenset(
 HARD_GATE_ACTIONS: frozenset[str] = frozenset({"block", "retry"})
 SOFT_GATE_ACTIONS: frozenset[str] = frozenset({"retry", "flag", "skip", "archive"})
 
+# Issue #1017: only these gates actually drive a retry chain in the pipeline
+# (the ``retry_with_escalation`` call sites in ``quality.py``).  A gate that
+# declares ``retries > 0`` outside this set is inert configuration — the
+# validator warns instead of failing, so existing configs keep loading while
+# no longer pretending the setting does something.
+_RETRY_CAPABLE_GATES: frozenset[str] = frozenset({"G0", "G3", "G4"})
+
 # ---------------------------------------------------------------------------
 # Per-task LLM routing (config-driven, never a vendor/model code constant)
 # ---------------------------------------------------------------------------
@@ -1377,6 +1384,23 @@ def validate_config(config: Config) -> list[str]:
                 f"'retry', 'flag', 'skip', or 'archive', got '{gc.action}'"
             )
 
+        # Issue #1017: ``retries`` only means something on the gates that run a
+        # retry chain (see ``_RETRY_CAPABLE_GATES``).  Accept either config key
+        # form — short (``G5``) or canonical long (``G5-TranslationAccuracy``) —
+        # and normalise to the short name for the comparison.
+        short_gate = str(gate_name).split("-", 1)[0]
+        if gc.retries > 0 and short_gate not in _RETRY_CAPABLE_GATES:
+            logger.warning(
+                "quality_gates.%s (%s): retries=%d is configured but %s has no "
+                "retry chain — the setting will not take effect (retries are "
+                "only honoured for %s)",
+                gate_name,
+                scope,
+                gc.retries,
+                short_gate,
+                ", ".join(sorted(_RETRY_CAPABLE_GATES)),
+            )
+
     active_domains = [d for d in config.domains if d.active]
     if not active_domains:
         errors.append("at least one domain must be active")
@@ -1417,7 +1441,7 @@ _DEFAULT_QUALITY_GATES: Final[dict[str, dict[str, Any]]] = {
         "retries": 3,
         "action": "block",
     },
-    "G5": {"category": "soft", "retries": 2, "action": "flag"},
+    "G5": {"category": "soft", "action": "flag"},
     "G7": {"category": "soft", "action": "flag"},
 }
 

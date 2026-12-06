@@ -1468,7 +1468,15 @@ class G4FactualConsistency:
 
                 raw_content: str = response.choices[0].message.content
                 parsed = parse_json_response(raw_content)
-                contradiction = bool(parsed.get("contradiction", False))
+                # Issue #1027: a well-formed JSON body without an explicit
+                # verdict is NOT a pass.  Treat a missing/null
+                # ``contradiction`` as an unjudged response (the except path
+                # below records judged=False and blocks storage) instead of
+                # defaulting to "no contradiction".
+                verdict = parsed.get("contradiction")
+                if verdict is None:
+                    raise KeyError("missing 'contradiction' field in LLM response")
+                contradiction = bool(verdict)
                 explanation = str(parsed.get("explanation", ""))
 
                 if not contradiction:
@@ -1509,6 +1517,7 @@ class G4FactualConsistency:
                         judged=False,
                         details={
                             "contradiction": None,
+                            "action": "block",
                             "explanation": f"Failed to parse LLM response: {exc}",
                         },
                     )
@@ -1535,6 +1544,7 @@ class G4FactualConsistency:
                         judged=False,
                         details={
                             "contradiction": None,
+                            "action": "block",
                             "explanation": f"LLM check failed: {exc}",
                         },
                     )
@@ -1590,6 +1600,7 @@ class G4FactualConsistency:
             score=0.0,
             details={
                 "contradiction": True,
+                "action": "block",
                 "explanation": fallback_explanation,
             },
         )

@@ -2,6 +2,15 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.37.1](https://github.com/1StepMore/AutoInfo/compare/v1.37.0...v1.37.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **config:** honor skip action and drop G5's fake retries ([#1017](https://github.com/1StepMore/AutoInfo/issues/1017)) ([#1024](https://github.com/1StepMore/AutoInfo/issues/1024)) ([e9525d4](https://github.com/1StepMore/AutoInfo/commit/e9525d47d2b5f218dee88f548ad333dd492a7b76))
+* **process:** evaluate G3 exactly once per item ([#1019](https://github.com/1StepMore/AutoInfo/issues/1019)) ([#1025](https://github.com/1StepMore/AutoInfo/issues/1025)) ([f9941ff](https://github.com/1StepMore/AutoInfo/commit/f9941ff3d9710aed8a4dceeaf97948ae30fc18ca))
+* **quality:** G4 retry escalation follows deployment fallback, not vendor constants ([#1018](https://github.com/1StepMore/AutoInfo/issues/1018)) ([#1023](https://github.com/1StepMore/AutoInfo/issues/1023)) ([7e6f289](https://github.com/1StepMore/AutoInfo/commit/7e6f289457f6fd3f05dda63a84ead206d4e25da3))
+
 ## [1.37.0](https://github.com/1StepMore/AutoInfo/compare/v1.36.6...v1.37.0) (2026-12-03)
 
 

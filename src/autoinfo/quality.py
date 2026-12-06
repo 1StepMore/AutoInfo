@@ -119,17 +119,27 @@ def _resolve_escalation_models(exclude: str = "") -> list[str]:
     retries remain valid, so escalation is an enhancement, not a requirement.
     """
     from autoinfo.config import get_config_path, load_config  # noqa: PLC0415
+    from autoinfo.defaults import DEFAULT_PROVIDER  # noqa: PLC0415
+    from autoinfo.llm import _litellm_model_name  # noqa: PLC0415
 
     try:
         path = get_config_path()
         if path is None:
             return []
         config = load_config(path)
+        # Mirror call_with_fallback's construction exactly (llm.py): an
+        # empty-provider fallback inherits the primary provider (not the
+        # resolve_model() historical ``openrouter`` default), and a fallback
+        # that normalizes to the primary must not be retried as an escalation.
+        provider = config.llm.provider or DEFAULT_PROVIDER
+        primary = _litellm_model_name(exclude or config.llm.resolve_model() or "", provider)
         models: list[str] = []
-        for entry in config.llm.fallback:
-            model = entry.resolve_model()
-            if model and model != exclude and model not in models:
-                models.append(model)
+        for fb in config.llm.fallback:
+            fb_provider = fb.provider or provider
+            fb_full = _litellm_model_name(fb.model or config.llm.model or "", fb_provider)
+            if not fb_full or fb_full == primary or fb_full in models:
+                continue
+            models.append(fb_full)
         return models
     except Exception:
         return []

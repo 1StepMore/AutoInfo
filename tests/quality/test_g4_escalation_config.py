@@ -79,6 +79,31 @@ def test_resolve_escalation_models_reads_llm_fallback(
     ]
 
 
+def test_resolve_escalation_models_inherits_primary_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Empty-provider fallbacks normalize like call_with_fallback (#1018).
+
+    ``resolve_model()`` would default those entries to ``openrouter/``, which
+    would send the retry to the wrong provider; the primary provider must be
+    inherited instead, and entries equal to the excluded primary dropped.
+    """
+    _install_config(
+        monkeypatch,
+        _fake_config(
+            [
+                LLMConfig(model="fallback-b"),
+                LLMConfig(model="primary-model"),
+            ]
+        ),
+    )
+
+    models = quality._resolve_escalation_models(exclude="openai/primary-model")
+
+    assert models == ["openai/fallback-b"]
+    assert "openrouter/fallback-b" not in models
+
+
 def test_resolve_escalation_models_empty_when_unconfigured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

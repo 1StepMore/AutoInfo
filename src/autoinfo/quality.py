@@ -110,6 +110,31 @@ def _resolve_deployment_judgment_model(task_name: str = "") -> str:
     )
 
 
+def _resolve_escalation_models(exclude: str = "") -> list[str]:
+    """Return deployment-configured fallback models for retry escalation.
+
+    Issue #1018: escalating G4 retries to a *different* model must follow the
+    deployment's own ``llm.fallback`` chain instead of a code-constant vendor
+    list.  Any failure or an unconfigured chain yields ``[]`` — same-model
+    retries remain valid, so escalation is an enhancement, not a requirement.
+    """
+    from autoinfo.config import get_config_path, load_config  # noqa: PLC0415
+
+    try:
+        path = get_config_path()
+        if path is None:
+            return []
+        config = load_config(path)
+        models: list[str] = []
+        for entry in config.llm.fallback:
+            model = entry.resolve_model()
+            if model and model != exclude and model not in models:
+                models.append(model)
+        return models
+    except Exception:
+        return []
+
+
 def _resolve_optional_llm_model() -> str:
     """Resolve the deployment's configured model, or "" when unconfigured.
 
@@ -1388,6 +1413,10 @@ class G4FactualConsistency:
         retry_models = (
             list(gate_config.retry_models) if gate_config is not None and retrying else []
         )
+        if not retry_models and retrying:
+            # Issue #1018: no explicit escalation models -> use the
+            # deployment's own fallback chain, never a code-constant list.
+            retry_models = _resolve_escalation_models(exclude=self._model)
         models = [self._model] + retry_models
 
         retry_log: list[dict[str, Any]] = []

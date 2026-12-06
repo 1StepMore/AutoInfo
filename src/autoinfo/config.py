@@ -1409,10 +1409,12 @@ _DEFAULT_QUALITY_GATES: Final[dict[str, dict[str, Any]]] = {
     "G1-TosCompliance": {"category": "soft", "action": "flag"},
     "G2": {"category": "soft", "action": "flag", "window_days": 30},
     "G3": {"category": "soft", "retries": 2, "action": "archive", "threshold": 30},
+    # Issue #1018: retry escalation follows the deployment's own
+    # ``llm.fallback`` chain (resolved at check time), never a vendor list
+    # baked into this template.
     "G4": {
         "category": "hard",
         "retries": 3,
-        "retry_models": ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4"],
         "action": "block",
     },
     "G5": {"category": "soft", "retries": 2, "action": "flag"},

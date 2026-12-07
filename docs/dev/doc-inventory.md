@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 164 |
-| Total lines | 41793 |
-| Active files | 132 |
+| Total files | 165 |
+| Total lines | 42131 |
+| Active files | 133 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 12 files / 9965 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 46 files / 11836 lines |
+| Category — docs/dev | 47 files / 12174 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -189,6 +189,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `project-analysis-2026-10-29.md` | 210 | docs/root | active | — |
 | `project-evaluation-2026-09-06.md` | 288 | docs/root | active | — |
 | `project-health-assessment-2026-09-17.md` | 441 | docs/root | active | — |
+| `rules/decision-layer.md` | 338 | docs/dev | active | — |
 | `schemas/knowledge-base-export-v1.json` | 72 | schemas | active | — |
 | `schemas/knowledge-digest-v1.json` | 154 | schemas | active | — |
 | `schemas/knowledge-presentation-v1.json` | 72 | schemas | active | — |

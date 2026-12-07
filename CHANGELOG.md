@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.2](https://github.com/1StepMore/AutoInfo/compare/v1.38.1...v1.38.2) (2026-12-07)
+
+
+### Miscellaneous Chores
+
+* **governance:** gate the rule card against the tree ([#1037](https://github.com/1StepMore/AutoInfo/issues/1037)) ([2b282c9](https://github.com/1StepMore/AutoInfo/commit/2b282c9e6c4c402afed679b68ea1e40ce40dc41f))
+
 ## [1.38.1](https://github.com/1StepMore/AutoInfo/compare/v1.38.0...v1.38.1) (2026-12-07)
 
 

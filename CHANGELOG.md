@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.1](https://github.com/1StepMore/AutoInfo/compare/v1.38.0...v1.38.1) (2026-12-07)
+
+
+### Documentation
+
+* **rules:** add the decision-layer rule card ([#1035](https://github.com/1StepMore/AutoInfo/issues/1035)) ([a5f7d26](https://github.com/1StepMore/AutoInfo/commit/a5f7d26dac5301ad7ec05e9ec3db5f6afe125779))
+
 ## [1.38.0](https://github.com/1StepMore/AutoInfo/compare/v1.37.2...v1.38.0) (2026-12-06)
 
 

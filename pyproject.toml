@@ -96,6 +96,11 @@ dev = [
     # fail-loud by design — a missing psutil must fail them with an explicit
     # ImportError, so it has to be declared, not inherited transitively.
     "psutil>=5.9",
+    # Imported directly by tests but previously only present transitively
+    # (#1040). Declared at the major floor of the version the suite runs on, so
+    # a transitive-dependency reshuffle upstream cannot silently remove them.
+    "anyio>=4.0",   # tests/mcp: uses anyio primitives directly, not via httpx
+    "vcrpy>=8.0",   # tests/collectors: pytest-vcr is only the plugin, not the vcr package
 ]
 web = [
     "playwright>=1.45",

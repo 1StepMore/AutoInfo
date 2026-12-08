@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.3](https://github.com/1StepMore/AutoInfo/compare/v1.38.2...v1.38.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **cli:** topics group 标注弃用，指向 topic-group ([#1044](https://github.com/1StepMore/AutoInfo/issues/1044)) ([7bffa6c](https://github.com/1StepMore/AutoInfo/commit/7bffa6cf9d620bb07040bccdc574e6fa7b11f25c)), closes [#1043](https://github.com/1StepMore/AutoInfo/issues/1043)
+
+
+### Tests
+
+* **deps:** declare anyio and vcrpy instead of inheriting them from httpx ([#1041](https://github.com/1StepMore/AutoInfo/issues/1041)) ([3a74dc7](https://github.com/1StepMore/AutoInfo/commit/3a74dc7596265c4c9e28700e67cc09a35606eb9e))
+
 ## [1.38.2](https://github.com/1StepMore/AutoInfo/compare/v1.38.1...v1.38.2) (2026-12-07)
 
 

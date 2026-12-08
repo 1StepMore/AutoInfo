@@ -414,8 +414,27 @@ def keywords(
 # ---------------------------------------------------------------------------
 
 
-group_app = typer.Typer(help="Manage topic groups")
+group_app = typer.Typer(help="Deprecated: use 'topics topic-group' instead")
 app.add_typer(group_app, name="group")
+
+
+def _warn_group_deprecated(replacement: str) -> None:
+    """Point callers at the MCP-mirroring verb without breaking the old one.
+
+    ``topics group add`` (positional topic, --domain required) and
+    ``topics topic-group add`` (repeatable --topic, --domain optional) do the
+    same thing with different ergonomics. Two spellings for one action is
+    exactly the ambiguity that made #1043: an agent reading --help has to
+    pick one, and nothing says which is canonical.
+
+    The old spelling stays (it is public CLI surface), but it says on stderr
+    which one is canonical, so the next caller picks right.
+    """
+    typer.echo(
+        f"Note: 'topics group' is deprecated; use 'topics topic-group {replacement}' "
+        f"(mirrors MCP, --domain optional, --topic repeatable).",
+        err=True,
+    )
 
 
 @group_app.command("add")
@@ -424,7 +443,11 @@ def group_add(
     topic: str = typer.Argument(..., help="Topic name"),
     group: str = typer.Option(..., "--group", help="Group name to assign"),
 ) -> None:
-    """Assign a group to a topic."""
+    """Assign a group to a topic.
+
+    Deprecated — use ``topics topic-group add``.
+    """
+    _warn_group_deprecated("add")
     _ensure_config()
     config_path = get_config_path()
     if config_path is None:
@@ -462,7 +485,11 @@ def group_remove(
     domain: str = typer.Option(..., "--domain", help="Domain the topic belongs to"),
     topic: str = typer.Argument(..., help="Topic name"),
 ) -> None:
-    """Remove group assignment from a topic."""
+    """Remove group assignment from a topic.
+
+    Deprecated — use ``topics topic-group remove``.
+    """
+    _warn_group_deprecated("remove")
     _ensure_config()
     config_path = get_config_path()
     if config_path is None:

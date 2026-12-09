@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.5](https://github.com/1StepMore/AutoInfo/compare/v1.38.4...v1.38.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **process:** 失败条目仍入库，但摘要明说「占位」与续跑方式（[#1047](https://github.com/1StepMore/AutoInfo/issues/1047)） ([#1050](https://github.com/1StepMore/AutoInfo/issues/1050)) ([b453870](https://github.com/1StepMore/AutoInfo/commit/b453870ea10ce4756b517c9096cc490fb7f0818f))
+
 ## [1.38.4](https://github.com/1StepMore/AutoInfo/compare/v1.38.3...v1.38.4) (2026-12-09)
 
 

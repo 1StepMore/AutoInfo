@@ -19,7 +19,7 @@ import json
 
 import typer
 
-from autoinfo.process import ProcessResult, run_processing
+from autoinfo.process import ProcessResult, credential_preflight_block, run_processing
 
 from ._output import emit_if_global, fail_if_global  # noqa: E402
 
@@ -85,16 +85,25 @@ def process(
 ) -> None:
     """Process collected items (LLM extraction, quality gates G1-G5, KB storage)."""
     try:
-        result = run_processing(
-            domain=domain,
-            topic=topic,
-            model=model,
-            batch_size=batch_size,
-            check_factual=check_factual,
-            check_translation=check_translation,
-            resume_from=resume_from,
-            since_days=since_days,
-            newest_first=newest_first,
+        # Fail-fast credential pre-flight (#1047): with no resolvable key every
+        # item would retry the same dead credential.  Checked here, before the
+        # pipeline, so run_processing keeps its exact signature for callers
+        # that inject their own LLM path.
+        blocked = credential_preflight_block(domain)
+        result = (
+            blocked
+            if blocked is not None
+            else run_processing(
+                domain=domain,
+                topic=topic,
+                model=model,
+                batch_size=batch_size,
+                check_factual=check_factual,
+                check_translation=check_translation,
+                resume_from=resume_from,
+                since_days=since_days,
+                newest_first=newest_first,
+            )
         )
     except FileNotFoundError as exc:
         # Environment/config error (#725): run aborted → 1.
@@ -145,10 +154,15 @@ def process(
             "extraction_failed": result.extraction_failed,
             "errors": result.errors,
             "g0_blocked": result.g0_blocked,
+            "credential_blocked": result.credential_blocked,
+            "blocked_reason": result.blocked_reason,
             "duration_s": result.duration_s,
             "per_item_logs": result.per_item_logs,
         }
         if emit_if_global(full):
+            if result.credential_blocked:
+                # #1047: environment error (no usable LLM credential) → 1.
+                raise typer.Exit(code=1)
             if result.errors or result.g0_blocked:
                 # Partial dirty-data failure (#725/#751) → 2.
                 raise typer.Exit(code=EXIT_PARTIAL_FAILURE)
@@ -157,6 +171,11 @@ def process(
             typer.echo(json.dumps(full, ensure_ascii=False, indent=2))
         else:
             _print_human(result)
+
+    if result.credential_blocked:
+        # #1047: the run stopped before touching any item; that is an
+        # environment error (rc 1), not dirty data (rc 2).
+        raise typer.Exit(code=1)
 
     # Partial dirty-data failure (#725): the run completed but some items
     # failed → exit 2, still non-zero (rc == 0 schedulers unaffected); the
@@ -208,12 +227,20 @@ def _print_human(result: ProcessResult) -> None:
 
     # Summary line
     typer.echo("")
+    if result.credential_blocked:
+        # #1047: name the machine-readable block and what is needed, before
+        # the summary numbers — "0 entries created" alone reads like a no-op.
+        typer.echo(result.blocked_reason, err=True)
     summary_parts = [
         f"Summary: {result.total_items} items → "
         f"{result.passed_gates} passed G1-G3 → "
         f"{result.kb_entries_created} KB entries created "
         f"({result.duration_s:.1f}s)",
     ]
+    if result.errors and result.kb_entries_created == 0:
+        # Nothing usable came out of this run — say it in words, not numbers
+        # only (#1047: 69 empty-summary entries used to read as "69 created").
+        summary_parts.append(f"  ⚠ 0 usable entries ({len(result.errors)} failed)")
     if not result.is_complete:
         summary_parts.append(
             f"  Batch progress: {result.processed_count} processed, "

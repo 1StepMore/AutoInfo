@@ -34,7 +34,9 @@ from autoinfo.config import (
     QualityGateConfig,
     default_quality_gates,
     get_config_path,
+    llm_fallback_health,
     load_config,
+    resolve_primary_api_key,
 )
 from autoinfo.defaults import MIN_KB_CONTENT_CHARS
 from autoinfo.kb import (
@@ -372,6 +374,8 @@ class ProcessResult:
     extraction_failed: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
     g0_blocked: int = 0
+    credential_blocked: bool = False
+    blocked_reason: str = ""
     duration_s: float = 0.0
     per_item_logs: list[dict[str, Any]] = field(default_factory=list)
     token_usage: dict[str, Any] = field(
@@ -381,6 +385,84 @@ class ProcessResult:
             "total_tokens": 0,
             "items_with_usage": 0,
         }
+    )
+
+
+# ---------------------------------------------------------------------------
+# LLM credential pre-flight (#1047)
+# ---------------------------------------------------------------------------
+
+
+def _usable_fallback_statuses() -> frozenset[str]:
+    """Fallback ``key_status`` values that mean the entry can authenticate."""
+    return frozenset({"explicit", "explicit_env", "inherited_same_gateway"})
+
+
+def _has_usable_llm_credential(config: Config) -> bool:
+    """Return ``True`` when at least one LLM entry can obtain a credential.
+
+    Presence check only — no network call, no token spend.  Reuses the same
+    resolution the call path and ``autoinfo doctor`` use, so the pre-flight
+    cannot drift from what a real request would do (#1047).
+    """
+    if resolve_primary_api_key("", config):
+        return True
+    health = llm_fallback_health(config)
+    usable = _usable_fallback_statuses()
+    if any(str(entry.get("key_status", "")) in usable for entry in health.get("entries") or []):
+        return True
+    provider = (config.llm.provider or "").upper()
+    return bool(
+        os.environ.get("AUTOINFO_LLM_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+        or (provider and os.environ.get(f"{provider}_API_KEY"))
+    )
+
+
+def _blocked_no_llm_key_message(config: Config) -> str:
+    """Describe what a blocked run needs, in one actionable line (#1047)."""
+    provider = config.llm.provider or "(unset)"
+    base_url = config.llm.base_url or "(provider default)"
+    model = getattr(config.llm, "model", "") or "(unset)"
+    return (
+        "blocked:no-llm-key: no usable LLM credential resolved — set "
+        "AUTOINFO_LLM_API_KEY (or llm.api_key / a fallback entry); "
+        f"provider={provider}; base_url={base_url}; model={model}"
+    )
+
+
+def credential_preflight_block(domain: str) -> ProcessResult | None:
+    """Return a blocked :class:`ProcessResult` when no LLM credential resolves (#1047).
+
+    ``None`` means "proceed normally": either there is no config file to check,
+    or a usable credential exists.  The **CLI** calls this before
+    :func:`run_processing` so a keyless run costs seconds instead of retrying
+    one dead key per item (measured: 68 items / 180 s / 1088 ``Missing
+    credentials`` lines → 0 items / 4 s / 0 lines).  Library callers that
+    inject their own LLM path (tests, MCP wrappers) are untouched.
+    """
+    config_path = get_config_path()
+    if config_path is None:
+        return None
+    config = load_config(config_path)
+    if _has_usable_llm_credential(config):
+        return None
+
+    try:
+        total = len(load_cached_items(domain))
+    except Exception:  # noqa: BLE001 - the count is diagnostic only
+        total = 0
+    reason = _blocked_no_llm_key_message(config)
+    logger.error("%s", reason)
+    return ProcessResult(
+        domain=domain,
+        total_items=total,
+        processed_count=0,
+        remaining_count=total,
+        is_complete=False,
+        duration_s=0.0,
+        credential_blocked=True,
+        blocked_reason=reason,
     )
 
 
@@ -1171,6 +1253,7 @@ def run_processing(
 
     # -- Initialise components ----------------------------------------------
     proc_config = _build_config_with_model(config, model)
+
     extractor = LLMExtractor(config=proc_config)
     kb_store = KBStore(min_content_chars=MIN_KB_CONTENT_CHARS)
 

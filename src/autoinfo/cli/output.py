@@ -375,9 +375,12 @@ def report(
     from autoinfo.output import generate_report
 
     if not domain and not domains:
-        fail_if_global("ValidationError", "Provide --domain or --domains to specify report scope.")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        fail_if_global(
+            "ValidationError", "Provide --domain or --domains to specify report scope.", exit_code=2
+        )
         typer.echo("Error: Provide --domain or --domains to specify report scope.", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=2)
 
     product_template = _resolve_product_template(product)
 
@@ -649,11 +652,13 @@ def sitemap(
     from autoinfo.output import export_kb
 
     if not base_url:
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
         fail_if_global(
             "ValidationError",
             "sitemap generation requires an explicit base URL. Provide it with "
             "--base-url, e.g. autoinfo output sitemap --domain medical-research "
             "--base-url https://your-site.example",
+            exit_code=2,
         )
         typer.echo(
             "Error: sitemap generation requires an explicit base URL. "
@@ -662,7 +667,7 @@ def sitemap(
             "--base-url https://your-site.example",
             err=True,
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=2)
 
     try:
         result = export_kb(

@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>founder-expectations</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+white-space: pre-wrap;
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+</style>
+  <style>
+body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
+h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
+h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
+h3{color:#333;margin-top:1.5em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
+th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+tr:nth-child(even) td{background:#fafafa}
+code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
+pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
+blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
+</style>
+</head>
+<body>
+<h1 id="founders-expectations--index">Founder&#39;s Expectations —
+Index</h1>
+<blockquote>
+<p>Acceptance from the founder&#39;s perspective: does the project actually
+deliver on the original vision? Dimension 3 of the multi-dimension
+verification system.</p>
+<p><strong>This is an index document.</strong> The full content of most
+sections has been extracted to standalone spec files under
+<code>docs/dev/specs/</code>. See each section for its
+cross-reference.</p>
+<p><strong>Keystone definition of &quot;what&quot; the system needs to
+be:</strong> <code>docs/dev/cross-dimensional-catalog.md</code> (A1-A7
+Pipeline × B1/B2/B3 Users — 126 cells (7×18 lifecycle stages) with 42
+catalogued gaps). This document (founder-expectations) defines
+<strong>why</strong>; the catalog defines <strong>what</strong>;
+<code>docs/dev/specs/*.md</code> defines <strong>how</strong>.</p>
+<p>Backup before split:
+<code>docs/archive/founder-expectations-pre-split.md</code> (2108 lines,
+2026-07-26).</p>
+</blockquote>
+<hr />
+<h2 id="1-why-founders-expectations">1. Why Founder&#39;s Expectations?</h2>
+<p>AutoInfo is a new project — no tests, no quality gates, no users yet.
+The codebase is empty. But there&#39;s a harder question:</p>
+<p><strong>Does this project actually solve the problem I created it to
+solve?</strong></p>
+<p>This document answers that question. It defines what &quot;done&quot; looks
+like from the founder&#39;s perspective, before a single line of code is
+written. It&#39;s the blueprint for what AutoInfo must become.</p>
+<h3 id="11-the-projects-promise">1.1 The Project&#39;s Promise</h3>
+<blockquote>
+<p><strong>AutoInfo
+是一个通用信息追踪与知识库平台。你配置信源和关注领域，它自动完成采集、结构化提取、摘要、建立可查询的知识库。</strong></p>
+<p>AutoInfo
+是你的&quot;信息助理&quot;——它不是帮你搜索，而是把从采集到知识沉淀的流程自动化、质量可控。你选择信源和方向，它完成剩下的所有体力活。领域不限，通用平台。</p>
+</blockquote>
+<p><strong>Core insight</strong>: AutoInfo&#39;s current demo domains
+(medical research, AI commercial intelligence, language learning) are
+<strong>illustrative, not exhaustive</strong>. The platform is
+<strong>domain-agnostic and commercially grounded</strong> — it is
+designed for any field where high-quality information exists and
+<strong>customers are willing to pay</strong> for curated knowledge
+products, thematic reports, or information feeds. Demo domains validate
+the concept; production domains are those with paying customers.</p>
+<p><strong>Two product types</strong> define AutoInfo&#39;s commercial
+model:</p>
+<table>
+<thead>
+<tr>
+<th>Product Type</th>
+<th>Description</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RAW products</strong></td>
+<td>The collected information itself — original papers, reports,
+articles delivered as-is</td>
+<td>Raw data feeds, API endpoints, bulk exports (JSON/CSV/SQLite),
+real-time item streams</td>
+</tr>
+<tr>
+<td><strong>PROCESSED products</strong></td>
+<td>Value-added outputs — synthesized, curated, analyzed information
+products</td>
+<td>Digest bundles, thematic research reports, structured data feeds,
+alert streams, tutorials, presentations</td>
+</tr>
+</tbody>
+</table>
+<p>Both product types are first-class entities in the architecture. The
+platform is the factory; RAW and PROCESSED products are what customers
+pay for.</p>
+<table>
+<thead>
+<tr>
+<th>Demo Domain</th>
+<th>Purpose</th>
+<th>Key User During Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Medical Research</strong> (辅助生殖/脑科学/神经科学)</td>
+<td>Validates academic paper collection, structured metadata extraction,
+citation-aware KB</td>
+<td>Founder (P0 validation)</td>
+</tr>
+<tr>
+<td><strong>AI Commercial Intelligence</strong></td>
+<td>Validates multi-source collection (API + web + feeds), structured
+ranking/case data, trend detection</td>
+<td>Founder (P0 validation)</td>
+</tr>
+<tr>
+<td><strong>Financial/Business Intelligence</strong></td>
+<td>Validates financial data aggregation, multi-source pricing
+intelligence, regulatory filing monitoring, institutional-grade data
+feed production</td>
+<td>Founder (P1 — high WTP domain)</td>
+</tr>
+<tr>
+<td><strong>Tech/AI/Developer</strong></td>
+<td>Validates open API-based collection (GitHub Trending, ProductHunt,
+Substack RSS), trend analysis, newsletter-style output for technical
+audiences</td>
+<td>Founder (P1 — high API availability)</td>
+</tr>
+<tr>
+<td><strong>Language Learning</strong> (children&#39;s English reading)</td>
+<td>Validates level classification, content simplification, vocabulary
+extraction, cross-lingual features</td>
+<td>Founder (P2 — validate later)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-design-principles">1.2 Design Principles</h3>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Value-first</strong></td>
+<td>Criteria measure whether the project delivers value, not whether
+code is structured well</td>
+</tr>
+<tr>
+<td><strong>Product-first</strong></td>
+<td>The platform exists to produce sellable knowledge products. Two
+product lines: RAW (collected information) and PROCESSED (synthesized
+reports, digests, feeds, alerts). Every subsystem serves the product
+pipeline. A feature&#39;s value is measured by its contribution to product
+quality and delivery.</td>
+</tr>
+<tr>
+<td><strong>Production-grade quality</strong></td>
+<td>Quality is not advisory. Retry-first, block-last. Hard gates enforce
+correctness where block is the only right thing; soft gates operate with
+configurable thresholds. Paying customers demand genuine quality — human
+review loops, editorial SLAs, and production thresholds are built-in,
+not bolted-on.</td>
+</tr>
+<tr>
+<td><strong>Founder&#39;s truth</strong></td>
+<td>The founder&#39;s experience is the source of truth — if it doesn&#39;t work
+for the founder, it doesn&#39;t work</td>
+</tr>
+<tr>
+<td><strong>Universal by default</strong></td>
+<td>The platform is domain-agnostic. Demo domains are configurations,
+not hardcoded features</td>
+</tr>
+<tr>
+<td><strong>Source-first</strong></td>
+<td>Quality of output is bounded by quality of sources. Curated demo
+source libraries prove the concept</td>
+</tr>
+<tr>
+<td><strong>Knowledge as asset</strong></td>
+<td>The accumulated knowledge base is the primary long-term asset, not
+the real-time feed</td>
+</tr>
+<tr>
+<td><strong>KB pipeline (4-tier)</strong></td>
+<td>4-tier pipeline (01-Raw → 02-Draft → 03-Wiki; 00-Inbox is scaffolded
+but deprecated — never written to). Sequential, no skipping. Draft→Wiki
+promotion is an <strong>agent operation</strong>
+(<code>promote_kb_draft</code>; the KB is a database for raw/processed
+production, director decision 2026-08-08). 01-Raw is the sole entry
+point. Aligned with KB pipeline design</td>
+</tr>
+<tr>
+<td><strong>Agent-native</strong></td>
+<td>All capabilities exposed as MCP tools first. CLI is fallback.
+Director-user communicates through agents</td>
+</tr>
+<tr>
+<td><strong>BYOK</strong></td>
+<td>Users bring their own LLM keys. No vendor lock-in. Local models
+supported where feasible</td>
+</tr>
+<tr>
+<td><strong>Honest about gaps</strong></td>
+<td>This document must candidly acknowledge what doesn&#39;t work yet</td>
+</tr>
+<tr>
+<td><strong>Drives prioritization</strong></td>
+<td>Failed expectations → highest-priority fixes</td>
+</tr>
+<tr>
+<td><strong>Living document</strong></td>
+<td>Expectations evolve as the project matures</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-three-user-types-b1b2b3-model">1.3 Three User Types (B1/B2/B3
+Model)</h3>
+<blockquote>
+<p><strong>Defined in:</strong>
+<code>docs/dev/specs/user-lifecycle-definition.md</code> — this is the
+root specification. All user lifecycle modeling derives from it.</p>
+</blockquote>
+<p>The system serves three distinct user roles. Unlike traditional
+multi-user systems, AutoInfo is designed for the agent-oriented
+paradigm: the <strong>B2 Direct User</strong> (the agent) executes, the
+<strong>B3 Director User</strong> (the human) directs, and the
+<strong>B1 End User</strong> (the paying customer) consumes.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Code</th>
+<th>Description</th>
+<th>Interface</th>
+<th>Example</th>
+<th>Lifecycle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>End User</strong> (最终用户 / 付费客户)</td>
+<td><strong>B1</strong></td>
+<td><strong>The paying customer.</strong> Consumes curated knowledge
+products. Interacts in natural language; the B2 Agent (powered by LLM)
+translates NL into structured subscription config via the NL→Config
+pipeline.</td>
+<td>Delivered products (email, Telegram, WeChat, API feeds); NL
+interaction with Agent for config changes; self-service portal</td>
+<td>A pharmaceutical company subscribing to an &quot;IVF Research Weekly&quot;
+digest delivered via email + WeChat Work; a VC firm paying for &quot;AI
+Competitive Intelligence&quot; data feeds</td>
+<td>B1.1 Discover → B1.2 Subscribe → B1.3 Onboard → B1.4 Consume → B1.5
+Modify Config → B1.6 Churn → B1.7 Reactivate</td>
+</tr>
+<tr>
+<td><strong>Direct User</strong> (直接执行者 / Agent)</td>
+<td><strong>B2</strong></td>
+<td><strong>The operator.</strong> Executes automation commands via
+structured tools. <strong>Agent-first</strong>: all capabilities are MCP
+tools for AI agents. The agent is the primary execution layer.</td>
+<td>MCP tools (149 across 35 categories — primary), CLI (30 command
+groups — fallback)</td>
+<td>An AI agent calling <code>collect_sources()</code> and
+<code>generate_digest()</code>; a human running
+<code>autoinfo collect</code> for ad-hoc operations</td>
+<td>B2.1 Discover → B2.2 Connect → B2.3 Configure → B2.4 Operate → B2.5
+Monitor → B2.6 Report</td>
+</tr>
+<tr>
+<td><strong>Director User</strong> (人类指挥者)</td>
+<td><strong>B3</strong></td>
+<td><strong>The commander.</strong> Sets policy at deploy time, monitors
+passively, intervenes only on critical errors that B2 cannot self-heal.
+Never daily-operates the pipeline.</td>
+<td>Dashboard + B2-generated reports; CLI for emergency
+intervention</td>
+<td>&quot;帮我追踪本周辅助生殖领域的重要论文，按创新程度排序，出一份简报&quot;</td>
+<td>B3.1 Configure → B3.2 Monitor → B3.3 Intervene</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Design principle</strong>: Agent-oriented by default,
+human-capable by design. All system capabilities are exposed as
+structured MCP tools first (for B2 agent), with CLI as an accessible
+alternative. B3 communicates intent through B2, not through AutoInfo
+directly. B1&#39;s requirements for quality, reliability, and delivery
+channel flexibility are embedded as hard constraints in every subsystem
+— see F36-F40 plus F65-F72 for the full lifecycle specification.</p>
+<h3 id="14-how-this-dimension-is-different">1.4 How This Dimension Is
+Different</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>D1 (Output)</th>
+<th>D2 (Behavioral)</th>
+<th>D3 (Founder)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Asks</strong></td>
+<td>Was this collection run&#39;s output acceptable?</td>
+<td>Does the system behave correctly?</td>
+<td>Does the project deliver value?</td>
+</tr>
+<tr>
+<td><strong>Audience</strong></td>
+<td>Pipeline operator (agent or human direct-user)</td>
+<td>Developer</td>
+<td>Founder / first user</td>
+</tr>
+<tr>
+<td><strong>Scope</strong></td>
+<td>Single collection run</td>
+<td>All system surfaces</td>
+<td>Entire project purpose</td>
+</tr>
+<tr>
+<td><strong>Failure means</strong></td>
+<td>Re-run the collection</td>
+<td>Fix the code</td>
+<td>Rethink the approach</td>
+</tr>
+<tr>
+<td><strong>Frequency</strong></td>
+<td>Every run</td>
+<td>Before releases</td>
+<td>Quarterly / milestone</td>
+</tr>
+<tr>
+<td><strong>Tone</strong></td>
+<td>Technical pass/fail</td>
+<td>Technical pass/fail</td>
+<td>Product-ish pass/fail</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-founders-user-journey">2. Founder&#39;s User Journey</h2>
+<p>The founder&#39;s complete workflow — from configuring sources to
+extracting value from the knowledge base.</p>
+<pre><code>┌─────────────────────────────────────────────────────────────────────────────┐
+│                         FOUNDER&#39;S USER JOURNEY                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌──────────┐   ┌──────────────┐   ┌───────────┐   ┌───────────────┐        │
+│  │ 1. SETUP  │ → │ 2. CONFIGURE │ → │ 3. COLLECT│ → │ 4. CURATE     │        │
+│  │          │   │              │   │           │   │               │        │
+│  │ Install  │   │ Define domain│   │ On-demand │   │ Review summs  │        │
+│  │ Config   │   │ Add sources  │   │ Scheduled  │   │ Interactive QA│        │
+│  │ Keys     │   │ Set topics   │   │ Monitor    │   │ Link concepts │        │
+│  └────┬─────┘   └──────┬───────┘   └─────┬─────┘   └───────┬───────┘        │
+│       │                │                  │                │                │
+│       ▼                ▼                  ▼                ▼                │
+│  ┌──────────┐   ┌──────────────┐   ┌──────────────────┐   ┌────────────┐   ┌──────────────┐       │
+│  │ 5. BUILD  │   │ 6. OUTPUT    │   │ 6.5 PRODUCT &amp;    │   │ 7. MONITOR  │   │ 8. ITERATE   │       │
+│  │ KNOWLEDGE │   │              │   │     DELIVERY      │   │             │   │              │       │
+│  │          │   │              │   │                  │   │             │   │              │       │
+│  │ Search KB │   │ Digest       │   │ Package RAW/     │   │ Source health│  │ Add sources  │       │
+│  │ Graph viz │   │ Report       │   │ PROCESSED prods  │   │ Collection   │  │ Tune topics  │       │
+│  │ Export    │   │ Tutorial     │   │ Manage subscribers│  │ stats        │  │ Improve QA   │       │
+│  │           │   │ Presentation │   │ Deliver via chnl │   │             │  │ New domains  │       │
+│  └──────────┘   └──────────────┘   └──────────────────┘   └────────────┘   └──────────────┘       │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre>
+<p>The journey has 8 phases. Each phase has specific expectations
+documented in the expectation catalog.</p>
+<hr />
+<h2 id="3-expectation-catalog-f01-f72">3. Expectation Catalog
+(F01-F72)</h2>
+<blockquote>
+<p><strong>Content moved to:</strong>
+<code>docs/dev/specs/expectations.md</code></p>
+<p>72 expectations across 16 phases (Setup → Configure → Collect →
+Curate → Build Knowledge → Output → Product &amp; Delivery → Monitor →
+Iterate → Quality Gates → LLM Config → External Integration → Blank
+Spaces → B1 Lifecycle → B2 Lifecycle → B3 Lifecycle), each with UX
+Detail tables and current status markers (✅/🟡/❌). Current status: 55
+✅ fully implemented, 6 🟡 partially, 11 ❌ not implemented.</p>
+<p>F65-F72 were added 2026-07-27 to achieve 100% coverage of the user
+lifecycle definition
+(<code>docs/dev/specs/user-lifecycle-definition.md</code>).</p>
+</blockquote>
+<hr />
+<h2 id="4-quality-gates-g0-g5-d1-d3">4. Quality Gates (G0-G5,
+D1-D3)</h2>
+<blockquote>
+<p><strong>Content moved to:</strong>
+<code>docs/dev/specs/quality-gates.md</code></p>
+<p>Gate catalog, hard/soft split, retry strategies, per-domain
+configuration, delivery gates (D1-D3).</p>
+</blockquote>
+<hr />
+<h2 id="5-core-value-propositions">5. Core Value Propositions</h2>
+<blockquote>
+<p><strong>Content superseded by:</strong>
+<code>docs/dev/cross-dimensional-catalog.md</code> (keystone product
+matrix)</p>
+<p>Assessment of 5 core value propositions: Universal Collector, LLM
+Extraction, KB as Asset, Agent Operations, Commercial-Grade
+Products.</p>
+</blockquote>
+<hr />
+<h2 id="6-founders-priority-matrix">6. Founder&#39;s Priority Matrix</h2>
+<blockquote>
+<p><strong>Content moved to:</strong>
+<code>docs/dev/specs/market-positioning.md</code> (§6)</p>
+<p>P0/P1/P2 priority mapping across all expectations, with effort vs.
+impact quadrants.</p>
+</blockquote>
+<hr />
+<h2 id="7-market-positioning">7. Market Positioning</h2>
+<blockquote>
+<p><strong>Content moved to:</strong>
+<code>docs/dev/specs/market-positioning.md</code> (§7)</p>
+<p>Competitive landscape, target user personas, WTP comparison, pricing
+benchmarks, content strategy, regional strategy, market trends.</p>
+</blockquote>
+<hr />
+<h2 id="8-code--test-status">8. Code &amp; Test Status</h2>
+<blockquote>
+<p><strong>Content moved to:</strong>
+<code>docs/dev/specs/quality-gates.md</code> (§7 Testing Strategy). Code
+module status tables superseded by
+<code>docs/dev/cross-dimensional-catalog.md</code> (keystone product
+matrix).</p>
+<p>Verdict dataclasses, test types, and code module status tables have
+been moved to the respective spec files.</p>
+</blockquote>
+<hr />
+<h2 id="9-current-reality-assessment">9. Current Reality Assessment</h2>
+<blockquote>
+<p><strong>Content superseded by:</strong>
+<code>docs/dev/cross-dimensional-catalog.md</code> (keystone product
+matrix)</p>
+<p>v1.6 reality status, What Works / What&#39;s Broken, gap table, metrics
+dashboard.</p>
+</blockquote>
+<hr />
+<h2 id="10-evolution-from-vision-to-reality">10. Evolution: From Vision
+to Reality</h2>
+<p>AutoInfo is starting from zero. This document is the blueprint.</p>
+<h3 id="101-the-build-process">10.1 The Build Process</h3>
+<pre><code>For each expectation in the catalog:
+
+  1. Define: What does &quot;done&quot; look like for this expectation?
+     → &quot;F11: `autoinfo collect --domain X --topic Y` stores structured items.&quot;
+
+  2. Build: Implement the smallest version that delivers this.
+
+  3. Test: Does it actually work? Run it.
+     → Answer honestly: &quot;yes&quot;, &quot;mostly&quot;, &quot;no&quot;.
+
+  4. If no: What&#39;s the smallest change to flip it to &quot;yes&quot;?
+
+  5. Lock: Write a test that asserts this behavior.</code></pre>
+<h3 id="102-milestone-definition">10.2 Milestone Definition</h3>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Definition</th>
+<th>Expectations Met</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>v0.1 — Core Loop</strong></td>
+<td>RSS collection → dedup → store → basic CLI. Medical demo domain with
+PubMed.</td>
+<td>F01-F06, F07 (medical only), F11-F12, F13 (RSS), G1-G3, F31</td>
+</tr>
+<tr>
+<td><strong>v0.2 — Extraction &amp; KB</strong></td>
+<td>LLM summarization → KB storage → hybrid search → flag/review
+flow</td>
+<td>F15, F16, F20, F21, G4</td>
+</tr>
+<tr>
+<td><strong>v0.3 — Multi-source</strong></td>
+<td>API handler → web handler → AI commercial demo domain → cross-source
+dedup</td>
+<td>F07 (AI commercial), F08, F13 (API+web), F18</td>
+</tr>
+<tr>
+<td><strong>v0.4 — Q&amp;A &amp; Graph</strong></td>
+<td>Interactive Q&amp;A → knowledge graph → cross-ref linking</td>
+<td>F17, F19, F22</td>
+</tr>
+<tr>
+<td><strong>v0.5 — Output &amp; Schedule</strong></td>
+<td>Digest/report generation → scheduled collection → export
+formats</td>
+<td>F14, F24, F26, F27</td>
+</tr>
+<tr>
+<td><strong>v0.6 — MCP Mature</strong></td>
+<td>Full MCP tool suite → all domains → scheduled distribution →
+tutorial generation</td>
+<td>F09, F10, F25, F32-F34</td>
+</tr>
+<tr>
+<td><strong>v1.0 — Product</strong></td>
+<td>35 expectations met. First paying users onboarded. Language learning
+demo (L1).</td>
+<td>F07 (language-learning), F10 (learning-specific), all gates</td>
+</tr>
+<tr>
+<td><strong>v1.1 — Gap-Fill</strong></td>
+<td>G5 translation gate, KB promote/workflow, 3 new source handlers
+(webhook/email/PDF), KG export, 7 curated demo sources, 6 new MCP tools,
+interactive init, langdetect, collect --all</td>
+<td>G5, F20 workflow, F13 (webhook/email/PDF), F22 (KG export), F07 (7
+curated sources), F12 (progress MCP), F09 (keyword groups), F10
+(langdetect)</td>
+</tr>
+<tr>
+<td><strong>v1.2 — Enhancement</strong></td>
+<td>Hybrid vector search (sqlite-vec), faceted search, REST API (FastAPI
+CRUD), Web UI dashboard, Obsidian [[wiki links]], CEFR classification,
+git versioning + SHA, PDF export, SMTP email, crontab installer,
+keywords management, schema versioning, multi-user foundation</td>
+<td>F21 (hybrid+faceted), F23 (REST API+wiki links+versioning), F10
+(CEFR), F26 (PDF export), F27 (SMTP+delivery), F14 (crontab), F20
+(keywords), F34 (schema versioning)</td>
+</tr>
+<tr>
+<td><strong>v1.3.1 — Expectations Update</strong></td>
+<td>F10b (User-Defined Domains &amp; Consulting Platforms) added, F10
+localization QA enhanced (back-translation, multi-round refinement,
+terminology guard, composite score, agent skill).</td>
+<td>F10b (new), F10/G5 (enhanced)</td>
+</tr>
+<tr>
+<td><strong>v1.5 — Product &amp; Production</strong></td>
+<td>Commercial scope (any paying field), two product types (RAW +
+PROCESSED), production-grade quality gates (hard/soft split,
+retry-first/block-last), delivery infrastructure (SMTP, webhook, API),
+product delivery expectations F27-F30</td>
+<td>F27-F30 (product delivery ✅, RAW ✅, PROCESSED ✅, subscription 🟡
+partially — Stripe webhook exists, full billing deferred), G0/G4 hard,
+D1-D3</td>
+</tr>
+<tr>
+<td><strong>v1.5+ → v1.6 — End User Lifecycle</strong></td>
+<td>End User model (F36-F40) implemented: unified End User=Paying
+Customer role, profile/subscription CRUD, 6-channel delivery adapters
+(Telegram Bot, WeChat OA, WeChat Work, DingTalk, FeiShu, Discord + email
+fallback), lifecycle state machine (trial→active→suspended→cancelled),
+delivery logging &amp; SLA tracking, CLI self-service portal.</td>
+<td>F36-F40</td>
+</tr>
+<tr>
+<td><strong>v1.6 — Cost Governance</strong></td>
+<td>Internal cost metering (LLM tokens + storage + API calls),
+per-domain/per-user cost allocation (pro-rata, usage-based, direct),
+cost dashboard with daily trends, budget alerts with auto-remediation.
+External billing (Stripe) partially implemented (Stripe integration
+coded, webhook endpoint and stripe-mock dev setup pending).</td>
+<td>F41-F45</td>
+</tr>
+<tr>
+<td><strong>v1.6 — Data Privacy</strong></td>
+<td>Source ToS compliance framework (access tier classification +
+disclaimer + processed-only output for sensitive sources), soft-delete
+with 30-day auto-cleanup + GDPR export, immutable audit logging for all
+operations.</td>
+<td>F46-F48</td>
+</tr>
+<tr>
+<td><strong>v1.6 — Knowledge Lifecycle</strong></td>
+<td>Per-domain TTL configuration with topic-level overrides, versioned
+re-collection (same source URL → version diff), stale content marking
+with search demotion &amp; digest exclusion, domain decay metrics
+(staleness ratio + avg TTL + Green/Yellow/Red grade), cross-collection
+dedup and LLM-assisted merge.</td>
+<td>F49-F53</td>
+</tr>
+<tr>
+<td><strong>v1.6 — Operational Observability</strong></td>
+<td>Structured JSON pipeline logging with daily rotation, per-item
+trace_id propagation (collect→process→deliver→delivery), enhanced
+<code>doctor --verbose</code> with health score + error rates + latency
+p95/p99 + LLM spend, Prometheus <code>/metrics</code> endpoint
+export.</td>
+<td>F54-F57</td>
+</tr>
+</tbody>
+</table>
+<h3 id="103-explicit-no-list-v16-scope">10.3 Explicit &quot;No&quot; List (v1.6
+Scope)</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Status</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web UI / dashboard</td>
+<td>✅ <strong>v1.2 Added</strong></td>
+<td>Bootstrap 5 dashboard at <code>/dashboard</code></td>
+</tr>
+<tr>
+<td>Mobile app</td>
+<td>❌ Out</td>
+<td>Agent framework handles mobile access.</td>
+</tr>
+<tr>
+<td>Email delivery (auto-scheduled)</td>
+<td>✅ <strong>v1.4 Complete</strong></td>
+<td>SMTP + cron digest delivery fully operational</td>
+</tr>
+<tr>
+<td>Email collection (IMAP)</td>
+<td>✅ <strong>v1.1 Added</strong></td>
+<td>Source type added in v1.1</td>
+</tr>
+<tr>
+<td>Multi-user / collaboration</td>
+<td>❌ Out (v2)</td>
+<td>user_id fields in place; full auth/teams are v2</td>
+</tr>
+<tr>
+<td>Social sharing</td>
+<td>❌ Out</td>
+<td>No platform publishing. KB export is the output.</td>
+</tr>
+<tr>
+<td>Custom scraping scripts (Python)</td>
+<td>❌ Out</td>
+<td>YAML config + LLM extraction only. No code injection.</td>
+</tr>
+<tr>
+<td>Image/video processing</td>
+<td>❌ Out</td>
+<td>Text-only. KB is textual knowledge, not media.</td>
+</tr>
+<tr>
+<td>Citation management (BibTeX)</td>
+<td>❌ Out for v1</td>
+<td>Post-v1 if medical community demands it.</td>
+</tr>
+<tr>
+<td>Subscription management / billing</td>
+<td>🟡 Partial (v1.6)</td>
+<td>Stripe integration coded (create_checkout_session, handle_webhook);
+webhook endpoint and stripe-mock dev setup pending</td>
+</tr>
+<tr>
+<td>Feature gating / usage metering</td>
+<td>🟡 Partial (v1.6)</td>
+<td><code>check_access()</code> enforces free/premium/enterprise tiers
+in output.py; CostMeter tracks usage; MCP layer gating not enforced</td>
+</tr>
+</tbody>
+</table>
+<h3 id="104-the-true-test">10.4 The True Test</h3>
+<p>The ultimate acceptance criterion for D3:</p>
+<blockquote>
+<p><strong>The founder can configure a new domain, collect content, and
+have a searchable, summarized knowledge base entry in one sitting,
+without reading documentation, without debugging errors, and with
+confidence that the information is high-quality.</strong></p>
+</blockquote>
+<p>This is the standard. Everything else — tests, architecture, source
+curation — is in service of this.</p>
+<h4 id="agent-verifiable-true-test-checklist">Agent-Verifiable True Test
+Checklist</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+<th>How Agent Verifies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>Fresh environment:
+<code>autoinfo init --demo medical-research</code> completes</td>
+<td>Run in empty dir → exits 0, creates <code>.autoinfo/</code> with
+demo sources</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>Key configured: collection starts without auth errors</td>
+<td><code>collect_sources</code> → no LLM/source auth error</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>Topic → collected items: one command produces stored items</td>
+<td><code>autoinfo collect --domain medical-research --topic &quot;IVF&quot; --limit 5</code>
+→ items stored in <code>knowledge/01-Raw/</code></td>
+</tr>
+<tr>
+<td>T4</td>
+<td>G1-G3 gates pass: items quality-filtered</td>
+<td>Collection summary shows items with quality scores, dedup status,
+relevance ranks</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>Summaries generated: each item has LLM summary</td>
+<td><code>list_summaries</code> returns items with non-empty TL;DR + key
+points</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>KB entry created: flagged item → KB entry</td>
+<td><code>flag_for_knowledge_base(item_id)</code> →
+<code>search_knowledge_base</code> returns the entry</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>KB is searchable: hybrid search returns relevant results</td>
+<td><code>search_kb(query=&quot;embryo grading&quot;)</code> returns ranked
+results with relevance scores</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>Agent can operate via MCP: all core tools available</td>
+<td><code>health_check</code> → tool manifest includes
+<code>collect_sources</code>, <code>list_summaries</code>,
+<code>search_knowledge_base</code>, <code>create_kb_draft</code></td>
+</tr>
+<tr>
+<td>T9</td>
+<td>Custom domain works: user defines new domain</td>
+<td><code>add_source</code> +
+<code>collect_sources(domain=&quot;custom&quot;)</code> with new sources → items
+collected</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>Output generation works: digest from collected content</td>
+<td><code>generate_digest(domain=&quot;medical-research&quot;, period=&quot;today&quot;)</code>
+→ structured digest with ≥1 entry</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>RAW product delivery: collected items accessible via API</td>
+<td><code>search_knowledge_base(domain=&quot;medical-research&quot;)</code>
+returns items with full provenance (<code>source_url</code>,
+<code>source_type</code>, <code>source_platform</code>)</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>PROCESSED product delivery: digest deliverable via channel</td>
+<td><code>generate_digest(domain=&quot;medical-research&quot;)</code> → output
+deliverable via SMTP email or webhook push</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>Hard gate enforcement: G4 blocks inconsistent items</td>
+<td>Collection with intentionally contradictory content → G4 retries 3x,
+blocks item, writes to <code>_failed/</code> with diagnostics</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verdict</strong>: PASS if ≥11/13 criteria pass (T3 is
+mandatory — if collection fails, True Test fails regardless).</p>
+<hr />
+<h2 id="11-current-status-v181--2026-08-04">11. Current Status (v1.8.1+
+— 2026-08-04)</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Framework design</td>
+<td>✅ Documented (this file)</td>
+</tr>
+<tr>
+<td>Expectation catalog</td>
+<td>✅ 72 expectations across 16 phases — 55/72 implemented (✅), 6/72
+partially implemented (🟡), 11/72 not implemented (❌). See
+<code>docs/dev/specs/user-lifecycle-definition.md</code> for the root
+lifecycle model.</td>
+</tr>
+<tr>
+<td>Quality gates</td>
+<td>✅ G1-G5 hard/soft split (G0/G4 hard with retry→block, G1-G3/G5 soft
+with configurable thresholds); production delivery gates D1-D3;
+per-domain gate configuration</td>
+</tr>
+<tr>
+<td>Demo domains</td>
+<td>✅ 21 defined with curated sources</td>
+</tr>
+<tr>
+<td>Market positioning</td>
+<td>✅ Researched — whitespace confirmed</td>
+</tr>
+<tr>
+<td>Target user persona</td>
+<td>✅ Defined — information-intensive professionals</td>
+</tr>
+<tr>
+<td>Pricing reference</td>
+<td>✅ Drafted for v1 individual tier</td>
+</tr>
+<tr>
+<td>Explicit &quot;No&quot; list</td>
+<td>✅ Updated for v1.6 — 5 deferred items tracked</td>
+</tr>
+<tr>
+<td>Milestone mapping</td>
+<td>✅ v0.1→v1.6 all met, v2.0+ planned</td>
+</tr>
+<tr>
+<td>True Test</td>
+<td>✅ 13-point agent-verifiable checklist — all pass</td>
+</tr>
+<tr>
+<td>Code implementation</td>
+<td>✅ ~18K+ lines Python, 35+ modules</td>
+</tr>
+<tr>
+<td>Demo source curation</td>
+<td>✅ 7 curated sources shipped with library metadata</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td>✅ ~7348 tests across 100+ test files (includes new collector
+tests)</td>
+</tr>
+<tr>
+<td>MCP tools</td>
+<td>✅ 151 tools across 35 categories</td>
+</tr>
+<tr>
+<td>Technical decisions</td>
+<td>✅ 34 categories documented, all implemented</td>
+</tr>
+<tr>
+<td>CLI commands</td>
+<td>✅ 30 command groups</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="12-technical-decisions-index">12. Technical Decisions
+(Index)</h2>
+<p>Consolidated record of all technical decisions made during the design
+phase. Each sub-section below links to its full specification.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12.1</td>
+<td>CLI Design</td>
+<td>Stayed inline (§12.1 below)</td>
+</tr>
+<tr>
+<td>12.2</td>
+<td>Collection Pipeline (Two-Phase)</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§1)</td>
+</tr>
+<tr>
+<td>12.3</td>
+<td>LLM Configuration (Per-Task Model Selection)</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§3.3-3.4)</td>
+</tr>
+<tr>
+<td>12.4</td>
+<td>Source Handler Architecture</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§1.4)</td>
+</tr>
+<tr>
+<td>12.5</td>
+<td>Dedup Strategy</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§1.2, §7)</td>
+</tr>
+<tr>
+<td>12.6</td>
+<td>Incremental Collection Tracking</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§1.5)</td>
+</tr>
+<tr>
+<td>12.7</td>
+<td>KB Processing Pipeline (Phase 2 Detail)</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§2-3)</td>
+</tr>
+<tr>
+<td>12.8</td>
+<td>Search Architecture</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§4.2)</td>
+</tr>
+<tr>
+<td>12.9</td>
+<td>Output Generation Architecture</td>
+<td><code>docs/dev/specs/delivery.md</code> (§1)</td>
+</tr>
+<tr>
+<td>12.10</td>
+<td>Product Architecture (v1.5)</td>
+<td><code>docs/dev/specs/delivery.md</code> (§1-2)</td>
+</tr>
+<tr>
+<td>12.11</td>
+<td>MCP Tool Inventory</td>
+<td><code>docs/dev/specs/mcp-tools.md</code></td>
+</tr>
+<tr>
+<td>12.12</td>
+<td>Performance Targets</td>
+<td><code>docs/dev/specs/pipeline.md</code> (§8)</td>
+</tr>
+<tr>
+<td>12.13</td>
+<td>Testing Strategy</td>
+<td><code>docs/dev/specs/quality-gates.md</code> (§7)</td>
+</tr>
+<tr>
+<td>12.14</td>
+<td>Error Recovery Model</td>
+<td><code>docs/dev/specs/delivery.md</code> (§3)</td>
+</tr>
+<tr>
+<td>12.15</td>
+<td>End User Profile &amp; Subscription Design</td>
+<td><code>docs/dev/specs/delivery.md</code> (§4),
+<code>data-models.md</code></td>
+</tr>
+<tr>
+<td>12.16</td>
+<td>Cost Governance Design</td>
+<td><code>docs/dev/specs/operations.md</code> (§1),
+<code>data-models.md</code></td>
+</tr>
+<tr>
+<td>12.17</td>
+<td>Data Privacy Design</td>
+<td><code>docs/dev/specs/operations.md</code> (§2),
+<code>data-models.md</code></td>
+</tr>
+<tr>
+<td>12.18</td>
+<td>Knowledge Lifecycle Design</td>
+<td><code>docs/dev/specs/operations.md</code> (§3),
+<code>data-models.md</code></td>
+</tr>
+<tr>
+<td>12.19</td>
+<td>Operational Observability Design</td>
+<td><code>docs/dev/specs/operations.md</code> (§4)</td>
+</tr>
+<tr>
+<td>12.20</td>
+<td>Consumer-Facing Output Design</td>
+<td><code>docs/dev/specs/delivery.md</code> (§1.5 Agent-Native JSON,
+§2.6 Agent-Mediated Delivery),
+<code>docs/dev/specs/expectations.md</code> (F24 audio/role-awareness,
+F27 RSS/agent-push, F28 agent-native format, F29 stored
+preferences)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="121-cli-design">12.1 CLI Design</h3>
+<pre><code>autoinfo &lt;verb&gt; [--domain &lt;domain&gt;] [--topic &lt;topic&gt;] [--source &lt;source&gt;] [flags]
+
+Verbs:    init | doctor | collect | process | summaries | kb | output | cron | domain | source | topic | status | audit | trace | cost | enduser | portal | cefr | email | keywords | knowledge | clean
+
+Domain management:   autoinfo domain add|list|remove|activate &lt;name&gt;
+Source management:   autoinfo source add|list|remove|test &lt;url&gt; --domain &lt;domain&gt;
+Topic management:    autoinfo topic add|list|remove --domain &lt;domain&gt;
+Collection:          autoinfo collect [--domain &lt;domain&gt;] [--source &lt;source&gt;] [--topic &lt;topic&gt;] [--force-full]
+Processing:          autoinfo process [--domain &lt;domain&gt;] [--batch] [--model &lt;model&gt;]
+Summaries:           autoinfo summaries list|show|flag|rate [--domain &lt;domain&gt;]
+KB:                  autoinfo kb search|create-draft|promote|reject|list [--domain &lt;domain&gt;] [--tier &lt;tier&gt;]
+Output:              autoinfo output digest|report|tutorial|presentation|export [--domain &lt;domain&gt;] [--format &lt;format&gt;]
+Cron:                autoinfo cron run|list-schedules|add-schedule|remove-schedule
+Status:              autoinfo status [--domain &lt;domain&gt;]
+Doctor:              autoinfo doctor</code></pre>
+<p><strong>Principles</strong>: Flat verbs with <code>--domain</code>
+flag. Agent-friendly: CLI flags map 1:1 to MCP tool parameters. Domain
+is a parameter, not a subcommand namespace.</p>
+<hr />
+<h2 id="13-the-hard-truth">13. The Hard Truth</h2>
+<p>This document was designed to be <strong>honest</strong>. Not to make
+the project look good, but to make it <strong>actually good</strong>.
+The expectations in §3 are deliberately high — because the project&#39;s
+promise is ambitious.</p>
+<p>The project started from zero (v0.1, July 18 2026) and reached v1.8
+in 7 days of intensive development. Over 18K+ lines of Python, 35+
+modules, ~2942 tests (includes new collector tests), and 141 MCP tools
+later — <strong>a systematic gap analysis (2026-07-26) finds: 55/72
+expectations fully implemented (✅), 6/72 partially implemented (🟡),
+11/72 not implemented (❌). All 6 quality gates (G0-G5) and 3 delivery
+gates (D1-D3) are fully implemented. All 13 True Test criteria
+pass</strong>. The product model (RAW + PROCESSED products),
+production-grade quality gates (hard/soft split), commercial scope, and
+delivery infrastructure are fully specified and operational. v1.6 closes
+all 13 residual v1.5+ gaps and delivers all 17 new development
+expectations across End User Lifecycle (F36-F40), Cost Governance
+(F41-F45), Data Privacy (F46-F48), Knowledge Lifecycle (F49-F53), and
+Operational Observability (F54-F57) — including multi-channel delivery,
+immutable audit logging, structured pipeline logging, per-item
+traceability, cost metering and allocation, budget alerts, source ToS
+compliance, soft-delete and GDPR retention, knowledge lifecycle (TTL,
+versioned re-collection, decay metrics, cross-collection dedup &amp;
+merge), enhanced diagnostics, and Prometheus metrics.
+<!-- counts-ignore: historical v1.8 chronicle (2026-07-26 values) --></p>
+<p>v1.3.1 (hot on the heels of v1.3) hardened three resilience gaps:
+<strong>LLM extraction crash on <code>None</code> content</strong>
+(silent SQLite indexing failure — fixed with <code>TypeError</code>
+guards and <code>extraction_failed</code> detection), <strong>KBEntry
+quality flags transparency</strong> (quality gate results persisted in
+model, frontmatter, and search), and <strong>filesystem
+fallback</strong> when the SQLite index is empty (all KBStore query
+methods fall back to <code>knowledge/&lt;domain&gt;/**/*.md</code>
+scanning, providing identical dict shape to SQLite results).</p>
+<p>Some expectations that seemed easy (F07: demo source curation)
+required deep research — understanding PubMed&#39;s API, navigating CrossRef
+REST endpoints, knowing which journals matter for 辅助生殖. Some that
+seemed hard (F20: file-based KB) were trivially simple — a directory of
+Markdown files. The v1.1 gap-fill closed the quality-of-life gaps; v1.2
+added the major enhancement features: hybrid vector search, REST API,
+Web UI dashboard, CEFR classification, git versioning, PDF export, and
+email sending.</p>
+<p>The explicit &quot;No&quot; list (§10.3) protected the project from scope
+creep. The deferred items (§14) are consciously tracked for v2.0+.</p>
+<p><strong>The v1.5 pivot from &quot;builder tool&quot; to &quot;commercial
+product&quot;</strong> was the hardest change. It meant rewriting the quality
+philosophy (from advisory to production-grade), defining product types
+and their economics, accepting that RAW products are a loss leader for
+PROCESSED margins, and consciously deferring billing to v2. The project
+is no longer &quot;build a tool for yourself&quot; — it&#39;s &quot;build a product for
+paying customers.&quot;</p>
+<p><strong>The v1.6 delivery of 5 domain pillars (End User Lifecycle,
+Cost Governance, Data Privacy, Knowledge Lifecycle, Operational
+Observability)</strong> was the largest single release in the project&#39;s
+history. Every gap identified in the v1.5+ analysis was closed. 17 new
+expectations were implemented across 5 new code modules
+(<code>audit.py</code>, <code>cost.py</code>, <code>logging.py</code>,
+<code>delivery_log.py</code>, <code>user_store.py</code>) and enhanced
+by 6 delivery adapter modules. The project went from &quot;commercial product
+scaffold&quot; to &quot;production-ready information delivery platform&quot; in a
+single development cycle.</p>
+<p>The project is not done when all tests pass. The project is done when
+the founder can say: <strong>&quot;Yes, this does what I
+wanted.&quot;</strong></p>
+<hr />
+<h2 id="14-remaining-gaps--future-work-post-v16">14. Remaining Gaps
+&amp; Future Work (Post v1.6)</h2>
+<p>The following items represent the remaining delta between the
+founder&#39;s full vision and current implementation.</p>
+<blockquote>
+<p><strong>Completed in v1.4/v1.5/v1.5+ gap analysis:</strong> hard gate
+retry→block logic (G0/G4), delivery gates D1-D3, per-domain gate
+configuration, RAW product feed API, alert stream configuration, KB
+import, webhook push, email digest delivery, translation QA pipeline,
+user-defined domains.</p>
+</blockquote>
+<blockquote>
+<p><strong>Completed in v1.6:</strong> All 17 expectations across 5
+pillars (F36-F40 End User, F41-F45 Cost, F46-F48 Data Privacy, F49-F53
+Knowledge Lifecycle, F54-F57 Observability).</p>
+</blockquote>
+<h3 id="white_check_mark-141-v16-delivery-summary">✅ 14.1 v1.6 Delivery
+Summary</h3>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Expectations</th>
+<th>New Modules</th>
+<th>Key Deliverables</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>End User Lifecycle</strong></td>
+<td>F36-F40</td>
+<td><code>user_store.py</code>, <code>delivery_log.py</code>,
+<code>delivery/adapters/*</code></td>
+<td>UserProfile/Subscription CRUD, 13 delivery channels, lifecycle state
+machine (trial→active→suspended→cancelled), DeliveryLog with SLA
+tracking, CLI self-service portal</td>
+</tr>
+<tr>
+<td><strong>Cost Governance</strong></td>
+<td>F41-F45</td>
+<td><code>cost.py</code></td>
+<td>Cost metering (LLM tokens, storage, API calls), per-domain/per-user
+allocation, cost dashboard, budget alerts with auto-remediation</td>
+</tr>
+<tr>
+<td><strong>Data Privacy</strong></td>
+<td>F46-F48</td>
+<td><code>audit.py</code></td>
+<td>Source ToS compliance tiers, soft-delete with 30-day auto-cleanup +
+GDPR export, immutable audit log</td>
+</tr>
+<tr>
+<td><strong>Knowledge Lifecycle</strong></td>
+<td>F49-F53</td>
+<td>KB pipeline enhancements</td>
+<td>Per-domain TTL, versioned re-collection with structured diff, stale
+content handling, decay metrics, cross-collection dedup &amp; merge</td>
+</tr>
+<tr>
+<td><strong>Operational Observability</strong></td>
+<td>F54-F57</td>
+<td><code>logging.py</code></td>
+<td>JSON structured pipeline logging, UUID trace_id propagation,
+enhanced <code>doctor --verbose</code>, Prometheus
+<code>/metrics</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="red_circle-v16-residual-gaps">🔴 v1.6+ Residual Gaps</h3>
+<p>The eleven gaps catalogued here in the v1.6+ pass have since closed,
+all but one: the LLM fallback chain now guards every call path;
+source-type validation covers 29 types; <code>collect</code> ships
+<code>--force-full</code>; the CLI has <code>topics</code> and
+<code>topic-group</code> commands; a <code>Dockerfile</code> exists; the
+release manifest tracks the current version; CSV export and GraphML are
+available through both CLI and MCP; REST API and file export are
+registered DeliveryChannels; and the <code>BaseHandler</code> ABC is in
+place. The one genuinely open item:</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Related Expectation</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relation types: the <code>RelationType</code> /
+<code>RELATION_TYPES</code> enum exists, but the write path does not
+enforce it — <code>link_items</code> and the MCP handler persist any
+relation string.</td>
+<td>F19 — Cross-ref</td>
+<td>Low</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Historical detail (pre-split file evidence, fix approach) in the
+backup at
+<code>docs/archive/founder-expectations-pre-split.md §14</code>.</p>
+</blockquote>
+<h3 id="white_check_mark-consumer-facing-output-gaps-resolved">✅
+Consumer-Facing Output Gaps (Resolved)</h3>
+<p>The six consumer-facing output/delivery gaps identified on 2026-07-26
+from global information payment research (5 reports: Reuters Institute
+DNR 2025/2026, Chinese knowledge payment market data, agent-mediated
+content trends) have all been delivered:</p>
+<ul>
+<li><strong>Audio output</strong> — TTS-rendered digest/report MP3
+(<code>format=&quot;audio&quot;</code>) plus a podcast RSS channel.</li>
+<li><strong>Agent-native JSON</strong> — <code>format=&quot;agent&quot;</code>
+returns JSON-LD (<code>@type: KnowledgeDigest</code>).</li>
+<li><strong>RSS delivery</strong> — <code>RSSDeliveryChannel</code> is
+registered in the channel registry and schedulable.</li>
+<li><strong>Agent push</strong> — <code>set_agent_callback</code>
+registers persistent callbacks that fire on <code>new_digest</code> /
+<code>new_report</code> / <code>new_tutorial</code>.</li>
+<li><strong>Role-aware digest/report</strong> —
+<code>target_audience</code> threads through digest and report on both
+CLI and MCP.</li>
+<li><strong>Stored preference profiles</strong> — passing
+<code>user_id</code> auto-loads stored preferences
+(<code>target_audience</code>, <code>format</code>,
+<code>max_items</code>, channel) into output personalization.</li>
+</ul>
+<blockquote>
+<p>Cross-reference: <code>docs/dev/cross-dimensional-catalog.md</code>
+CD-032..CD-036 — 5 dimension gaps, all resolved.</p>
+</blockquote>
+<h3 id="large_blue_circle-longer-term-v20">🔵 Longer-Term (v2.0+)</h3>
+<p>Stripe billing integration and the PROCESSED product template system
+(8 Jinja2 product families) are shipped and are no longer gaps. The
+remaining deferred items:</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Related Expectation</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feature gating / usage metering</td>
+<td>F30 — Subscription &amp; Billing</td>
+<td>🟡 Partially implemented (<code>check_access()</code> enforced in
+output.py and on MCP <code>list_output_templates</code>; gating on MCP
+product-generation tools still pending)</td>
+</tr>
+<tr>
+<td>Delivery analytics dashboard</td>
+<td>F39 — Delivery Reliability</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Collaboration / teams</td>
+<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Mobile app</td>
+<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Citation management (BibTeX)</td>
+<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Image/video processing</td>
+<td>§10.3 Explicit &quot;No&quot; (deferred by design; video output is shipped,
+media ingestion is not)</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="v16-gap-analysis-metrics">v1.6 Gap Analysis Metrics</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expectations documented</td>
+<td>72 F-expectations across 16 phases (F01-F57 original + F58-F64 blank
+spaces + F65-F72 lifecycle coverage) + consumer-facing output
+requirements (see <code>docs/dev/cross-dimensional-catalog.md</code>
+CD-032..CD-036)</td>
+</tr>
+<tr>
+<td>Value propositions fulfilled</td>
+<td>5/5</td>
+</tr>
+<tr>
+<td>True Test passing</td>
+<td>13/13</td>
+</tr>
+<tr>
+<td>MCP tools</td>
+<td>149 across 35 categories</td>
+</tr>
+<tr>
+<td>Source handlers</td>
+<td>30 collector handlers (PubMed, arXiv, Semantic Scholar, CrossRef,
+DBLP, OpenAlex, USPTO, NYT, RSS, Web, Webhook, Email, PDF, Reddit,
+Spotify, YouTube, Bilibili, Apple Podcasts, HackerNews, AP API, Reuters
+MCP, SSRN, GDELT, HuggingFace/Kaggle, Unpaywall/CORE, Yahoo Finance,
+HTTP API, AKShare, SEC EDGAR, edX sitemap) + crontab installer</td>
+</tr>
+<tr>
+<td>Quality gates</td>
+<td>All 6 (G0-G5: G0/G4 hard, G1-G3/G5 soft) + 3 delivery gates
+(D1-D3)</td>
+</tr>
+<tr>
+<td>Product delivery</td>
+<td>✅ RAW (API feeds, webhook streams, bulk export); ✅ PROCESSED
+(scheduled digests, thematic reports, alert streams)</td>
+</tr>
+<tr>
+<td>Delivery channels</td>
+<td>13 channels ✅ (SMTP, Webhook, REST API, File Export, Discord,
+Telegram, WeChat Work, WeChat OA, DingTalk, FeiShu, RSS, Social Publish,
+Push). Email as mandatory fallback.</td>
+</tr>
+<tr>
+<td>Subscription/billing</td>
+<td>✅ Fully implemented — Stripe webhook endpoint (signature
+verification), stripe-mock dev setup, freemium gating, usage-based
+billing. Full Stripe lifecycle from checkout to webhook event
+dispatch.</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td>~6146 (includes new collector tests)</td>
+</tr>
+<tr>
+<td>Demo domains</td>
+<td>21 with curated sources</td>
+</tr>
+<tr>
+<td><strong>🔴 v1.6+ residual gaps</strong></td>
+<td><strong>1 low-effort fix</strong> (relation-type write-path
+validation — see above)</td>
+</tr>
+<tr>
+<td><strong>🟢 Consumer-facing output gaps</strong></td>
+<td><strong>0 items</strong> (all six delivered — see above)</td>
+</tr>
+<tr>
+<td><strong>🔵 v2.0+ deferred</strong></td>
+<td><strong>6 items</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="references">References</h2>
+<ul>
+<li>This document — D3: Founder&#39;s expectations for AutoInfo v1
+(index)</li>
+<li><code>docs/dev/cross-dimensional-catalog.md</code> —
+<strong>Keystone</strong>: A1-A7 Pipeline × B1/B2/B3 Users — 126 cells
+(7×18 lifecycle stages); 42 catalogued gaps. The &quot;what&quot; that derives
+from the &quot;why&quot; in this document.</li>
+<li><code>docs/archive/founder-expectations-pre-split.md</code> — Exact
+backup before splitting (2108 lines)</li>
+<li><code>docs/dev/specs/expectations.md</code> — Expectation Catalog
+F01-F72</li>
+<li><code>docs/dev/specs/quality-gates.md</code> — G0-G5, D1-D3 gate
+catalog &amp; configuration, testing strategy</li>
+<li><code>docs/dev/specs/pipeline.md</code> — Collection pipeline, KB
+pipeline, extraction, search, performance targets</li>
+<li><code>docs/dev/specs/delivery.md</code> — Output generation,
+delivery channels, error recovery, end user lifecycle</li>
+<li><code>docs/dev/specs/operations.md</code> — Cost governance, data
+privacy, knowledge lifecycle, observability</li>
+<li><code>docs/dev/specs/market-positioning.md</code> — Priority matrix,
+competitive landscape, pricing, personas</li>
+<li><code>docs/dev/specs/mcp-tools.md</code> — Complete MCP tool
+inventory (151 tools, 35 categories)</li>
+<li><code>docs/dev/specs/data-models.md</code> — Consolidated data model
+schemas</li>
+<li><code>docs/dev/specs/user-lifecycle-definition.md</code> —
+<strong>Root spec</strong>: B1/B2/B3 user types and complete lifecycle
+definitions</li>
+<li><code>docs/dev/specs/multi-tenancy-auth.md</code> — Multi-tenancy,
+authentication, rate limiting, admin dashboard (architectural design;
+deferred until SSE transport)</li>
+<li><code>docs/dev/specs/ops-runbook.md</code> — Operations runbook:
+backup, disaster recovery, monitoring, scaling, agent quick reference
+with MCP tool mappings</li>
+<li><code>docs/dev/director-user-guide.md</code> — Human-Agent
+interaction lifecycle, communication patterns, escalation protocol</li>
+</ul>
+</body>
+</html>

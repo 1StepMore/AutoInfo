@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="AutoInfo" />
+  <meta name="description" content="AutoInfo project documentation inventory, change-impact analysis, and doc-update workflow. Load this skill whenever code changes may affect project documentation." />
+  <title>SKILL</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+white-space: pre-wrap;
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style>
+body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
+h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
+h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
+h3{color:#333;margin-top:1.5em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
+th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+tr:nth-child(even) td{background:#fafafa}
+code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
+pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
+blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
+</style>
+</head>
+<body>
+<h1 id="autoinfo-documentation-manager-skill">AutoInfo Documentation
+Manager Skill</h1>
+<h2 id="purpose">Purpose</h2>
+<p>This skill tells the agent:</p>
+<ol type="1">
+<li>Where the authoritative doc inventory lives (generated metadata,
+never hand-maintained)</li>
+<li>Which docs are affected when code changes — the code-to-doc
+dependency map</li>
+<li>How to update docs correctly — the per-doc-type workflow</li>
+<li>What to verify after doc updates — quality gates D1-D4</li>
+</ol>
+<p>Load this skill whenever you modify project code, add features,
+change configuration, or if the user asks about project
+documentation.</p>
+<hr />
+<h2 id="1-authoritative-doc-inventory-generated">1. Authoritative Doc
+Inventory (generated)</h2>
+<p>The authoritative documentation inventory — every file under
+<code>docs/**</code> (relative path, line count, category, status
+active/archived, doc-type) — is:</p>
+<p><strong><code>docs/dev/doc-inventory.md</code></strong> —
+AUTO-GENERATED by <code>scripts/doc_inventory.py</code>.</p>
+<ul>
+<li><strong>Never hand-maintain a file list in this skill or any other
+doc.</strong> The inventory is derived metadata. Regenerate it after ANY
+doc change:
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/doc_inventory.py          <span class="co"># regenerate docs/dev/doc-inventory.md</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/doc_inventory.py <span class="at">--check</span>  <span class="co"># cross-doc consistency check (exit 0 = clean)</span></span></code></pre></div></li>
+<li><code>--check</code> compares README.md vs AGENTS.md on the seven
+drift-prone facts (MCP tool count, CLI command groups, delivery
+channels, validation scenarios, demo domains, LLM-required tools, test
+count) <strong>and verifies the skill&#39;s own numbers in §3 Step 3 agree
+with README</strong> (self-enforcement — the skill can no longer drift
+silently), fails on stray <code>tests/test_bug_*</code> files, and fails
+if the inventory lacks its AUTO-GENERATED header (stale detection). Run
+it after every doc change; it must exit 0.</li>
+<li>Scope: the generated inventory covers <code>docs/**</code>.
+Root-level docs (<code>README.md</code>, <code>AGENTS.md</code>,
+<code>CHANGELOG.md</code>, <code>pyproject.toml</code>,
+<code>Makefile</code>) and <code>.opencode/</code> skills are outside it
+but covered by the dependency map (§2).</li>
+<li><code>docs/archive/</code> entries are status <code>archived</code>
+(historical, not authoritative). Do not update them during normal
+changes — only when archiving a new doc, fixing an archival path, or on
+explicit user request.</li>
+</ul>
+<hr />
+<h2 id="2-code-to-doc-dependency-map-highest-impact">2. Code-to-Doc
+Dependency Map (highest impact)</h2>
+<p>When you modify code, the listed docs <strong>must</strong> be
+reviewed and updated:</p>
+<table>
+<thead>
+<tr>
+<th>Code change</th>
+<th>Docs to update</th>
+<th>What to update</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP server — new tool / param / ErrorCode</td>
+<td><code>AGENTS.md</code>, <code>README.md</code>,
+<code>docs/dev/specs/mcp-tools.md</code>,
+<code>.opencode/skills/autoinfo-skill/SKILL.md</code>,
+<code>.opencode/skills/autoinfo-skill/onboarding-walkthrough.md</code>,
+<code>docs/dev/mcp-usage-examples.md</code>,
+<code>docs/schemas/*.json</code> (JSON-LD schemas — M4T35 round-trip
+validates against them), <code>CHANGELOG.md</code></td>
+<td>Tool Discovery + MCP tables, tool count, spec inventory, worked
+examples, JSON-LD schema pinning, scenarios per
+<code>docs/dev/validation-scenario-contract.md</code></td>
+</tr>
+<tr>
+<td>CLI — group / flag / parity change</td>
+<td><code>README.md</code>, <code>AGENTS.md</code>,
+<code>docs/dev/cli-mcp-rest-parity.md</code>,
+<code>CHANGELOG.md</code></td>
+<td>CLI command table (30 groups), flag examples, parity matrix</td>
+</tr>
+<tr>
+<td>New collector / source type</td>
+<td><code>README.md</code>, <code>CHANGELOG.md</code>,
+<code>docs/dev/required-api-keys.md</code>,
+<code>docs/known-limitations/blocked-sources.md</code></td>
+<td>Feature list, Status table (handler count), demo domains, env-var
+catalog, blocked-source policy (+
+<code>docs/dev/specs/pipeline.md</code> if collection config
+changes)</td>
+</tr>
+<tr>
+<td>Quality gates (G0-G5 / D1-D3)</td>
+<td><code>docs/dev/specs/quality-gates.md</code>,
+<code>.opencode/skills/translator-qa-skill/SKILL.md</code> (translation
+QA pipeline — G5 gate), <code>AGENTS.md</code>, <code>README.md</code>,
+<code>CHANGELOG.md</code></td>
+<td>Gate catalog, hard/soft table, retry philosophy</td>
+</tr>
+<tr>
+<td>KB pipeline / KB schema</td>
+<td><code>AGENTS.md</code> (Architecture Rules),
+<code>docs/dev/specs/pipeline.md</code>,
+<code>docs/dev/specs/data-models.md</code> (consolidated data-model
+schemas), <code>README.md</code>,
+<code>docs/archive/kb-pipeline-reference.md</code> (archived — only if
+referenced)</td>
+<td>4-tier rules (01-Raw sole entry, 03-Wiki append-only), schema</td>
+</tr>
+<tr>
+<td>LLM extraction / config</td>
+<td><code>AGENTS.md</code> (LLM Configuration),
+<code>docs/dev/specs/pipeline.md</code>,
+<code>docs/dev/required-api-keys.md</code>, <code>README.md</code></td>
+<td>Provider/model/fallback docs, extraction spec, env-var catalog</td>
+</tr>
+<tr>
+<td>Output formats / delivery channels</td>
+<td><code>README.md</code>, <code>AGENTS.md</code>,
+<code>docs/dev/specs/delivery.md</code>, <code>CHANGELOG.md</code></td>
+<td>Format lists, channel matrix (13), output spec</td>
+</tr>
+<tr>
+<td>End-user lifecycle / billing</td>
+<td><code>docs/dev/specs/delivery.md</code>,
+<code>docs/dev/specs/user-lifecycle-definition.md</code>,
+<code>docs/dev/specs/operations.md</code> (cost, privacy, lifecycle),
+<code>docs/dev/enduser-coverage-matrix.md</code> (maintained mapping;
+<code>enduser-capabilities-guide.md</code> archived 2026-08-23),
+<code>AGENTS.md</code>, <code>README.md</code>,
+<code>CHANGELOG.md</code></td>
+<td>User types (B1/B2/B3), subscription tiers, check_access, B1
+capabilities</td>
+</tr>
+<tr>
+<td>Validation engine / scenarios</td>
+<td><code>docs/dev/validation-scenario-contract.md</code>,
+<code>docs/dev/specs/end-user-matrix.yaml</code> (E8 matrix source,
+consumed by <code>scripts/coverage_matrix.py</code>),
+<code>docs/archive/autoinfo-validation-master-plan/</code> (archived),
+<code>docs/dev/validation-reports/</code> (acceptance + evidence,
+produced by <code>scripts/validation_delivery.py</code> /
+<code>scripts/validation_report.py</code>), <code>AGENTS.md</code>,
+<code>README.md</code>, <code>CHANGELOG.md</code>,
+<code>src/autoinfo/mcp/scenarios/</code></td>
+<td>Scenario counts (189 = 86 + 103 regression), schema fields, per-run
+acceptance evidence</td>
+</tr>
+<tr>
+<td>Alert rules / agent callbacks</td>
+<td><code>docs/dev/specs/operations.md</code> §4.6 (source-health
+polling; <code>agent-alerting.md</code> archived 2026-08-23),
+<code>AGENTS.md</code>, <code>README.md</code>,
+<code>CHANGELOG.md</code></td>
+<td>Alert rule config, YAML persistence, dispatch</td>
+</tr>
+<tr>
+<td>Research / market intelligence</td>
+<td><code>docs/dev/research/*</code> (active research reports, e.g.
+综合报告-资讯付费与AI触达研究)</td>
+<td>Update only when a research deliverable is added/revised; not
+code-coupled</td>
+</tr>
+<tr>
+<td>Feature addition / scope change</td>
+<td><code>docs/dev/cross-dimensional-catalog.md</code> (keystone —
+mandatory), <code>docs/dev/new-domain-guide.md</code>,
+<code>docs/dev/specs/multi-tenancy-auth.md</code>,
+<code>docs/dev/specs/ops-runbook.md</code>, all P0 docs,
+<code>CHANGELOG.md</code></td>
+<td>Cell statuses (🟢/🟡/🔴/🟠), gap-to-spec mapping, domain onboarding,
+auth/ops implications</td>
+</tr>
+<tr>
+<td>Dev skill (<code>validation-runner-skill</code>,
+<code>deep-modules-skill</code>, …)</td>
+<td>The skill&#39;s own <code>SKILL.md</code>, <code>AGENTS.md</code> if it
+documents the workflow</td>
+<td>Version bump, workflow accuracy, scenario/module references staying
+current</td>
+</tr>
+<tr>
+<td>ADR / glossary / keystone vocabulary</td>
+<td><code>docs/adr/</code>, <code>docs/glossary.md</code>, the
+ADR-linked rule doc (e.g. <code>AGENTS.md</code> Architecture
+Rules)</td>
+<td>New ADR + status (Proposed/Accepted/Superseded), glossary terms,
+rule-doc link (§9)</td>
+</tr>
+<tr>
+<td>Version bump / release</td>
+<td><code>pyproject.toml</code>, <code>CHANGELOG.md</code>,
+<code>README.md</code>, <code>AGENTS.md</code>,
+<code>docs/dev/founder-expectations.md</code>,
+<code>docs/dev/specs/expectations.md</code>,
+<code>docs/dev/specs/market-positioning.md</code>
+(pricing/personas/priority)</td>
+<td>Version refs, status tables, release notes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Keystone docs</strong> to re-check on any change:
+<code>docs/dev/cross-dimensional-catalog.md</code> (product matrix),
+<code>docs/dev/enduser-coverage-matrix.md</code> (99-dimension E8),
+<code>docs/dev/acceptance-framework.md</code> (acceptance charter),
+<code>docs/dev/director-user-guide.md</code> (human interface),
+<code>docs/glossary.md</code> (shared vocabulary — never redefine its
+terms).</p>
+<hr />
+<h2 id="3-doc-update-workflow">3. Doc Update Workflow</h2>
+<h3 id="step-0--architecture-change-pre-flight-adr-gate">Step 0 —
+Architecture-change pre-flight (ADR gate)</h3>
+<p>Before identifying affected docs, decide <strong>whether this change
+needs an ADR</strong>:</p>
+<ul>
+<li><strong>Write one</strong> (per §9, template
+<code>docs/adr/TEMPLATE.md</code>) when the change: alters an
+architecture rule (KB/collection pipeline, quality gates, delivery),
+introduces a non-obvious trade-off, chooses between ≥2 viable
+alternatives, or has wide blast radius (MCP surface, REST envelope,
+storage schema, LLM call paths). The ADR comes <strong>first</strong> —
+it is the decision, the doc edits follow.</li>
+<li><strong>Add glossary terms</strong> to <code>docs/glossary.md</code>
+when the change introduces or redefines a term used across ≥2 docs.</li>
+<li><strong>No ADR needed</strong> for: typos, comment-only edits, small
+reversible choices (a code comment suffices), dependency bumps with no
+behavior delta.</li>
+</ul>
+<h3 id="step-1--identify-affected-docs">Step 1 — Identify affected
+docs</h3>
+<ol type="1">
+<li>Consult the dependency map (§2) for your change; read the generated
+inventory (<code>docs/dev/doc-inventory.md</code>) for paths and line
+counts.</li>
+<li><strong>Read each affected doc</strong> — never rely on memory; docs
+drift.</li>
+<li>Change touches a module not in §2? Treat all P0 docs as potentially
+affected and scan each.</li>
+</ol>
+<h3 id="step-2--apply-changes-per-doc-type">Step 2 — Apply changes per
+doc type</h3>
+<ul>
+<li><code>README.md</code>: Features list, Status table, Quick Start,
+architecture diagram, CLI table (30 groups), MCP tools table (151), Demo
+Domains table, Known Limitations.</li>
+<li><code>AGENTS.md</code>: Project Structure tree, Architecture Rules,
+Agent Constraints (MUST NOT), Tool Discovery table, Common Patterns, LLM
+Configuration, Status table (must match README), References.</li>
+<li><code>CHANGELOG.md</code>: entry format
+<code>## &lt;version&gt; (&lt;date&gt;)</code> with Added / Changed /
+Fixed / Infrastructure sections.</li>
+<li>Skill files (<code>.opencode/skills/*/SKILL.md</code>): tool tables,
+workflows, constraints, code examples.</li>
+<li>Spec files (<code>docs/dev/specs/*.md</code>): only the spec owning
+the changed topic.</li>
+</ul>
+<h3 id="step-3--update-quantitative-references">Step 3 — Update
+quantitative references</h3>
+<p>Drift-prone facts checked by <code>doc_inventory.py --check</code>:
+MCP tools 151 / 35</p>
+<p>categories · CLI groups 30 · delivery channels 13 · validation
+scenarios 189 (86 functional + 103 regression) · demo domains 21. Also
+keep consistent wherever they appear (README, AGENTS, CHANGELOG, specs,
+skills): source types 29, collector handlers 30, output templates 8,
+LLM-required tools 16, REST port 8741, test count ~7348 tests.</p>
+<h3 id="step-4--verify">Step 4 — Verify</h3>
+<ol type="1">
+<li><code>python3 scripts/doc_inventory.py --check</code> — must exit 0
+(README↔︎AGENTS↔︎skill facts match, no stray <code>test_bug_*</code>,
+inventory header intact).</li>
+<li>Regenerate <code>docs/dev/doc-inventory.md</code> — line counts
+change whenever you edit docs.</li>
+<li>No broken relative links (<code>docs/...</code>,
+<code>src/...</code> resolve).</li>
+</ol>
+<h3 id="step-5--promote-major-wave-plans-per-adr-0006-option-c">Step 5 —
+Promote major-wave plans (per ADR-0006, option c)</h3>
+<p>When a development <strong>wave completes (or is
+interrupted)</strong> and it was <em>major</em> (2+ modules touched,
+public interface changed, or multi-session work), promote its plan from
+the runtime workspace <code>.omo/plans/&lt;wave&gt;.md</code> to the
+durable archive <code>docs/dev/plans/&lt;wave&gt;.md</code>:</p>
+<ol type="1">
+<li>Copy the plan; add <code>&lt;!-- doc-type: plan --&gt;</code>
+marker; append an <strong>Outcome</strong> section (shipped commits,
+plan-vs-actual deltas, lessons backfilled where).</li>
+<li>Interrupted wave: keep the plan, mark
+<code>&lt;!-- status: interrupted --&gt;</code>, list the next un-done
+step at the top so a future session can resume.</li>
+<li>Small single-module waves: <strong>skip</strong> — their value is
+distilled into ADR/CHANGELOG already (stage-7 backfill).</li>
+<li>Regenerate the inventory
+(<code>python3 scripts/doc_inventory.py</code> +
+<code>--check</code>).</li>
+</ol>
+<p>The criteria and mechanics are defined in
+<code>docs/dev/plans/README.md</code>. 4. README renders (GitHub/PyPI);
+AGENTS.md stays parseable for agents; CHANGELOG entries match actual
+changes. 5. If you changed a term used across ≥2 docs: confirm
+<code>docs/glossary.md</code> owns the definition (§6) instead of
+redefining it in the edited doc.</p>
+<hr />
+<h2 id="4-doc-quality-gates">4. Doc Quality Gates</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1 Completeness (P0)</td>
+<td>Every doc in the dependency map reviewed; every quantitative
+reference updated; no TODO/stale markers left</td>
+</tr>
+<tr>
+<td>D2 Consistency (P0)</td>
+<td><code>doc_inventory.py --check</code> passes; no contradictions
+between README/AGENTS; CHANGELOG matches reality</td>
+</tr>
+<tr>
+<td>D3 Accuracy (P1)</td>
+<td>Code examples work (or at least are syntactically valid);
+tool/function/parameter names match actual code</td>
+</tr>
+<tr>
+<td>D4 Freshness (P1)</td>
+<td>Known Limitations current; Status table checkmarks accurate;
+deferred items reflect reality</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-acceptance-framework-change-control-ac7">5.
+Acceptance-Framework Change Control (AC7)</h2>
+<p><code>docs/dev/acceptance-framework.md</code> (keystone acceptance
+mechanism AC1-AC9) supersedes the D1-D5 launch framework as the
+top-level validation charter
+(<code>docs/archive/launch-validation-framework.md</code> — archived,
+retained as evidence-production tooling: evidence catalog A1-A12,
+SUSPECT table, grading legend).</p>
+<p>Document changes that affect the acceptance framework or its evidence
+catalog <strong>require B3 (Director) approval per AC7 change
+control</strong> — do not self-approve such changes. Acceptance evidence
+is recorded per run in <code>docs/dev/validation-reports/</code> (per
+<code>acceptance-framework.md</code> §7.5/§8).</p>
+<hr />
+<h2 id="6-project-glossary-must-use-terms">6. Project Glossary (must-use
+terms)</h2>
+<p>The authoritative glossary is
+<strong><code>docs/glossary.md</code></strong> — the project&#39;s
+Ubiquitous Language (DDD). <strong>Never redefine a term ad-hoc</strong>
+in a doc, spec, or skill; add new terms to the glossary when they are
+used across ≥2 docs and their meaning is non-obvious. Terms that must
+stay consistent everywhere: KB pipeline (4-tier), 01-Raw, 03-Wiki, G0-G5
+/ D1-D3, B1 / B2 / B3, Keystone document, ADR, MCP, Agent-native, BYOK,
+LiteLLM, FTS5 / sqlite-vec, Domain-agnostic, fallback chain, reasoning
+model.</p>
+<hr />
+<h2 id="7-when-to-load-this-skill">7. When to Load This Skill</h2>
+<p>Load (<code>load_skills=[&quot;doc-manager-skill&quot;]</code>) when:</p>
+<ul>
+<li>Adding a feature or modifying code that affects CLI, MCP, KB, API,
+collectors, LLM, output, config, or delivery</li>
+<li>Bumping the project version or preparing a release</li>
+<li>Adding a new code module to <code>src/autoinfo/</code></li>
+<li>Changing any architecture rule (KB pipeline, collection pipeline,
+quality gates)</li>
+<li>The user asks &quot;what docs exist?&quot;, &quot;what needs updating?&quot;, or &quot;review
+the documentation&quot;</li>
+<li>Fixing a bug that changes user- or agent-visible behavior</li>
+<li>Updating MCP tool counts, CLI counts, test counts, or demo domain
+sources</li>
+<li><strong>Writing an ADR</strong> (<code>docs/adr/</code>) or adding a
+term to <code>docs/glossary.md</code> (both change the doc inventory —
+regenerate it)</li>
+</ul>
+<p>Do <strong>NOT</strong> load for: trivial typo fixes in code
+comments, internal refactoring with no behavioral change, test-only
+changes (unless test counts change), dependency version bumps with no
+behavior delta.</p>
+<hr />
+<h2 id="8-common-pitfalls">8. Common Pitfalls</h2>
+<ul>
+<li><strong>Never hand-edit
+<code>docs/dev/doc-inventory.md</code></strong> — the AUTO-GENERATED
+header is checked by <code>--check</code>; hand edits are overwritten on
+regeneration.</li>
+<li><strong>Never edit <code>docs/archive/</code></strong> during normal
+changes — only when archiving a new doc, fixing an archival path
+reference, or on explicit user request.</li>
+<li><strong>Update a count in EVERY location it appears</strong> — one
+stale &quot;142 tools&quot; in
+<!-- counts-ignore: deliberately quoted stale example --> any doc fails
+the &quot;no stale numbers&quot; verify rule (the <code>--check</code> covers the
+seven drift-prone facts plus the skill&#39;s own seven; the remaining
+numbers — source types, collector handlers, output templates, REST port
+— are your responsibility).</li>
+<li><strong>Regenerate the inventory after editing docs, not
+before</strong> — line counts in <code>docs/dev/doc-inventory.md</code>
+reflect the docs&#39; current state.</li>
+<li><strong>A doc change touching the acceptance framework is not
+self-approvable</strong> — AC7 requires B3 approval (§5).</li>
+<li><strong>ADR numbers are never reused</strong> — if a decision
+changes, write a new ADR and mark the old one
+<code>Superseded by NNNN</code>; never rewrite an accepted ADR in
+place.</li>
+</ul>
+<hr />
+<h2 id="9-architecture-decision-records-adr">9. Architecture Decision
+Records (ADR)</h2>
+<p><code>docs/adr/</code> answers the <em>why</em> questions that code +
+commit history cannot: &quot;why did we do it this way?&quot; and &quot;what
+alternatives were rejected?&quot; Write an ADR (per
+<code>docs/adr/TEMPLATE.md</code>) for any decision that changes an
+architecture rule, chooses between viable alternatives, or has a wide
+blast radius (MCP surface, REST envelope, storage schema, LLM call
+paths). Workflow:</p>
+<ol type="1">
+<li>Copy <code>docs/adr/TEMPLATE.md</code> →
+<code>docs/adr/NNNN-kebab-slug.md</code> (next free number).</li>
+<li>Fill Context / Decision / Alternatives considered (each with why it
+lost) / Consequences; set Status (<code>Proposed</code> /
+<code>Accepted</code> / <code>Superseded by NNNN</code>).</li>
+<li>Link the ADR from the doc that encodes the rule
+(<code>AGENTS.md</code> Architecture Rules, specs) where helpful.</li>
+<li>Regenerate the inventory:
+<code>python3 scripts/doc_inventory.py</code> +
+<code>--check</code>.</li>
+</ol>
+<p>New ADRs change the inventory (file count + lines) — the check stays
+green as long as README/AGENTS facts are untouched.</p>
+</body>
+</html>

@@ -94,7 +94,8 @@ class TestCollectFlagValidation:
     def test_neither_all_nor_domain_is_rejected(self, cli_runner: CliRunner) -> None:
         result = cli_runner.invoke(collect_app, [])
 
-        assert result.exit_code == 1, result.output
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        assert result.exit_code == 2, result.output
         assert "Either --domain or --all must be provided." in strip_ansi(result.output)
 
 

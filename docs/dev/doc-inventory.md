@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 165 |
-| Total lines | 42131 |
-| Active files | 133 |
+| Total files | 166 |
+| Total lines | 42158 |
+| Active files | 134 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 12 files / 9965 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 47 files / 12174 lines |
+| Category — docs/dev | 48 files / 12201 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -94,6 +94,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/best-practice-review.md` | 388 | docs/dev | active | best-practice-review |
 | `dev/cli-mcp-rest-parity.md` | 539 | docs/dev | active | — |
 | `dev/coverage-baseline.md` | 67 | docs/dev | active | — |
+| `dev/credential-failures.md` | 27 | docs/dev | active | — |
 | `dev/cross-audit-evidence.md` | 32 | docs/dev | active | — |
 | `dev/cross-dimensional-catalog.md` | 1067 | docs/dev | active | — |
 | `dev/director-user-guide.md` | 756 | docs/dev | active | — |

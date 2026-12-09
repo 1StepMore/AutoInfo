@@ -163,7 +163,7 @@ All tools return `{success: true, data}` 或 `{success: false, error: {code, mes
 - **Precedence**: MCP 参数 → `.autoinfo/config.yaml llm.*` → `AUTOINFO_LLM_API_KEY` → 默认（openrouter/deepseek-chat）。**全链不可用** ⇒ 三阶阶梯（`scripts/agent_ready.py --json` 探测）：harness 默认 → 本机 OpenAI 兼容端点（只读）→ 问人（`blocked:no-llm-key`，写清 base_url+key+model，不硬编码厂商）。
 - **Judgment calls**（G4/G5/llm_judge）resolve **config-first**（#195）：`llm.judgment_model` → `llm.model`，无硬编码模型常量。
 - **Fallback chain**：跨端点 fallback 必须携带自己的 `${ENV}` 引用，绝不继承 primary key。
-- Full setup（env 表/`json_mode`/自定义端点/按任务路由/**无 key 三阶阶梯**）：**`docs/dev/llm-config.md`**。
+- Full setup（env 表/`json_mode`/自定义端点/按任务路由/**无 key 三阶阶梯**）：**`docs/dev/llm-config.md`**。凭据坏了（401 / 429 / 超时 / 无 key）：**`docs/dev/credential-failures.md`**。
 
 ## `.omo/` Workspace
 

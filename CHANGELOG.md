@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.7](https://github.com/1StepMore/AutoInfo/compare/v1.38.6...v1.38.7) (2026-12-09)
+
+
+### Documentation
+
+* 凭据故障处置表下沉到 docs/dev/credential-failures.md（AGENTS.md 只留指针） ([#1055](https://github.com/1StepMore/AutoInfo/issues/1055)) ([76a522e](https://github.com/1StepMore/AutoInfo/commit/76a522ed14fa785d93b5527dae68b5e958be41f9))
+
 ## [1.38.6](https://github.com/1StepMore/AutoInfo/compare/v1.38.5...v1.38.6) (2026-12-09)
 
 

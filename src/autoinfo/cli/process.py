@@ -237,13 +237,29 @@ def _print_human(result: ProcessResult) -> None:
         f"{result.kb_entries_created} KB entries created "
         f"({result.duration_s:.1f}s)",
     ]
-    if result.errors and result.kb_entries_created == 0:
-        # Nothing usable came out of this run — say it in words, not numbers
-        # only (#1047: 69 empty-summary entries used to read as "69 created").
-        summary_parts.append(f"  ⚠ 0 usable entries ({len(result.errors)} failed)")
+    if result.errors:
+        # #1047 part B (option 1, Owner-approved 2026-12-09): failed items are
+        # still stored with an empty summary and marked processed, so the
+        # headline numbers alone read like success ("69 KB entries created").
+        # Keep the storage trade-off, say what the entries actually are.
+        failed = len(result.errors)
+        if result.kb_entries_created == 0:
+            summary_parts.append(
+                f"\n  ⚠ 0 usable entries ({failed} failed; stored as "
+                "empty-summary placeholders)"
+            )
+        else:
+            summary_parts.append(
+                f"\n  ⚠ {failed} item(s) have no usable summary (stored as "
+                "empty-summary placeholders)"
+            )
+        summary_parts.append(
+            "\n    → after fixing credentials, re-run with: "
+            "autoinfo process --resume-from start"
+        )
     if not result.is_complete:
         summary_parts.append(
-            f"  Batch progress: {result.processed_count} processed, "
+            f"\n  Batch progress: {result.processed_count} processed, "
             f"{result.remaining_count} remaining (incomplete)"
         )
     typer.echo("".join(summary_parts))

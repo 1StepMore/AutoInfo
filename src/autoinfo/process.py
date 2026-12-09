@@ -34,7 +34,9 @@ from autoinfo.config import (
     QualityGateConfig,
     default_quality_gates,
     get_config_path,
+    llm_fallback_health,
     load_config,
+    resolve_primary_api_key,
 )
 from autoinfo.defaults import MIN_KB_CONTENT_CHARS
 from autoinfo.kb import (
@@ -372,6 +374,8 @@ class ProcessResult:
     extraction_failed: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
     g0_blocked: int = 0
+    credential_blocked: bool = False
+    blocked_reason: str = ""
     duration_s: float = 0.0
     per_item_logs: list[dict[str, Any]] = field(default_factory=list)
     token_usage: dict[str, Any] = field(
@@ -381,6 +385,49 @@ class ProcessResult:
             "total_tokens": 0,
             "items_with_usage": 0,
         }
+    )
+
+
+# ---------------------------------------------------------------------------
+# LLM credential pre-flight (#1047)
+# ---------------------------------------------------------------------------
+
+
+def _usable_fallback_statuses() -> frozenset[str]:
+    """Fallback ``key_status`` values that mean the entry can authenticate."""
+    return frozenset({"explicit", "explicit_env", "inherited_same_gateway"})
+
+
+def _has_usable_llm_credential(config: Config) -> bool:
+    """Return ``True`` when at least one LLM entry can obtain a credential.
+
+    Presence check only — no network call, no token spend.  Reuses the same
+    resolution the call path and ``autoinfo doctor`` use, so the pre-flight
+    cannot drift from what a real request would do (#1047).
+    """
+    if resolve_primary_api_key("", config):
+        return True
+    health = llm_fallback_health(config)
+    usable = _usable_fallback_statuses()
+    if any(str(entry.get("key_status", "")) in usable for entry in health.get("entries") or []):
+        return True
+    provider = (config.llm.provider or "").upper()
+    return bool(
+        os.environ.get("AUTOINFO_LLM_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+        or (provider and os.environ.get(f"{provider}_API_KEY"))
+    )
+
+
+def _blocked_no_llm_key_message(config: Config) -> str:
+    """Describe what a blocked run needs, in one actionable line (#1047)."""
+    provider = config.llm.provider or "(unset)"
+    base_url = config.llm.base_url or "(provider default)"
+    model = getattr(config.llm, "model", "") or "(unset)"
+    return (
+        "blocked:no-llm-key: no usable LLM credential resolved — set "
+        "AUTOINFO_LLM_API_KEY (or llm.api_key / a fallback entry); "
+        f"provider={provider}; base_url={base_url}; model={model}"
     )
 
 
@@ -1171,6 +1218,22 @@ def run_processing(
 
     # -- Initialise components ----------------------------------------------
     proc_config = _build_config_with_model(config, model)
+
+    # Fail-fast credential pre-flight (#1047).  With no resolvable provider
+    # credential every item would retry the same dead key and index an empty
+    # summary (68 items / 180 s / 1088 log lines, measured).  Only enforced
+    # when a project config file exists: a config-less run keeps the
+    # historical path where the extractor reports the failure per item.
+    if config is not None and not _has_usable_llm_credential(config):
+        result.credential_blocked = True
+        result.blocked_reason = _blocked_no_llm_key_message(config)
+        result.processed_count = 0
+        result.remaining_count = total_items
+        result.is_complete = False
+        result.duration_s = round(time.time() - start_time, 3)
+        logger.error("%s", result.blocked_reason)
+        return result
+
     extractor = LLMExtractor(config=proc_config)
     kb_store = KBStore(min_content_chars=MIN_KB_CONTENT_CHARS)
 

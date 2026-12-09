@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.4](https://github.com/1StepMore/AutoInfo/compare/v1.38.3...v1.38.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **process:** 无可用 LLM 凭据时开火前停（rc=1, blocked:no-llm-key）（[#1047](https://github.com/1StepMore/AutoInfo/issues/1047)） ([#1048](https://github.com/1StepMore/AutoInfo/issues/1048)) ([d991715](https://github.com/1StepMore/AutoInfo/commit/d991715be4eef221ae0a4ebff89b5a5d9e368de3))
+
 ## [1.38.3](https://github.com/1StepMore/AutoInfo/compare/v1.38.2...v1.38.3) (2026-12-08)
 
 

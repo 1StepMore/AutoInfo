@@ -431,6 +431,41 @@ def _blocked_no_llm_key_message(config: Config) -> str:
     )
 
 
+def credential_preflight_block(domain: str) -> ProcessResult | None:
+    """Return a blocked :class:`ProcessResult` when no LLM credential resolves (#1047).
+
+    ``None`` means "proceed normally": either there is no config file to check,
+    or a usable credential exists.  The **CLI** calls this before
+    :func:`run_processing` so a keyless run costs seconds instead of retrying
+    one dead key per item (measured: 68 items / 180 s / 1088 ``Missing
+    credentials`` lines → 0 items / 4 s / 0 lines).  Library callers that
+    inject their own LLM path (tests, MCP wrappers) are untouched.
+    """
+    config_path = get_config_path()
+    if config_path is None:
+        return None
+    config = load_config(config_path)
+    if _has_usable_llm_credential(config):
+        return None
+
+    try:
+        total = len(load_cached_items(domain))
+    except Exception:  # noqa: BLE001 - the count is diagnostic only
+        total = 0
+    reason = _blocked_no_llm_key_message(config)
+    logger.error("%s", reason)
+    return ProcessResult(
+        domain=domain,
+        total_items=total,
+        processed_count=0,
+        remaining_count=total,
+        is_complete=False,
+        duration_s=0.0,
+        credential_blocked=True,
+        blocked_reason=reason,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Cache loading
 # ---------------------------------------------------------------------------
@@ -1067,7 +1102,6 @@ def run_processing(
     resume_from: str | None = None,
     since_days: int = 0,
     newest_first: bool = False,
-    preflight_credentials: bool = False,
 ) -> ProcessResult:
     """Main processing pipeline.
 
@@ -1219,21 +1253,6 @@ def run_processing(
 
     # -- Initialise components ----------------------------------------------
     proc_config = _build_config_with_model(config, model)
-
-    # Fail-fast credential pre-flight (#1047).  With no resolvable provider
-    # credential every item would retry the same dead key and index an empty
-    # summary (68 items / 180 s / 1088 log lines, measured).  Opt-in: the CLI
-    # enables it (user-facing), while library callers that inject their own
-    # LLM path (tests, MCP wrappers) keep the historical per-item behaviour.
-    if preflight_credentials and config is not None and not _has_usable_llm_credential(config):
-        result.credential_blocked = True
-        result.blocked_reason = _blocked_no_llm_key_message(config)
-        result.processed_count = 0
-        result.remaining_count = total_items
-        result.is_complete = False
-        result.duration_s = round(time.time() - start_time, 3)
-        logger.error("%s", result.blocked_reason)
-        return result
 
     extractor = LLMExtractor(config=proc_config)
     kb_store = KBStore(min_content_chars=MIN_KB_CONTENT_CHARS)

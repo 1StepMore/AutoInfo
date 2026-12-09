@@ -19,7 +19,7 @@ import json
 
 import typer
 
-from autoinfo.process import ProcessResult, run_processing
+from autoinfo.process import ProcessResult, credential_preflight_block, run_processing
 
 from ._output import emit_if_global, fail_if_global  # noqa: E402
 
@@ -85,17 +85,25 @@ def process(
 ) -> None:
     """Process collected items (LLM extraction, quality gates G1-G5, KB storage)."""
     try:
-        result = run_processing(
-            domain=domain,
-            topic=topic,
-            model=model,
-            batch_size=batch_size,
-            check_factual=check_factual,
-            check_translation=check_translation,
-            resume_from=resume_from,
-            since_days=since_days,
-            newest_first=newest_first,
-            preflight_credentials=True,
+        # Fail-fast credential pre-flight (#1047): with no resolvable key every
+        # item would retry the same dead credential.  Checked here, before the
+        # pipeline, so run_processing keeps its exact signature for callers
+        # that inject their own LLM path.
+        blocked = credential_preflight_block(domain)
+        result = (
+            blocked
+            if blocked is not None
+            else run_processing(
+                domain=domain,
+                topic=topic,
+                model=model,
+                batch_size=batch_size,
+                check_factual=check_factual,
+                check_translation=check_translation,
+                resume_from=resume_from,
+                since_days=since_days,
+                newest_first=newest_first,
+            )
         )
     except FileNotFoundError as exc:
         # Environment/config error (#725): run aborted → 1.

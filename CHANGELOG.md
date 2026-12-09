@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.6](https://github.com/1StepMore/AutoInfo/compare/v1.38.5...v1.38.6) (2026-12-09)
+
+
+### Bug Fixes
+
+* **cli:** missing-argument → rc=2（[#1051](https://github.com/1StepMore/AutoInfo/issues/1051)） ([#1054](https://github.com/1StepMore/AutoInfo/issues/1054)) ([5520a57](https://github.com/1StepMore/AutoInfo/commit/5520a57fe0b4d5845320f659b8bec75ffb4e0353))
+
 ## [1.38.5](https://github.com/1StepMore/AutoInfo/compare/v1.38.4...v1.38.5) (2026-12-09)
 
 

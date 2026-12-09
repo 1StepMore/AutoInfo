@@ -1067,6 +1067,7 @@ def run_processing(
     resume_from: str | None = None,
     since_days: int = 0,
     newest_first: bool = False,
+    preflight_credentials: bool = False,
 ) -> ProcessResult:
     """Main processing pipeline.
 
@@ -1221,10 +1222,10 @@ def run_processing(
 
     # Fail-fast credential pre-flight (#1047).  With no resolvable provider
     # credential every item would retry the same dead key and index an empty
-    # summary (68 items / 180 s / 1088 log lines, measured).  Only enforced
-    # when a project config file exists: a config-less run keeps the
-    # historical path where the extractor reports the failure per item.
-    if config is not None and not _has_usable_llm_credential(config):
+    # summary (68 items / 180 s / 1088 log lines, measured).  Opt-in: the CLI
+    # enables it (user-facing), while library callers that inject their own
+    # LLM path (tests, MCP wrappers) keep the historical per-item behaviour.
+    if preflight_credentials and config is not None and not _has_usable_llm_credential(config):
         result.credential_blocked = True
         result.blocked_reason = _blocked_no_llm_key_message(config)
         result.processed_count = 0

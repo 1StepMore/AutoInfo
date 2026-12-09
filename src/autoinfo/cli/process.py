@@ -95,6 +95,7 @@ def process(
             resume_from=resume_from,
             since_days=since_days,
             newest_first=newest_first,
+            preflight_credentials=True,
         )
     except FileNotFoundError as exc:
         # Environment/config error (#725): run aborted → 1.

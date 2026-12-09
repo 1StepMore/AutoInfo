@@ -58,7 +58,7 @@ def _run(item: Item, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, credent
         patch("autoinfo.process._has_usable_llm_credential", return_value=credential),
         patch("autoinfo.process._blocked_no_llm_key_message", return_value="blocked:no-llm-key: test"),
     ):
-        result = run_processing("medical-research")
+        result = run_processing("medical-research", preflight_credentials=True)
     return result, store, extractor
 
 

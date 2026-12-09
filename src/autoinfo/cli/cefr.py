@@ -74,9 +74,10 @@ def batch(
             raise typer.Exit(code=1)
 
     if not all_texts:
-        fail_if_global("ValidationError", "No texts provided. Use --texts or --input.")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        fail_if_global("ValidationError", "No texts provided. Use --texts or --input.", exit_code=2)
         typer.echo(json.dumps({"error": "No texts provided. Use --texts or --input."}))
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=2)
 
     # --- Classify each text ---------------------------------------------------
     results: list[dict[str, object]] = []

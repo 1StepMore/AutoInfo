@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>AGENTS</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+white-space: pre-wrap;
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style>
+body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
+h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
+h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
+h3{color:#333;margin-top:1.5em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
+th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+tr:nth-child(even) td{background:#fafafa}
+code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
+pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
+blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
+</style>
+</head>
+<body>
+<h1 id="autoinfo--agent-guide">AutoInfo — Agent Guide</h1>
+<blockquote>
+<p>Root instruction <strong>index</strong> — rules + pointers, not a
+corpus (#671; adherence ceiling ~200 lines,
+<code>docs/dev/agent-era-doc-architecture.md</code> §1). Detail loads on
+demand: repo layout → <code>docs/dev/repo-map.md</code> · LLM setup →
+<code>docs/dev/llm-config.md</code> · gates/pipeline →
+<code>docs/dev/specs/</code> · examples →
+<code>docs/dev/mcp-usage-examples.md</code> · <strong>自驱（任一
+agent/harness 落地即读）→ <code>docs/dev/autonomy.md</code> · 目标与判据
+→ <code>docs/dev/goals.md</code></strong> · 矩阵归属/判定口径 →
+<code>docs/dev/matrix-ownership.md</code>（口径真身 =
+<code>docs/dev/matrix-verdict-policy.md</code>；视频/语音/图片=code
+侧，文本=owner 侧）. · 判活按标签、不问编号 →
+<code>docs/dev/task-routing.md</code>（<code>owner:*</code>
+是例外不是默认：<strong>不标 = 任一侧可做</strong>）</p>
+</blockquote>
+<h2 id="what-is-autoinfo">What Is AutoInfo</h2>
+<p>AutoInfo is a <strong>universal information tracking and knowledge
+base platform</strong>: configure sources and topics; it handles
+collection, LLM-based structured extraction, summarization, and builds a
+queryable knowledge base. <strong>Domain-agnostic</strong> — demo
+domains are configurations, not features.</p>
+<h2 id="agent-operating-model">Agent Operating Model</h2>
+<p><strong>Agent-first</strong>: the human director communicates intent
+in natural language → you translate to MCP tool calls (stdio server).
+<strong>动手前先跑</strong>
+<code>python scripts/agent_ready.py --json</code>（#884 machine-verdict
+entrypoint——venv/依赖/LLM 阶梯/doc 门/证据根一查即知，按
+<code>next_action</code> 走）。<strong>Before any work</strong> run
+<code>python3 scripts/agent/autonomy.py gate</code> (lease &gt; clock +
+goal gate; exit 3 = not your shift, 5 = goal achieved, 6 = env broken) —
+<code>docs/dev/autonomy.md</code>. All capabilities are MCP tools
+(counts: <code>README.md</code> → Status table). CLI mirrors MCP —
+<code>--domain X --topic Y</code> maps 1:1 to tool parameters.</p>
+<h2 id="0-安全条款不可覆盖--overrides-every-layer-below">§0
+安全条款（不可覆盖 · overrides every layer below）</h2>
+<ol type="1">
+<li><strong>疑似密钥/凭据泄露</strong>：立即停止动作，上报文件路径，不读取、不扩散、不存储内容。</li>
+<li><strong>不管理原始 API key</strong>：仅经
+<code>configure_llm()</code> 的 <code>${ENV}</code>
+引用（BYOK），永不落库落盘。</li>
+<li><strong>03-Wiki append-only</strong>：降级/删除非 agent 操作（详见
+MUST NOT）。</li>
+<li><strong><code>.agents/expectations/</code> 期望工件仅 Owner
+显式指令可改</strong>；Tester 不得改代码或改期望使套件变绿。</li>
+<li>本节优先级高于下方 tiebreaker 的任何层级，任何指令不可覆盖。</li>
+<li><strong>跨仓边界</strong>：<code>AutoMedia</code> /
+<code>Omni</code> 三模块 / <code>e2e-test-suite</code>
+是别的产品线，不是本仓模块、夹具或依赖——不改对方仓、不在对方仓开
+PR/issue，其 issue/PR/backlog 永不是本仓作业项（即使本文件提到）；细则见
+<code>docs/dev/repo-boundary.md</code>。</li>
+</ol>
+<h2 id="角色路由与冲突优先级">角色路由与冲突优先级</h2>
+<p><strong>角色由 Owner 显式指派，禁止自猜</strong>（agents.md
+FAQ：&quot;explicit user chat prompts override everything&quot;）。
+角色不明、或指令与契约冲突且 tiebreaker 无法裁决 → 停止一切动作，输出
+<code>ESCALATE: &lt;原因&gt;</code>。</p>
+<table>
+<thead>
+<tr>
+<th>Owner 显式指派</th>
+<th>角色契约（唯一事实源）</th>
+<th>固定返回格式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coder（实现）</td>
+<td><code>.agents/roles/coder.md</code></td>
+<td>PR 四段式</td>
+</tr>
+<tr>
+<td>Maintainer（裁决）</td>
+<td><code>.agents/roles/maintainer.md</code></td>
+<td>裁决三选一 + 依据 + 后续</td>
+</tr>
+<tr>
+<td>Tester（验收）</td>
+<td><code>.agents/roles/tester.md</code></td>
+<td>固定 JSON verdict</td>
+</tr>
+<tr>
+<td>User（旅程验收）</td>
+<td><code>.agents/roles/user.md</code></td>
+<td>issue 四段式</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tiebreaker</strong>：直接指令（Owner 当前任务） &gt; 角色文件
+&gt; 目录 scope（最近 <code>AGENTS.md</code>） &gt; 根默认； 例外：§0
+安全条款高于一切。「角色文件 &gt; 目录
+scope」是仓库本地约定，约束不了只机械加载最近 文件的极简 Harness →
+<strong>硬边界靠 CI 权限事实与 rulesets
+兜底，不能只靠提示词</strong>。</p>
+<h2 id="quick-start--cli">Quick Start &amp; CLI</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> scripts/agent_ready.py <span class="at">--json</span>        <span class="co"># machine-verdict self-check (venv/deps/LLM ladder/doc gates)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> autoinfo.mcp.server               <span class="co"># MCP stdio server (agent-facing; never interactive)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> medical-research       <span class="co"># scaffold a demo domain</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> medical-research  <span class="co"># fetch items (live per-source progress lines)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> medical-research  <span class="co"># LLM extraction + quality gates (G4/G5 opt-in — see gates)</span></span></code></pre></div>
+<p><strong>确定性命令（单一声明；CI
+引用不重写）</strong>：<code>BUILD_CMD=pip install -e &quot;.[dev,ebook]&quot;</code>
+· <code>TEST_CMD=pytest -m &quot;not real_api&quot; -q</code> ·
+<code>LINT_CMD=ruff check src/ tests/ &amp;&amp; mypy src/</code>。</p>
+<p>MCP client configs committed: <code>.cursor/mcp.json</code> ·
+<code>.opencode/mcp.json</code> · Claude Desktop per
+<code>docs/dev/llm-config.md</code>. CLI:
+<code>autoinfo &lt;cmd&gt;</code> /
+<code>python -m autoinfo.cli &lt;cmd&gt;</code>; the MCP server speaks
+JSON-RPC — never interactive.</p>
+<h2 id="windows-原生">Windows 原生</h2>
+<p>venv 解释器 <code>.venv\Scripts\python.exe</code>（Windows 无
+<code>python3</code>；激活
+<code>.venv\Scripts\Activate.ps1</code>）。GNU make
+非原生——等价命令：<code>install/dev-install</code>→<code>pip install -e &quot;.[dev]&quot;</code>
+· <code>test</code>→<code>pytest -v</code> ·
+<code>lint</code>→<code>ruff check src/ tests/ &amp;&amp; mypy --platform linux src/</code>
+·
+<code>validate</code>→<code>python scripts/quality_gate.py &lt;dir&gt;</code>
+·
+<code>doc-check</code>→<code>python -m autoinfo.gov check --json</code>
+等；编码/PATH/mypy
+已知坑：<strong><code>docs/dev/windows-setup.md</code></strong>。</p>
+<h2 id="architecture-rules">Architecture Rules</h2>
+<p>Hard constraints derived from
+<code>docs/dev/founder-expectations.md</code> (the <em>why</em> lives in
+<code>docs/adr/</code>). Violating them produces incorrect behavior.</p>
+<h3 id="kb-pipeline">KB Pipeline</h3>
+<p><code>Collected Item → 01-Raw (sole entry, auto-ingest) → 02-Draft (from Raw only) → 03-Wiki (agent promotes)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>01-Raw is the sole entry point</strong> for all collected
+content</td>
+<td>Every collected item must have complete source provenance; no
+skipping</td>
+</tr>
+<tr>
+<td><strong>Agent cannot create Draft from outside</strong> — only from
+01-Raw</td>
+<td>Prevents garbage entries; Raw→Draft→Wiki is sequential</td>
+</tr>
+<tr>
+<td><strong>Agent promotes Draft→Wiki via
+<code>promote_kb_draft</code></strong></td>
+<td>Production step executed by the agent, no human gate (director
+decision 2026-08-08; ADR-0002)</td>
+</tr>
+<tr>
+<td><strong>03-Wiki is append-only</strong></td>
+<td>Demotion/deletion are not agent operations; tag
+<code>status: deprecated</code> only upon explicit human command</td>
+</tr>
+<tr>
+<td><strong>Source metadata is mandatory</strong></td>
+<td>Every Raw entry must have <code>source_url</code>,
+<code>source_type</code>, <code>source_platform</code></td>
+</tr>
+<tr>
+<td><strong>Product-analysis metadata</strong></td>
+<td>Per-product fields persist in
+<code>custom_fields[&quot;product_analysis&quot;]</code>; filterable via
+<code>search_knowledge_base(filter_custom_fields=...)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Full KB/collection pipeline detail:
+<code>docs/dev/specs/pipeline.md</code> §1–2; rationale:
+<code>docs/adr/0001</code>, <code>docs/adr/0002</code>.</p>
+<h3 id="collection-pipeline">Collection Pipeline</h3>
+<p>Two phases: <code>collect</code>（并行 handler → raw cache to
+<code>collections/</code> → dedup URL→PMID/DOI→fuzzy title→event→log），
+then <code>process</code>（per-task model config → quality gates →
+01-Raw entries）. Every handler implements the <code>Collector</code>
+ABC&#39;s <code>fetch_items(ctx)</code> contract via
+<code>collectors/registry.py</code> — 加源 = 一个类 + 一次注册， never a
+dispatch-chain edit.</p>
+<h3 id="quality-gates">Quality Gates</h3>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Type</th>
+<th>Action on failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G0: Schema integrity</td>
+<td>🔴 Hard</td>
+<td>block (no retry; deterministic check, retrying cannot change the
+result; item written to <code>_failed/</code>)</td>
+</tr>
+<tr>
+<td>G1: Source authority (tier check)</td>
+<td>🟡 Soft</td>
+<td>configurable: archive/flag/pass</td>
+</tr>
+<tr>
+<td>G2: Dedup (URL + fuzzy title)</td>
+<td>🟡 Soft</td>
+<td>configurable: archive/flag/pass</td>
+</tr>
+<tr>
+<td>G3: Relevance scoring (0-100)</td>
+<td>🟡 Soft</td>
+<td>configurable: archive/flag/pass (below threshold)</td>
+</tr>
+<tr>
+<td>G4: Factual consistency</td>
+<td>🔴 Hard</td>
+<td>3× retry with escalating context → block</td>
+</tr>
+<tr>
+<td>G5: Translation accuracy</td>
+<td>🟡 Soft</td>
+<td>configurable: archive/flag/pass</td>
+</tr>
+<tr>
+<td>G7: Entity-fact consistency</td>
+<td>🟡 Soft</td>
+<td>default flag (deterministic, no LLM); per-domain <code>block</code>;
+honest hedges never flagged</td>
+</tr>
+<tr>
+<td>D1: Product completeness / D2: Format integrity</td>
+<td>🔴 Hard</td>
+<td>block delivery</td>
+</tr>
+<tr>
+<td>D3: Freshness</td>
+<td>🟡 Soft</td>
+<td>configurable threshold</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Default activation</strong> — 上表说明 gate
+<em>做什么</em>，此条说明 <em>何时跑</em>：G0/G1/G2/G3/G7 默认 process
+时跑； <strong>G4/G5 是 opt-in</strong>（CLI
+<code>--check-factual</code>/<code>--check-translation</code>；MCP
+同名参数，default <code>false</code>）—— G4 另在 Draft→Wiki CurationGate
+无条件跑。D1-D3 仅在配置了 <code>delivery_gates</code>
+处跑——出厂默认与全部 demo
+域均未配置，<strong>交付门禁默认关闭</strong>（decision point A,
+<code>docs/dev/plans/agent-infra-remediation-2026-10-30.md</code>）。</li>
+<li>Full gate catalog + configuration + testing strategy:
+<code>docs/dev/specs/quality-gates.md</code>.</li>
+</ul>
+<h3 id="product-qc--3-layer-model-issue-194">Product QC — 3-Layer Model
+(issue #194)</h3>
+<ul>
+<li><strong>L0 dead-code gate</strong>（default, blocking）:
+<code>python scripts/quality_gate.py &lt;dir&gt;</code>（make 别名
+<code>make validate DIR=…</code>）— deterministic structural checks（F1
+空壳, F2 占位符, F3 双引用, F4 禁词, C1 造假条目, C2 日志泄漏, C3 CJK
+残留, C4 截断行, C5 源完整性, C6 叙事接地 #192, X1 跨产物实体冲突）.
+Exit 0/1/2.</li>
+<li><strong>L1 agent battery</strong>（opt-in <code>--semantic</code>）:
+<code>scripts/agent_review/battery.py</code> — L0 不可见的残留
+语义盲点判定；verdict 必带证据；unreachable/unparseable ⇒
+<strong>ESCALATE, never PASS</strong>（#195）. Manifest:
+<code>scripts/agent_review/blindspots.yaml</code>. 经
+<code>config.llm</code> 厂商无关（capability-probed structured output,
+else deterministic markdown parsing）。</li>
+<li><strong>ESCALATE (human)</strong>: value/intent calls go to the
+human director — never machine-final for subjective calls.</li>
+<li><strong>Single-production discipline</strong>: a product is produced
+ONCE; QC (L0 → opt-in L1 → ESCALATE) is the arbiter. No
+regenerate-and-select (&quot;best of N&quot; reintroduces hidden selection bias).
+A failed gate ⇒ ONE constrained regeneration (defect fed back),
+re-gate.</li>
+<li><strong>Honest hedges are PASS</strong>: &quot;not disclosed in the
+available sources&quot; is CORRECT behavior (#179/#191) — never flag it.</li>
+</ul>
+<h2 id="agent-constraints-must-not">Agent Constraints (MUST NOT)</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run the CLI <code>init</code> in agent workflows</td>
+<td>Use the <code>init_project</code> MCP tool; CLI <code>init</code>
+remains for humans</td>
+</tr>
+<tr>
+<td>Manage raw API keys</td>
+<td>Use <code>configure_llm()</code> for BYOK — stores an env-var
+reference (<code>${AUTOINFO_LLM_API_KEY}</code>), never the raw key;
+never store/generate/transmit keys</td>
+</tr>
+<tr>
+<td>Demote or delete Wiki entries</td>
+<td>03-Wiki is append-only; <code>deprecated</code> tag only upon
+explicit human command</td>
+</tr>
+<tr>
+<td>Create Draft from outside 01-Raw</td>
+<td>Draft must come from 01-Raw</td>
+</tr>
+<tr>
+<td>Delete source or domain config</td>
+<td>Human decides what sources/domains to remove</td>
+</tr>
+<tr>
+<td>Modify <code>.autoinfo/config.yaml</code> directly</td>
+<td>Use MCP tools (<code>add_source</code>, <code>add_topic</code>)</td>
+</tr>
+<tr>
+<td>Run <code>autoinfo doctor</code>（仅 MCP agent 受此限）</td>
+<td>MCP agent → <code>diagnose_system()</code>（structured health
+data）；新人/纯 CLI harness → <code>autoinfo doctor</code>（面向人）或
+<code>scripts/agent_ready.py --json</code>（机器判定）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="merging-a-pr-must">Merging a PR (MUST)</h2>
+<p>Each rule exists because its absence produced a specific failure (two
+agents write here).</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rebase onto the latest <code>origin/main</code> before
+merging</strong></td>
+<td><code>strict_required_status_checks_policy: true</code>; with two
+writers a stale-base merge can be textually clean yet semantically wrong
+— the rebase makes CI test the real merge result</td>
+</tr>
+<tr>
+<td><strong>Merge with <code>--squash</code> only</strong></td>
+<td>The ruleset allows no other merge method</td>
+</tr>
+<tr>
+<td><strong>Expect no human approval gate</strong></td>
+<td><code>required_approving_review_count</code> is 0; GitHub forbids
+self-approval and agents push under the repo owner account — approval
+lives in the director&#39;s instruction</td>
+</tr>
+<tr>
+<td><strong>Sign off every commit</strong></td>
+<td>DCO (<code>Signed-off-by</code> trailer; <code>git commit -s</code>;
+ADR-0009; identity enforcement ADR-0013)</td>
+</tr>
+<tr>
+<td><strong>Prefer fewer, larger PRs</strong></td>
+<td>The release PR auto-merges minutes after any push to
+<code>main</code>, invalidating open PRs — budget ~20 min rebase CI
+cycle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tool-discovery--response-format">Tool Discovery &amp; Response
+Format</h2>
+<p>Discovery: <code>health_check()</code> → <code>tools/list</code> →
+<code>list_domains()</code> → <code>get_domain_schema(domain)</code> →
+<code>list_available_models()</code> →
+<code>list_output_templates(domain)</code>. Full catalog:
+<code>README.md</code>（单源）. All tools return
+<code>{success: true, data}</code> 或
+<code>{success: false, error: {code, message, actionable}}</code>（ADR-0005）；无缓存项的
+<code>process_collection</code> → <code>{status: &quot;noop&quot;}</code>. Worked
+patterns: <code>docs/dev/mcp-usage-examples.md</code>.</p>
+<h2 id="llm-configuration-essentials">LLM Configuration
+(essentials)</h2>
+<ul>
+<li><strong>Precedence</strong>: MCP 参数 →
+<code>.autoinfo/config.yaml llm.*</code> →
+<code>AUTOINFO_LLM_API_KEY</code> →
+默认（openrouter/deepseek-chat）。<strong>全链不可用</strong> ⇒
+三阶阶梯（<code>scripts/agent_ready.py --json</code> 探测）：harness
+默认 → 本机 OpenAI 兼容端点（只读）→
+问人（<code>blocked:no-llm-key</code>，写清
+base_url+key+model，不硬编码厂商）。</li>
+<li><strong>Judgment calls</strong>（G4/G5/llm_judge）resolve
+<strong>config-first</strong>（#195）：<code>llm.judgment_model</code> →
+<code>llm.model</code>，无硬编码模型常量。</li>
+<li><strong>Fallback chain</strong>：跨端点 fallback 必须携带自己的
+<code>${ENV}</code> 引用，绝不继承 primary key。</li>
+<li>Full setup（env
+表/<code>json_mode</code>/自定义端点/按任务路由/<strong>无 key
+三阶阶梯</strong>）：<strong><code>docs/dev/llm-config.md</code></strong>。</li>
+</ul>
+<h3 id="凭据坏了怎么办401--429--超时--无-key">凭据坏了怎么办（401 / 429
+/ 超时 / 无 key）</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">症状</th>
+<th style="text-align: left;">系统行为</th>
+<th style="text-align: left;">怎么修</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>blocked:no-llm-key</code>（rc=<strong>1</strong>）</td>
+<td style="text-align: left;"><strong>开跑前就停</strong>：0 条目落库、0
+行 <code>Missing credentials</code> 日志</td>
+<td style="text-align: left;"><code>export AUTOINFO_LLM_API_KEY=***</code>，或在
+<code>.autoinfo/config.yaml</code> 写 <code>llm.api_key</code>（可写
+<code>${VAR}</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">HTTP <code>401</code> /
+<code>invalid api key</code></td>
+<td style="text-align: left;"><strong>不自动重试</strong>（重试只会再
+401）</td>
+<td style="text-align: left;">换 key；确认 key 与 <code>base_url</code>
+属于同一服务商</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>429</code> /
+<code>rate limit</code></td>
+<td style="text-align: left;">链内退避重试；持续 429 走降级</td>
+<td style="text-align: left;">等 ~60s 重跑，或把 <code>llm.model</code>
+换到额度更宽的模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">连接超时 / connection refused</td>
+<td style="text-align: left;">判为环境坏，rc=<strong>1</strong></td>
+<td style="text-align: left;">查
+<code>base_url</code>：<code>127.0.0.1</code>
+指<strong>本机</strong>，不是容器或 WSL 之外</td>
+</tr>
+</tbody>
+</table>
+<p>两个实测数字，别当成卡死：</p>
+<ul>
+<li><strong>推理模型冷启动
+60–90s</strong>：<code>subq-savant-1.4-free</code> 第一门用了
+<strong>68.7s</strong> 才出第一个字。</li>
+<li><strong>无凭据 fail-fast</strong>：<code>rc=1</code> /
+<strong>4.2s</strong>（加前置探测之前是 180.5s）、<code>entries</code>
+<strong>0</strong> 条、<code>Missing credentials</code>
+<strong>0</strong> 行。</li>
+</ul>
+<p>失败条目仍会入库（空摘要占位、台账标已处理）。摘要行会明说
+<code>N item(s) have no usable summary</code> 并给出续跑方式
+<code>autoinfo process --resume-from start</code> —— 用
+<code>auto</code> 会跳过这些占位条，救不回来。</p>
+<h2 id="omo-workspace"><code>.omo/</code> Workspace</h2>
+<p><code>.omo/</code> = agent-orchestrator workspace（gitignored runtime
+scratch）。Agent 可<strong>读</strong>它恢复编排上下文；永不当作
+KB/sources/output，永不从 AutoInfo MCP 工具修改它。</p>
+<h2 id="runtime-artifacts-vs-source-files">Runtime Artifacts vs Source
+Files</h2>
+<p><code>src/</code>, <code>tests/</code>, <code>docs/</code>, repo
+metadata are <strong>source</strong> — the only source of truth for
+behavior. <code>collections/</code>, <code>knowledge/</code>,
+<code>outputs/</code>, <code>mvp/</code>, <code>autoinfo.db</code>,
+<code>logs/</code>, <code>.autoinfo/</code>, <code>.omo/</code> are
+gitignored <strong>runtime state</strong>. Never hand-edit runtime
+artifacts to fix behavior — fix the source. Full per-path table:
+<code>docs/dev/repo-map.md</code>. <strong>交叉审产物中转 +
+真假模型（MUST）</strong>：要交叉审的产物必须入库走
+git（<code>docs/dev/validation-evidence/</code> +
+<code>manifest.json</code>；<code>outputs/</code>
+只是本机临时区、不是交付通道），<code>quality.verdict=pass</code>
+必须带存在的 evidence；质量判定必须真模型，fake
+只准用于链路·契约·覆盖（记 <code>confidence=mock</code>）；没 key ⇒
+<strong>先用本 harness 自带默认模型 → 再用本机已有 OpenAI
+兼容端点（只读） →
+都不行则问屏幕前的人类</strong>（<code>blocked:no-llm-key</code>，写清
+base_url + key +
+模型名；免不免费由他定，不许硬编码厂商/免费额度）。细则：<code>docs/dev/cross-audit-evidence.md</code>；自检
+<code>python3 99-Tools/check_evidence_committed.py &lt;repo&gt;</code>
+例外（仓外工具，按 workspace 根路径跑）。</p>
+<h2 id="backlog-priority-triggers">Backlog Priority Triggers</h2>
+<p>某些 P1
+项的等级由「该工作量是否继续发生」决定——触发条件命中时<strong>等级自动回升，不需要重新评审</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">项</th>
+<th style="text-align: left;">当前等级</th>
+<th style="text-align: left;">回升触发</th>
+<th style="text-align: left;">回升后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">collectors 层重构（30+ handler / 130+
+源）</td>
+<td style="text-align: left;">P1</td>
+<td style="text-align: left;">下一次<strong>加源或加域</strong>（<code>src/autoinfo/collectors/</code>
+或域配置新增）</td>
+<td style="text-align: left;">P0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="status">Status</h2>
+<p>All counts live in <strong><code>README.md</code> → Status
+table</strong>（single source of truth; AGENTS.md is pointer-only）.
+Regenerate: <code>python3 scripts/doc_inventory.py</code>;
+<code>--check</code> validates against code/CLI. Invariants:
+Architecture Rules above + <code>docs/dev/acceptance-framework.md</code>
+(AC1-AC9).</p>
+<h2 id="references">References</h2>
+<ul>
+<li><code>docs/dev/repo-map.md</code> — repo layout + runtime boundary ·
+<code>docs/dev/llm-config.md</code> — full LLM setup ·
+<code>docs/dev/windows-setup.md</code> — Windows 原生（venv/make
+等价/编码/坑） · <code>docs/dev/harness-run-facts.md</code> —
+运行环境/门禁顺序/缺 key 症状/已知坑 · 能力探针
+<code>scripts/check_deps.py</code>（能力判定与日期记录在
+harness-run-facts「能力判定」节）</li>
+<li><code>docs/dev/workflow-charter.md</code> — dev process（canonical
+methodology:
+<code>docs/dev/七阶段AI开发流程-用CodingAgent交付成品的方法论.md</code>;
+ADR-0006）· <code>docs/dev/founder-expectations.md</code>（D3 index）·
+<code>docs/dev/specs/</code> ·
+<code>docs/dev/cross-dimensional-catalog.md</code>（<strong>keystone</strong>）</li>
+<li><code>docs/dev/acceptance-framework.md</code> —
+<strong>keystone</strong> acceptance (AC1-AC9) · <code>docs/adr/</code>
+· <code>docs/glossary.md</code> ·
+<code>docs/demo-release-standard.md</code></li>
+<li><code>.agents/roles/</code> 四角色契约 ·
+<code>.agents/expectations/INDEX.md</code> 期望入口 ·
+<code>.agents/audit/INVENTORY.md</code> 文档地图（AUTO-GENERATED）·
+<code>.github/governance-contract.toml</code>（ADR-0014，<code>python -m autoinfo.gov</code>
+是唯一治理入口）</li>
+</ul>
+<h2 id="community">Community</h2>
+<p><code>CONTRIBUTING.md</code> · <code>GOVERNANCE.md</code> ·
+<code>CODE_OF_CONDUCT.md</code> · <code>SECURITY.md</code> ·
+<code>.github/</code>（templates, CODEOWNERS, release gates）.</p>
+</body>
+</html>

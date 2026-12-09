@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+white-space: pre-wrap;
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style>
+body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
+h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
+h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
+h3{color:#333;margin-top:1.5em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
+th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+tr:nth-child(even) td{background:#fafafa}
+code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
+pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
+blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
+</style>
+</head>
+<body>
+<h1 id="autoinfo">AutoInfo</h1>
+<p><strong>Universal information tracking and knowledge base
+platform.</strong></p>
+<p>Configure sources and topics. AutoInfo handles the rest: automated
+collection, LLM-based structured extraction, summarization, and a
+queryable knowledge base.</p>
+<blockquote>
+<p>&quot;AutoInfo is your information assistant — not helping you search, but
+automating the entire pipeline from collection to knowledge
+curation.&quot;</p>
+<p>Domain-agnostic. Agent-native. BYOK.</p>
+</blockquote>
+<h2 id="features">Features</h2>
+<ul>
+<li><strong>Multi-source collection</strong> — 30 collector handlers
+(RSS, REST APIs, web, webhook, email, PDF, PubMed, Semantic Scholar,
+DBLP, OpenAlex, USPTO, NYT, Yahoo Finance, Quandl, Reddit, Spotify,
+YouTube, Bilibili, Apple Podcasts, AP API, Reuters MCP, SSRN, GDELT,
+HuggingFace/Kaggle, Unpaywall/CORE, HackerNews, AKShare, SEC EDGAR, edX
+sitemap) with <code>fetch_depth: fulltext</code> and live per-source
+progress.</li>
+<li><strong>4-tier knowledge base</strong> — 00-Inbox (deprecated) →
+01-Raw (sole entry) → 02-Draft → 03-Wiki (append-only), with git
+versioning, <code>[[wiki links]]</code>, 4 import formats
+(Markdown/JSON/CSV/OPML).</li>
+<li><strong>Hybrid search &amp; Q&amp;A</strong> — FTS5 keyword +
+sqlite-vec vector embeddings, faceted filters (incl.
+<code>filter_custom_fields</code> on custom_fields JSON), cross-domain
+search, and FTS5+LLM Q&amp;A with source citations.</li>
+<li><strong>LLM extraction &amp; quality gates</strong> — configurable
+extraction fields, TL;DR/key points/entities/relevance, G0-G7 gates
+(G0/G4 hard, G1-G3/G5/G7 soft) + D1-D3 delivery gates, translation QA,
+and CEFR (EN/ZH/JA).</li>
+<li><strong>Product generation</strong> — 8 product families (incl.
+premium-briefing, enterprise-briefing, magazine-digest) across
+Markdown/HTML/JSON/PDF/Audio/Agent/EPUB/MOBI/Audiobook/Video; digest,
+report, tutorial, presentation, export.</li>
+<li><strong>Delivery &amp; end users</strong> — 13 delivery channels
+(SMTP, webhook, REST, file export, Discord, Telegram, WeChat Work/OA,
+DingTalk, FeiShu, RSS, social publish, push) with retry/fallback, cron
+schedules, per-user lifecycle/subscription, portal, and delivery
+logs.</li>
+<li><strong>Cost, audit &amp; observability</strong> —
+per-domain/per-user cost metering and allocation, budget alerts,
+append-only audit log, per-item trace IDs, structured pipeline logs,
+Prometheus metrics, and <code>doctor</code> diagnostics.</li>
+<li><strong>Agent-native surfaces</strong> — 151 MCP tools across 35
+categories, 30 CLI groups, REST API (port 8741), read-only MCP mode
+(4-tool subset), and 189 validation scenarios (86 functional + 103
+regression) that execute real MCP/CLI/REST calls with per-step
+traces.</li>
+<li><strong>Data lifecycle &amp; compliance</strong> — source ToS
+classification/tier controls, soft-delete + restore + 30-day cleanup,
+tier-based retention, GDPR export/delete, and append-only knowledge
+lifecycle (TTL/freshness/decay, versioned re-collection).</li>
+<li><strong>BYOK &amp; LLM governance</strong> — multi-provider via
+LiteLLM, per-task model routing, fallback chains, per-provider
+concurrency limiting with 429/5xx backoff, and a single documented
+default (<code>openrouter</code> +
+<code>deepseek/deepseek-chat</code>).</li>
+</ul>
+<blockquote>
+<p>The per-component status table below is the single source of truth
+for feature coverage; these bullets are a thematic index.</p>
+</blockquote>
+<h2 id="platform-support">Platform support</h2>
+<p><strong>Tested: Windows 11 and Linux (Ubuntu 24.04, x86_64).</strong>
+Every release check runs the full lifecycle on both — install → CLI → a
+real artifact → the test suite.</p>
+<p><strong>macOS: not tested.</strong> We have no macOS machine, so
+nothing here has been verified on it. It is likely close to Linux (POSIX
+userland, system tzdata, no <code>chcp</code>), but the differences
+below are unmeasured — treat any macOS run as
+<strong>unverified</strong> and please open an issue with
+<code>uname -a</code> + the command + the output:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">area</th>
+<th style="text-align: left;">macOS vs Linux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">userland</td>
+<td style="text-align: left;">BSD <code>sed -i &#39;&#39;</code>,
+<code>awk</code>, <code>date -r</code> differ from GNU</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>timeout</code></td>
+<td style="text-align: left;">not shipped; needs
+<code>brew install coreutils</code> (then <code>gtimeout</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">filesystem</td>
+<td style="text-align: left;">APFS default is
+<strong>case-insensitive</strong> (Linux is case-sensitive)</td>
+</tr>
+<tr>
+<td style="text-align: left;">process model</td>
+<td style="text-align: left;"><code>multiprocessing</code> defaults to
+<code>spawn</code> (Linux uses <code>fork</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">python</td>
+<td style="text-align: left;">usually Homebrew&#39;s
+<code>/opt/homebrew/bin/python3</code>; <code>/usr/bin/python3</code> is
+a stub</td>
+</tr>
+<tr>
+<td style="text-align: left;">accelerators</td>
+<td style="text-align: left;">Apple Silicon has no CUDA (torch uses MPS;
+some steps are CPU-only)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="status">Status</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Config system</td>
+<td>✅ LLM task config, per-task model, fallback chains, schema
+versioning</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td>✅ 30 command groups (doctor, collect, process, status, summaries,
+sources, topics, topic-group, domain, audit, kb, output, cron,
+knowledge, cefr, email, keywords, clean, cost, billing, enduser, portal,
+trace, import-kb, query-collected, alert-rules, agent-callback,
+validate, validation, serve, mvp)</td>
+</tr>
+<tr>
+<td>Collection</td>
+<td>✅ 30 collector handlers (PubMed, Semantic Scholar, DBLP, OpenAlex,
+USPTO, NYT, Yahoo Finance, Quandl, RSS, Web, webhook, email, PDF,
+Reddit, Spotify, YouTube, Bilibili, Apple Podcasts, plus paid AP API and
+Reuters MCP, plus SSRN, GDELT, HuggingFace/Kaggle, Unpaywall/CORE,
+HackerNews, AKShare, SEC EDGAR, edX sitemap), scheduled via crond;
+<code>fetch_depth: fulltext</code> threading
+(unpaywall/rss/youtube/gdelt, 8000-char cap)</td>
+</tr>
+<tr>
+<td>LLM extraction</td>
+<td>✅ Custom extraction fields, TL;DR, key points, entities, G4 factual
+consistency, token usage tracking</td>
+</tr>
+<tr>
+<td>Translation QA pipeline</td>
+<td>✅ 5 lite quality gates, back-translation verification, terminology
+guardrails, composite scoring, translator-qa-skill</td>
+</tr>
+<tr>
+<td>Quality gates</td>
+<td>✅ 7 hard/soft (G0-G7: G0/G4 hard, G1-G3/G5/G7 soft) + 3 delivery
+gates (D1-D3) + per-domain config</td>
+</tr>
+<tr>
+<td>KB pipeline</td>
+<td>✅ 4-tier KB pipeline (00-Inbox → 01-Raw → 02-Draft → 03-Wiki; note:
+00-Inbox is scaffolded but deprecated — 01-Raw is the sole entry point),
+git versioning + SHA tracking</td>
+</tr>
+<tr>
+<td>KB import</td>
+<td>✅ 4 formats (Markdown, JSON, CSV, OPML) → 01-Raw via
+<code>import_kb</code> MCP tool</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>✅ Hybrid (FTS5 keyword + sqlite-vec vector), faceted (7 filters +
+<code>filter_custom_fields</code> on custom_fields JSON)</td>
+</tr>
+<tr>
+<td>Q&amp;A</td>
+<td>✅ FTS5 + LLM synthesis with source citations</td>
+</tr>
+<tr>
+<td>Output generation</td>
+<td>✅ Digest (Markdown/HTML/JSON/Agent/Audio/EPUB/Audiobook), report
+(Markdown/JSON/HTML/Audio/Agent/Video/EPUB/Audiobook), tutorial
+(Markdown), presentation (Markdown), export
+(Markdown/JSON/SQLite/PDF/RSS/CSV/GraphML/Agent/Bundle/Sitemap/EPUB;
+MOBI 🟡 requires calibre, not CI-covered) (Jinja2 + LLM, Reveal.js CDN,
+ebooklib EPUB3 + calibre MOBI); 8 product templates incl.
+premium-briefing/enterprise-briefing/magazine-digest (editorial intro +
+personality feature story, #313) + per-product LLM synthesis</td>
+</tr>
+<tr>
+<td>Agent-native JSON output</td>
+<td>✅ <code>format=&quot;agent&quot;</code> returns JSON-LD
+(<code>@type: KnowledgeDigest</code>) for LLM re-consumption</td>
+</tr>
+<tr>
+<td>Audio output</td>
+<td>✅ TTS-rendered digest/report as MP3 via
+<code>format=&#39;audio&#39;</code>; four engines selected by
+<code>tts.engine</code>: <code>local</code> (edge-tts, default, no API
+key needed), <code>openai</code>, <code>whisper</code>,
+<code>azure</code> (Azure Speech; credentials from
+<code>AZURE_SPEECH_KEY</code>/<code>AZURE_SPEECH_REGION</code>).
+<code>format=&#39;audiobook&#39;</code> = chaptered MP3 + ZIP (ID3v2.3 CHAP/CTOC
+via mutagen)</td>
+</tr>
+<tr>
+<td>Video output</td>
+<td>✅ HyperFrames HTML+GSAP→MP4 (<code>report format=&quot;video&quot;</code>):
+TTS narration + themed scene compositions, 36+8 themes, 6 layouts with
+adjacent-scene diversity; MCP
+<code>generate_report</code>/<code>generate_cross_domain_report</code>
+expose <code>video</code></td>
+</tr>
+<tr>
+<td>Translation</td>
+<td>✅ LLM-based source→target</td>
+</tr>
+<tr>
+<td>Knowledge graph</td>
+<td>✅ Entity extraction + relation discovery</td>
+</tr>
+<tr>
+<td>REST API</td>
+<td>✅ FastAPI CRUD (port 8741, /api/v1/entries, /health,
+/dashboard)</td>
+</tr>
+<tr>
+<td>Web UI Dashboard</td>
+<td>✅ Bootstrap 5 read-only KB browser (search, domain/tier filters,
+entry detail, dark mode)</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td>✅ 151 tools across 35 categories</td>
+</tr>
+<tr>
+<td>Domain management</td>
+<td>✅ <code>add_domain</code>/<code>remove_domain</code> MCP tools,
+<code>autoinfo domain</code> CLI
+(add/list/show/remove/activate/deactivate)</td>
+</tr>
+<tr>
+<td>Webhook push</td>
+<td>✅ Per-item webhook notification on collection via
+<code>set_domain_webhooks</code>/<code>get_domain_webhooks</code></td>
+</tr>
+<tr>
+<td>Scheduled digest</td>
+<td>✅ Cron-based email digest delivery (SMTP + crontab schedule)</td>
+</tr>
+<tr>
+<td>Agent alerting</td>
+<td>✅ Config-based alert rules with YAML persistence, check &amp;
+dispatch via DeliveryChannel</td>
+</tr>
+<tr>
+<td>Obsidian wiki links</td>
+<td>✅ <code>[[wiki links]]</code> in KB Markdown files</td>
+</tr>
+<tr>
+<td>CEFR classification</td>
+<td>✅ LLM-based EN/ZH/JA (language-learning domain)</td>
+</tr>
+<tr>
+<td>Email sending</td>
+<td>✅ SMTP sender (digest delivery)</td>
+</tr>
+<tr>
+<td>Multi-channel delivery</td>
+<td>✅ 13 channels: SMTP, Webhook, REST API, File Export, Discord,
+Telegram, WeChat Work, WeChat OA, DingTalk, FeiShu, RSS, Social Publish,
+Push. Email as fallback.</td>
+</tr>
+<tr>
+<td>End user lifecycle</td>
+<td>✅ Profile + Subscription CRUD. State machine:
+trial→active→suspended→cancelled.</td>
+</tr>
+<tr>
+<td>Delivery reliability</td>
+<td>✅ Per-subscription DeliveryLog with SLA tracking, retry chain,
+fallback channels.</td>
+</tr>
+<tr>
+<td>End user portal</td>
+<td>🟡 CLI-based self-service: preferences (untyped JSON) + history;
+REST API portal surfaces typed preferences (content_preference,
+QuietHours, identity_anchor) via merge with legacy; no typed preference
+editor or product archive in portal CLI</td>
+</tr>
+<tr>
+<td>Immutable audit log</td>
+<td>✅ Append-only audit log for all operations. MCP + CLI query with
+full filters.</td>
+</tr>
+<tr>
+<td>Structured pipeline logging</td>
+<td>✅ JSON structured logging per pipeline event with daily
+rotation.</td>
+</tr>
+<tr>
+<td>Per-item traceability</td>
+<td>✅ UUID trace_id from collection through delivery. CLI trace
+command.</td>
+</tr>
+<tr>
+<td>Cost metering</td>
+<td>✅ LLM tokens, storage, API calls per domain/per user. Append-only
+cost log.</td>
+</tr>
+<tr>
+<td>Cost allocation</td>
+<td>✅ Pro-rata, usage-based, and direct allocation strategies.</td>
+</tr>
+<tr>
+<td>Cost dashboard</td>
+<td>✅ CLI + MCP dashboard with daily trends, top models, top
+sources.</td>
+</tr>
+<tr>
+<td>Budget alerts</td>
+<td>✅ Threshold-based alerts with auto-remediation actions.</td>
+</tr>
+<tr>
+<td>Source ToS compliance</td>
+<td>✅ Source classification (Open/Licensed/Restricted/Sensitive) with
+per-tier output controls, G1 compliance gate, D2 delivery gate, and
+attribution templates</td>
+</tr>
+<tr>
+<td>Data deletion &amp; retention</td>
+<td>✅ Soft-delete, restore, GDPR export, 30-day auto-cleanup,
+tier-based retention.</td>
+</tr>
+<tr>
+<td>Per-domain TTL</td>
+<td>✅ Configurable freshness per domain: medical 180d, AI 30d,
+financial 7d, general 90d.</td>
+</tr>
+<tr>
+<td>Versioned re-collection</td>
+<td>✅ Version tracking with structured diff between versions.</td>
+</tr>
+<tr>
+<td>Stale content handling</td>
+<td>✅ Search demotion, digest exclusion, never deleted.</td>
+</tr>
+<tr>
+<td>Domain decay metrics</td>
+<td>✅ Staleness ratio, avg TTL, decay grade (Green/Yellow/Red).</td>
+</tr>
+<tr>
+<td>Cross-collection dedup &amp; merge</td>
+<td>🟡 URL dedup + cross-source similarity (find_similar_items); no
+LLM-assisted merge (merge_items in quality.py has only
+simple/title_first strategies)</td>
+</tr>
+<tr>
+<td>Enhanced diagnostics</td>
+<td>✅ <code>doctor --verbose</code> with health score, error rates,
+latency p95/p99.</td>
+</tr>
+<tr>
+<td>Prometheus metrics</td>
+<td>✅ <code>http://localhost:8741/metrics</code> endpoint
+(configurable).</td>
+</tr>
+<tr>
+<td>Multi-user foundation</td>
+<td>🟡 Advisory user_id fields only (MultiUserConfig enabled=False); no
+auth/teams/RBAC</td>
+</tr>
+<tr>
+<td>Export</td>
+<td>✅ Markdown, JSON, SQLite, PDF, CSV, GraphML</td>
+</tr>
+<tr>
+<td>Schema versioning</td>
+<td>✅ DB schema version markers in SQLite</td>
+</tr>
+<tr>
+<td>Subscription tiers</td>
+<td>✅ Free/Premium/Enterprise tiers with per-tier channels, domains,
+products, platform limits</td>
+</tr>
+<tr>
+<td>Access control</td>
+<td>✅ <code>check_access()</code> fast path — free always allowed,
+premium/enterprise require active paid subscription (G15)</td>
+</tr>
+<tr>
+<td>Consumption tracking</td>
+<td>🟡 <code>ConsumptionEvent</code> auto-record on delivery (SQLite
+store) exists; no consumption feedback loop</td>
+</tr>
+<tr>
+<td>Automated notifications</td>
+<td>🟡 Trial-ending reminders + content-ready notifications; no unified
+notification bus (F63)</td>
+</tr>
+<tr>
+<td>Channel health monitoring</td>
+<td>🟡 <code>get_channel_health</code> MCP tool exists (health +
+latency); no auto-suspend of unhealthy channels</td>
+</tr>
+<tr>
+<td>Cron health monitoring</td>
+<td>🟡 Heartbeat tracking + missed-schedule detection (cli/cron.py); no
+backfill/execution history</td>
+</tr>
+<tr>
+<td>SQLite backup</td>
+<td>✅ <code>make backup</code> + <code>scripts/backup-db.sh</code> /
+<code>scripts/restore-db.sh</code> (keeps last 7 backups)</td>
+</tr>
+<tr>
+<td>Job state persistence</td>
+<td>✅ SQLite-backed collection/processing job state survives
+restarts</td>
+</tr>
+<tr>
+<td>Agent callback persistence</td>
+<td>✅ SQLite-backed agent callback registration survives restarts</td>
+</tr>
+<tr>
+<td>Cross-domain search</td>
+<td>✅ search_knowledge_base searches all active domains when domain
+omitted</td>
+</tr>
+<tr>
+<td>Domain-less collection</td>
+<td>✅ collect_sources collects from all domains when domain
+omitted</td>
+</tr>
+<tr>
+<td>Hard-delete purge</td>
+<td>✅ soft_delete_entry purge flag for permanent removal</td>
+</tr>
+<tr>
+<td>Fine-grained process control</td>
+<td>✅ process_collection check_factual/check_translation flags</td>
+</tr>
+<tr>
+<td>Batch CEFR</td>
+<td>✅ cefr_batch MCP tool for multi-text classification</td>
+</tr>
+<tr>
+<td>Audit log MCP</td>
+<td>✅ query_audit_log MCP tool for programmatic audit access</td>
+</tr>
+<tr>
+<td>Knowledge graph export</td>
+<td>✅ knowledge_graph_export MCP tool</td>
+</tr>
+<tr>
+<td>RSS feed MCP</td>
+<td>✅ get_feeds MCP tool with RSS XML format</td>
+</tr>
+<tr>
+<td>Cache cleanup</td>
+<td>✅ clean_cache MCP tool</td>
+</tr>
+<tr>
+<td>Topic grouping</td>
+<td>✅ topic_group_add/topic_group_remove MCP tools</td>
+</tr>
+<tr>
+<td>Email config MCP</td>
+<td>✅ email_config MCP tool</td>
+</tr>
+<tr>
+<td>Cost dashboard MCP</td>
+<td>✅ cost_dashboard MCP tool</td>
+</tr>
+<tr>
+<td>Cost allocation MCP</td>
+<td>✅ cost_allocation MCP tool</td>
+</tr>
+<tr>
+<td>Demo domains</td>
+<td>✅ 21 demo domains (medical-research, ai-commercial,
+financial-intelligence, tech-ai-developer, language-learning,
+online-video, financial-news, online-education, legal-compliance,
+general-news, gaming, b2b, retail, plus
+english/french/hindi/italian/korean/portuguese/russian/spanish-learning)</td>
+</tr>
+<tr>
+<td>Delivery schedules</td>
+<td>✅ add_delivery_schedule, list_delivery_schedules,
+remove_delivery_schedule MCP tools, cron-integrated</td>
+</tr>
+</tbody>
+</table>
+<p>| Validation scenarios | ✅ 189 scenarios (86 functional + 103
+regression in <code>src/autoinfo/mcp/scenarios/regression/</code>,
+<code>regression: true</code> key, recursive-glob auto-load) | |
+Validation execution | ✅ Per-step <code>timeout_seconds</code>;
+per-step <code>recovery_steps</code> + partial-pass
+(<code>min_passing</code>/<code>pass_ratio</code>); per-step trace
+(step_index/duration/arguments/trace_id + llm_meta); root-cause report
+(<code>## Blockers</code> / <code>## Per-step trace</code> /
+<code>## Regression failures</code>) | | Regression flywheel | ✅
+<code>src/autoinfo/mcp/scenarios/regression/</code> (103 regression
+scenarios) + <code>coverage_audit.py</code> &quot;Regression scenarios: N&quot;
+metric + <code>.github/ISSUE_TEMPLATE/bug_report.md</code> mandatory
+回归场景 field |</p>
+<p>| Validation delivery | ✅
+<code>scripts/validation_delivery.py</code> builds
+01-RAW/02-PROCESSED/03-KB/04-MATRIX/06-REJECTED + validation-report.md +
+manifest.json (per-file authenticity + D1-D3 gates + UX metrics
+UX_OK/completion_rate ≥ 0.8) + 01-QA-GATES/ gate reports (per-product
+<code>gate-report-&lt;product&gt;.{md,json}</code> +
+<code>gate-reports-index.json</code>) | | End-user coverage matrix (E8)
+| ✅ <code>scripts/coverage_matrix.py</code> +
+<code>docs/dev/specs/end-user-matrix.yaml</code>; surfaced as 04-MATRIX
++ coverage-gaps.json | | End-user journey validation | ✅
+<code>enduser-journey.yaml</code> scenario + UX metrics; error-boundary
+asserts <code>actionable</code> field | | LLM timeout + parallel
+processing | ✅ <code>LLMConfig.timeout</code> (default 120.0) threaded
+through LLM calls; <code>AUTOINFO_PROCESS_WORKERS</code>
+ThreadPoolExecutor (default 5, env-clamped cap 16, probe-gated);
+post-extraction gates G3/G4/G5/CEFR concurrent per item
+(<code>AUTOINFO_SUBTASK_CAP</code> default 4); CEFR outside
+<code>_STORAGE_LOCK</code>; MCP <code>asyncio.to_thread</code> offload
+(14 sync LLM handlers) | | LLM fallback chain | ✅ Shared
+<code>llm.call_with_fallback</code> — every LLM call site (extraction +
+17 standalone) walks <code>[primary] + config.llm.fallback</code>; an
+empty <code>provider</code> inherits the primary provider, an empty
+<code>api_key</code> inherits the primary key only on the same gateway
+(a cross-endpoint fallback needs its own explicit <code>${ENV}</code>
+key); first successful model wins; per-provider shared rate limiting
+(<code>AUTOINFO_LLM_MAX_CONCURRENCY</code>, default 4) + jittered
+429/5xx backoff on every chain entry and all fan-out paths | |
+Dead-source detection | ✅ Semantic Scholar 429 →
+<code>SourceFailure</code> (fail-fast); arXiv rss/bio → rss/q-bio fix |
+| CLI module entry | ✅ <code>python -m autoinfo.cli</code> runs the
+same Typer app; <code>collect</code> live per-source progress printer |
+| Test suite | ✅ ~7348 tests collected + 38 governance tests
+(tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite +
+#141-#164 regression guards + kb-curation wave + hermetic config-seam
+fixes + llm-concurrency wave + baseline-aware coverage-gate tests +
+security-assertion group + 2026-09-04 concierge wave + unified-envelope
+conformance + director-only discovery gating + recoverability wave +
+category×pyramid ledger / N-run history + REST/build/vendor surface
+parity + AX metrics gate (M-05 keyless deterministic product-token gate)
++ #351 year-assertion tuning / #356 real-product scanner + release-scope
+gate (#406); order-dependency fixes landed 2026-08-12) |</p>
+<h2 id="quick-start">Quick Start</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Install</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev,ebook]&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The `ebook` extra (ebooklib/mutagen) is required for EPUB/MOBI/audiobook</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># output and the full test suite; without it those tests skip.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize with demo domain</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> medical-research</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Configure LLM key</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># See docs/dev/required-api-keys.md for the full list of API keys and environment variables</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Collect, process, and search</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> medical-research <span class="at">--topic</span> <span class="st">&quot;IVF breakthroughs&quot;</span> <span class="at">--limit</span> 5</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> medical-research</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search <span class="at">--query</span> <span class="st">&quot;embryo&quot;</span> <span class="at">--domain</span> medical-research</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate output</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest <span class="at">--domain</span> medical-research <span class="at">--period</span> weekly</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output export <span class="at">--domain</span> medical-research <span class="at">--format</span> json</span></code></pre></div>
+<p><strong>Windows (PowerShell)</strong>: no <code>make</code> and no
+<code>python3</code> by default — create/activate the venv with
+<code>py -m venv .venv</code> then
+<code>.\.venv\Scripts\Activate.ps1</code>, set the key with
+<code>$env:AUTOINFO_LLM_API_KEY = &quot;sk-...&quot;</code> (permanent:
+<code>setx</code>), and run the underlying commands directly
+(<code>pytest -v</code>, <code>ruff check src/ tests/</code>,
+<code>python scripts/quality_gate.py &lt;dir&gt;</code>). Full
+equivalence table, encoding notes, and known pitfalls: <a href="docs/dev/windows-setup.md"><code>docs/dev/windows-setup.md</code></a>.</p>
+<h2 id="tldr--agent-user--agent-tester-5-seconds">TLDR — Agent-User /
+Agent-Tester (5 Seconds)</h2>
+<p>AutoInfo is agent-first: every capability is an MCP tool. Connect
+your agent (Cursor / OpenCode / Claude Desktop configs are committed
+in-repo; or run <code>python -m autoinfo.mcp.server</code> manually),
+then:</p>
+<ol type="1">
+<li><p><strong>Health</strong> — <code>health_check()</code> →
+<code>{status, version, tools_count}</code></p></li>
+<li><p><strong>Discover</strong> — <code>list_domains()</code> →
+<code>get_domain_schema(&quot;&lt;domain&gt;&quot;)</code> →
+<code>list_available_models()</code></p></li>
+<li><p><strong>Validate</strong> —
+<code>list_validation_scenarios()</code> (189 scenarios: 86 functional +
+103 regression) →
+<code>run_validation_scenario(scenario=&quot;system-health&quot;)</code></p></li>
+</ol>
+<p>Validation is the fastest way to prove the system works: each
+scenario makes real MCP / CLI / REST calls and asserts on the
+<code>{success, data}</code> envelope. Env-gated steps report
+<code>unconfigured</code> (never silently skipped);
+<code>llm_assert</code> steps run a real model call. Every step carries
+a per-step execution trace (step_index/duration/arguments/trace_id +
+llm_meta), and failing runs surface a root-cause report
+(<code>## Blockers</code> / <code>## Per-step trace</code> /
+<code>## Regression failures</code>). No LLM key yet? The 16
+LLM-required tools return <code>LLM_NOT_CONFIGURED</code> — set
+<code>AUTOINFO_LLM_API_KEY</code> or call
+<code>configure_llm()</code>.</p>
+<p>Non-MCP testers can smoke-test over REST instead:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8741/health</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8741/api/v1/entries<span class="pp">?</span>limit=5</span></code></pre></div>
+<h2 id="run-the-autoinfo-mcp-server">Run the AutoInfo MCP server</h2>
+<p>AutoInfo ships an MCP server
+(<code>python -m autoinfo.mcp.server</code>) that exposes 151 tools over
+stdio. Editor configs are already committed for Cursor
+(<code>.cursor/mcp.json</code>), OpenCode
+(<code>.opencode/mcp.json</code>), and Claude Desktop
+(<code>.claude/claude_desktop_config.json</code>). They all run
+<code>python -m autoinfo.mcp.server</code> and pass
+<code>AUTOINFO_LLM_API_KEY</code> through from your environment.</p>
+<h3 id="1-install-the-package">1. Install the package</h3>
+<p>The configs invoke bare <code>python</code>, so the
+<code>autoinfo</code> package must be importable by whatever interpreter
+<code>python</code> resolves to on your PATH. From the repo root:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span></code></pre></div>
+<p>If you work inside a virtualenv, install into that interpreter
+instead:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv/bin/pip</span> install <span class="at">-e</span> .</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># or, with uv</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install <span class="at">-e</span> .</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows: the venv layout is different</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span><span class="fu">venv</span>\Scripts\pip install <span class="op">-</span>e <span class="op">.</span></span></code></pre></div>
+<p>Then verify the module resolves before wiring up the editor:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-c</span> <span class="st">&quot;import autoinfo; print(autoinfo.__file__)&quot;</span></span></code></pre></div>
+<p>If <code>python -m autoinfo.mcp.server</code> later fails with
+<code>No module named autoinfo</code>, the package was installed into a
+different interpreter than the one <code>python</code> points at.
+Activate the right environment or adjust PATH so the editor finds the
+same <code>python</code>.</p>
+<h3 id="2-provide-the-llm-api-key">2. Provide the LLM API key</h3>
+<p>AutoInfo reads its LLM key from the <code>AUTOINFO_LLM_API_KEY</code>
+environment variable. Export it in the shell that launches your editor,
+so the editor process inherits it (not just your terminal session):</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows PowerShell (session): $env:AUTOINFO_LLM_API_KEY = &quot;sk-...&quot;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows permanent (new processes only): setx AUTOINFO_LLM_API_KEY &quot;sk-...&quot;</span></span></code></pre></div>
+<p>AutoInfo does not load <code>.env</code> files automatically. The key
+has to be present in the environment of whatever process spawns the MCP
+server. For the full catalog of environment variables each source and
+feature expects, see <a href="docs/dev/required-api-keys.md"><code>docs/dev/required-api-keys.md</code></a>.</p>
+<h3 id="3-what-the--placeholder-in-the-configs-means">3. What the
+<code>${...}</code> placeholder in the configs means</h3>
+<p>Both <code>.cursor/mcp.json</code> and
+<code>.opencode/mcp.json</code> contain:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;env&quot;</span><span class="er">:</span> <span class="fu">{</span> <span class="dt">&quot;AUTOINFO_LLM_API_KEY&quot;</span><span class="fu">:</span> <span class="st">&quot;${AUTOINFO_LLM_API_KEY}&quot;</span> <span class="fu">}</span></span></code></pre></div>
+<p>The <code>${AUTOINFO_LLM_API_KEY}</code> is a placeholder that the
+editor (Cursor, OpenCode, or Claude Desktop) interpolates from its own
+process environment when it spawns the MCP server. AutoInfo never sees
+or expands this token itself, and it is not shell variable expansion
+done by <code>python</code>. If the variable is unset in the editor&#39;s
+environment, the server starts with an empty key and every LLM-required
+tool returns <code>LLM_NOT_CONFIGURED</code> until you fix it.</p>
+<p>The same lookup rule applies to <code>&quot;command&quot;: &quot;python&quot;</code>: the
+editor runs whatever <code>python</code> is on PATH at launch time. If
+you installed <code>autoinfo</code> into a virtualenv, make sure that
+virtualenv&#39;s <code>python</code> is the one the editor finds. Either
+activate the virtualenv before launching the editor, or change the
+config to point at the absolute interpreter path (for example
+<code>/home/you/.venv/bin/python</code>, or
+<code>D:\proj\AutoInfo\.venv\Scripts\python.exe</code> on Windows).</p>
+<h2 id="architecture">Architecture</h2>
+<pre><code>Sources (RSS/API/Web)
+        │
+        ▼
+   autoinfo collect ───→ collections/ (raw JSON cache)
+        │
+        ▼
+   autoinfo process
+        │
+   ├── LLMExtractor (custom fields, entities, G4)
+   ├── Quality Gates (G1-G5)
+   └── KBStore (4-tier)
+        │
+        ▼
+   knowledge/{Raw|Draft|Wiki}/ ───→ Markdown + SQLite + FTS5 + vector embeddings
+        │
+        ├── Product Pipeline (RAW + PROCESSED)
+        │     ├── RAW feeds (API, webhook, bulk export)
+        │     └── PROCESSED (digests, reports, alerts, tutorials)
+        │
+        ├── Delivery Channels (SMTP, webhook, REST API, export)
+        ├── autoinfo summaries list | status | kb search
+        ├── autoinfo output digest | report | tutorial | export
+        ├── REST API (FastAPI, port 8741)
+         ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
+         └── MCP server (151 tools)</code></pre>
+<h2 id="tech-stack">Tech Stack</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Python ≥ 3.11</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td>typer (30 command groups)</td>
+</tr>
+<tr>
+<td>REST API</td>
+<td>FastAPI + uvicorn (port 8741)</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td>mcp (Model Context Protocol) — 151 tools over stdio</td>
+</tr>
+<tr>
+<td>LLM layer</td>
+<td>LiteLLM — multi-provider (OpenRouter, OpenAI-compatible, Ollama,
+Azure) via BYOK</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>SQLite + FTS5 (keyword search) + sqlite-vec (vector embeddings)</td>
+</tr>
+<tr>
+<td>KB files</td>
+<td>Markdown + python-frontmatter, git-versioned</td>
+</tr>
+<tr>
+<td>Collection</td>
+<td>httpx, feedparser (RSS), trafilatura + lxml + beautifulsoup4 (web),
+Playwright (browser, optional), PyMuPDF (PDF, optional)</td>
+</tr>
+<tr>
+<td>Output &amp; templates</td>
+<td>Jinja2, weasyprint (PDF, optional), edge-tts (TTS audio, optional —
+<code>local</code> engine, default), Azure Speech (TTS audio, optional —
+<code>azure</code> engine, <code>tts.engine: azure</code>), Reveal.js
+(presentations, CDN)</td>
+</tr>
+<tr>
+<td>Web UI</td>
+<td>Bootstrap 5 (built-in dashboard)</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>Stripe</td>
+</tr>
+<tr>
+<td>Scheduling</td>
+<td>croniter + crond</td>
+</tr>
+<tr>
+<td>Config</td>
+<td>PyYAML</td>
+</tr>
+<tr>
+<td>Language detection</td>
+<td>langdetect</td>
+</tr>
+<tr>
+<td>Rate limiting</td>
+<td>pyrate-limiter</td>
+</tr>
+<tr>
+<td>Utilities</td>
+<td>python-dateutil</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>pytest + pytest-asyncio + pytest-vcr + pytest-timeout</td>
+</tr>
+<tr>
+<td>Lint &amp; type checking</td>
+<td>ruff + mypy (strict)</td>
+</tr>
+<tr>
+<td>Secret scanning</td>
+<td>gitleaks v8.18.4 pre-commit hook + local
+<code>no-credential-url</code> guard (blocks token-authenticated GitHub
+URLs of the <code>https://&lt;token&gt;@</code> form and
+<code>ghp_</code>/<code>github_pat_</code> PAT prefixes in staged files)
++ the same pinned gitleaks release in CI
+(<code>.github/workflows/ci.yml</code> lint job, PR/push commit
+range)</td>
+</tr>
+</tbody>
+</table>
+<p>Optional extras: <code>pip install &quot;autoinfo[web]&quot;</code>
+(Playwright), <code>&quot;autoinfo[pdf]&quot;</code> (PyMuPDF + weasyprint),
+<code>&quot;autoinfo[tts]&quot;</code> (edge-tts), <code>&quot;autoinfo[video]&quot;</code>
+(Pillow), <code>&quot;autoinfo[ebook]&quot;</code> (ebooklib + mutagen),
+<code>&quot;autoinfo[akshare]&quot;</code> (AKShare), or
+<code>&quot;autoinfo[all]&quot;</code> for everything (<code>all</code> already
+includes every extra above plus <code>dev</code>).</p>
+<h2 id="cli-commands-31-groups">CLI Commands (31 groups)</h2>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--name</span> <span class="op">&lt;</span>project<span class="op">&gt;</span>      <span class="co"># Initialize project</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> <span class="op">&lt;</span>domain<span class="op">&gt;</span>       <span class="co"># Initialize with demo domain</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor                      <span class="co"># System health check (config checks only — LLM key presence is NOT connectivity)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor <span class="at">--probe-llm</span>          <span class="co"># Verify LLM connectivity: one real request to the primary + each fallback (sends network traffic, may cost tokens)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># Collect from sources</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># LLM extraction + storage (--since-days N / --newest-first)</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> status                      <span class="co"># Collection stats</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> summaries list<span class="kw">|</span><span class="ex">flag</span><span class="kw">|</span><span class="ex">show</span>   <span class="co"># Browse summaries</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> sources add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="bu">test</span>  <span class="co"># Source management</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topics add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic management</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topic-group add<span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic grouping (MCP topic_group_add/remove parity)</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> domain add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">show</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="ex">activate</span><span class="kw">|</span><span class="ex">deactivate</span><span class="kw">|</span><span class="ex">import</span><span class="kw">|</span><span class="ex">init</span> <span class="op">&lt;</span>name<span class="op">&gt;</span> <span class="pp">[--</span><span class="ss">seed</span><span class="pp">]</span>  <span class="co"># Domain management (import --from-demo supports all 21 demo domains; init --seed writes extract_fields into the seeded sources.yaml)</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> audit query                <span class="co"># Query immutable audit log</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search<span class="kw">|</span><span class="ex">create-draft</span><span class="kw">|</span><span class="ex">promote</span><span class="kw">|</span><span class="ex">reject-draft</span><span class="kw">|</span><span class="ex">list-tiers</span><span class="kw">|</span><span class="ex">reindex</span>  <span class="co"># search excludes archived/deprecated entries by default — hidden hits are counted in `excluded_archived` (--include-archived to see them; `kb list-tiers` shows per-tier active/archived counts)</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest<span class="kw">|</span><span class="ex">report</span><span class="kw">|</span><span class="ex">tutorial</span><span class="kw">|</span><span class="ex">presentation</span><span class="kw">|</span><span class="bu">export</span><span class="kw">|</span><span class="ex">translate</span><span class="kw">|</span><span class="ex">list-templates</span>  <span class="co"># digest/report accept --product; report accepts --type --domains</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cron run<span class="kw">|</span><span class="ex">list-schedules</span><span class="kw">|</span><span class="ex">add-schedule</span><span class="kw">|</span><span class="ex">remove-schedule</span><span class="kw">|</span><span class="fu">install</span><span class="kw">|</span><span class="ex">uninstall</span><span class="kw">|</span><span class="ex">health</span>  <span class="co"># health = heartbeat + missed-schedule detection</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cefr classify<span class="kw">|</span><span class="ex">batch</span>        <span class="co"># CEFR text classification</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> email send-digest <span class="at">--user-id</span> <span class="op">&lt;</span>id<span class="op">&gt;|</span>config  <span class="co"># SMTP email sending (--user-id for content_preference filtering)</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> keywords list<span class="kw">|</span><span class="ex">approve</span><span class="kw">|</span><span class="ex">reject</span><span class="kw">|</span><span class="ex">suggest</span>  <span class="co"># Keyword management</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> knowledge graph            <span class="co"># Knowledge graph export</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> clean                       <span class="co"># Clean temporary artifacts</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cost dashboard<span class="kw">|</span><span class="ex">allocation</span>  <span class="co"># Cost tracking &amp; allocation</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> billing summary<span class="kw">|</span><span class="ex">create-free</span>  <span class="co"># Billing &amp; usage overview; create-free provisions a free-tier user (--user-id)</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> enduser create<span class="kw">|</span><span class="ex">get</span><span class="kw">|</span><span class="ex">update</span><span class="kw">|</span><span class="ex">delete</span><span class="kw">|</span><span class="ex">list</span>  <span class="co"># End-user profile management</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> portal preferences<span class="kw">|</span><span class="bu">history</span> <span class="co"># End-user self-service portal</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> trace <span class="op">&lt;</span>trace_id<span class="op">&gt;</span>           <span class="co"># Per-item pipeline trace</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> import-kb <span class="at">--file</span> <span class="op">&lt;</span>f<span class="op">&gt;</span>       <span class="co"># Import entries into 01-Raw (MCP import_kb parity)</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> query-collected <span class="op">&lt;</span>query<span class="op">&gt;</span>    <span class="co"># Q&amp;A over collected content (MCP query_collected parity)</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> alert-rules add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Alert rule management (MCP parity)</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> agent-callback add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Agent push callbacks (MCP parity)</span></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> serve <span class="at">--agent</span>               <span class="co"># Read-only MCP server over stdio (4 read-only tools)</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> mvp init<span class="kw">|</span><span class="ex">list</span>               <span class="co"># Concierge MVP pilots: provision pilot users + first product</span></span></code></pre></div>
+<h2 id="mcp-tools-151">MCP Tools (151)</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>System</strong></td>
+<td>health_check, diagnose_system, get_config, list_available_models,
+get_tool_count, configure_llm, test_llm_connection</td>
+</tr>
+<tr>
+<td><strong>Discovery</strong></td>
+<td>list_domains, list_available_platforms, get_domain_schema,
+get_effective_llm_config, list_output_templates, activate_domain,
+deactivate_domain, get_domain_config</td>
+</tr>
+<tr>
+<td><strong>Domain</strong></td>
+<td>add_domain, remove_domain</td>
+</tr>
+<tr>
+<td><strong>Source</strong></td>
+<td>add_source (idempotent), add_sources (batch), remove_source,
+disable_source, enable_source, test_source (with extract_fields + tier
+warnings), list_sources, get_source_health, get_feeds</td>
+</tr>
+<tr>
+<td><strong>Topic</strong></td>
+<td>add_topic, remove_topic, list_topics, topic_group_add,
+topic_group_remove, list_keywords, approve_keyword, reject_keyword,
+suggest_keywords</td>
+</tr>
+<tr>
+<td><strong>Collection</strong></td>
+<td>collect_sources (with dry_run, domain-less),
+get_collection_progress, get_collection_status, process_collection (with
+batch, check_factual, check_translation), get_processing_progress,
+batch_run, clean_cache</td>
+</tr>
+<tr>
+<td><strong>KB</strong></td>
+<td>search_knowledge_base (hybrid, cross-domain, faceted
+<code>filter_custom_fields</code> on custom_fields JSON), get_kb_entry,
+list_summaries, get_summary, create_kb_entry, create_kb_draft (from Raw
+only), reject_kb_draft, promote_kb_draft (agent promotion Draft→Wiki),
+promote_pending, demote_kb_wiki, force_promote, list_kb_tier
+(01-Raw/02-Draft/03-Wiki), reindex_kb, flag_for_knowledge_base</td>
+</tr>
+<tr>
+<td><strong>KB Relations</strong></td>
+<td>link_items, get_item_relations</td>
+</tr>
+<tr>
+<td><strong>KB Versioning</strong></td>
+<td>get_entry_history, restore_entry_version</td>
+</tr>
+<tr>
+<td><strong>KB Monitor</strong></td>
+<td>get_collection_stats, get_collection_diff</td>
+</tr>
+<tr>
+<td><strong>KB Graph</strong></td>
+<td>query_knowledge_graph, knowledge_graph_export</td>
+</tr>
+<tr>
+<td><strong>Output</strong></td>
+<td>list_output_templates, generate_digest (md/html/json/agent,
+<code>product=</code> premium-briefing/magazine-digest/...),
+generate_report (md/json/html/audio/agent/video/epub/audiobook,
+<code>product=</code> premium-briefing/enterprise-briefing/...),
+generate_cross_domain_report, generate_tutorial (md/agent),
+generate_presentation (md/agent), localize_content, export_kb
+(md/json/sqlite/pdf/csv/graphml/agent/bundle)</td>
+</tr>
+<tr>
+<td><strong>Export/Import</strong></td>
+<td>export_kb, import_kb</td>
+</tr>
+<tr>
+<td><strong>CEFR</strong></td>
+<td>classify_cefr (EN/ZH/JA), cefr_batch</td>
+</tr>
+<tr>
+<td><strong>Keywords</strong></td>
+<td>approve_keyword, reject_keyword, suggest_keywords</td>
+</tr>
+<tr>
+<td><strong>Email</strong></td>
+<td>send_email_digest, email_config</td>
+</tr>
+<tr>
+<td><strong>Audit</strong></td>
+<td>query_audit_log</td>
+</tr>
+<tr>
+<td><strong>Q&amp;A</strong></td>
+<td>query_collected (FTS5 + LLM synthesis with source citations)</td>
+</tr>
+<tr>
+<td><strong>Custom Extraction</strong></td>
+<td>extract_fields, get_extraction</td>
+</tr>
+<tr>
+<td><strong>Cron</strong></td>
+<td>list_schedules, add_schedule, remove_schedule, run_schedules,
+get_schedule_status</td>
+</tr>
+<tr>
+<td><strong>Source Health</strong></td>
+<td>get_source_health, rate_item</td>
+</tr>
+<tr>
+<td><strong>Projects</strong></td>
+<td>init_project, list_projects, get_project_assets,
+archive_project</td>
+</tr>
+<tr>
+<td><strong>Monitor</strong></td>
+<td>list_active_collections, list_active_deliveries, get_channel_health
+(health + latency for all 13 delivery channels)</td>
+</tr>
+<tr>
+<td><strong>Webhooks</strong></td>
+<td>set_domain_webhooks, get_domain_webhooks</td>
+</tr>
+<tr>
+<td><strong>Quality Gate Config</strong></td>
+<td>get_gate_config, set_gate_config</td>
+</tr>
+<tr>
+<td><strong>Product</strong></td>
+<td>list_products, get_product</td>
+</tr>
+<tr>
+<td><strong>Alert Rules</strong></td>
+<td>add_alert_rule, get_alert_rules, remove_alert_rule</td>
+</tr>
+<tr>
+<td><strong>End User</strong></td>
+<td>enduser_create, enduser_get, enduser_update, enduser_delete,
+enduser_list, send_to_enduser, get_enduser_history,
+get_enduser_products, query_delivery_log, get_delivery_log,
+activate_trial, check_trial_expiry, update_preferences, get_preferences,
+get_subscription_status</td>
+</tr>
+<tr>
+<td><strong>Cost</strong></td>
+<td>get_billing_summary, get_budget_thresholds, set_budget_thresholds,
+create_checkout_session, get_enduser_usage, get_enduser_invoice,
+cost_dashboard, cost_allocation</td>
+</tr>
+<tr>
+<td><strong>Data Privacy</strong></td>
+<td>soft_delete_entry (with purge flag), restore_entry,
+export_user_data, delete_user_data</td>
+</tr>
+<tr>
+<td><strong>Knowledge Lifecycle</strong></td>
+<td>compare_versions, find_similar_items, merge_items, get_domain_decay,
+mark_stale, calculate_freshness_score, recommend_content,
+simplify_content</td>
+</tr>
+<tr>
+<td><strong>Observability</strong></td>
+<td>trace_item, get_metrics, get_prometheus_metrics,
+diagnose_system</td>
+</tr>
+<tr>
+<td><strong>Agent Callbacks</strong></td>
+<td>set_agent_callback, list_agent_callbacks, remove_agent_callback</td>
+</tr>
+<tr>
+<td><strong>Delivery Schedule</strong></td>
+<td>add_delivery_schedule, list_delivery_schedules,
+remove_delivery_schedule</td>
+</tr>
+<tr>
+<td><strong>Validation</strong></td>
+<td>list_validation_scenarios, run_validation_scenario,
+run_all_validation_scenarios, get_coverage_report,
+get_run_decisions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="demo-domains">Demo Domains</h2>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Sources</th>
+<th>Priority</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Medical Research</strong></td>
+<td>PubMed (REST API), Semantic Scholar, CrossRef, DBLP, OpenAlex</td>
+<td>🔴 P0</td>
+<td>✅ Implemented (5 curated sources; 2 disabled: arXiv, USPTO)</td>
+</tr>
+<tr>
+<td><strong>AI Commercial Intelligence</strong></td>
+<td>TechCrunch RSS, ProductHunt RSS, Crunchbase, 36kr</td>
+<td>🟡 P1</td>
+<td>✅ Implemented (4 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Financial/Business Intelligence</strong></td>
+<td>Alpha Vantage, FRED, Finnhub, SEC EDGAR, Twelve Data, World Bank
+Data, Quandl/Nasdaq Data Link, CNBC Investing, TheStreet, MarketWatch
+Markets (DJ)</td>
+<td>🟡 P1</td>
+<td>✅ Implemented (10 curated sources; WSJ Markets disabled)</td>
+</tr>
+<tr>
+<td><strong>Tech/AI/Developer</strong></td>
+<td>GitHub Trending, HackerNews API, Substack RSS (tech) — Pragmatic
+Engineer, Stack Exchange, Reddit, Bilibili (B站), HN Algolia API, GitHub
+Blog, hnrss, Ars Technica, TechCrunch AI, InfoQ 中文, Lobsters, 掘金
+(Juejin), 量子位 (QbitAI)</td>
+<td>🟡 P1</td>
+<td>✅ Implemented (15 curated sources; Spotify AI Podcasts GFW-blocked,
+disabled)</td>
+</tr>
+<tr>
+<td><strong>Language Learning</strong></td>
+<td>Project Gutenberg, news-in-levels, commonlit</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (3 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Online Video / OTT</strong></td>
+<td>Variety, Hollywood Reporter, Netflix Tech Blog, Pitchfork,
+Billboard, Bilibili (popular), TheWrap, The Verge, ComingSoon</td>
+<td>🟡 P1</td>
+<td>✅ Implemented (9 curated sources; YouTube/Apple Music
+GFW-blocked/dead, disabled)</td>
+</tr>
+<tr>
+<td><strong>Financial News</strong></td>
+<td>CNBC, Seeking Alpha, Microsoft Newsroom, WSJ RSS, MW RSS</td>
+<td>🟡 P1</td>
+<td>✅ Implemented (5 curated sources; 5 dead/GFW feeds disabled)</td>
+</tr>
+<tr>
+<td><strong>Online Education</strong></td>
+<td>Coursera Blog, EdSurge, Open Culture, Coursera, arXiv (cs.CY),
+Inside Higher Ed</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (6 curated sources; Class
+Central/Khan/dedao/ncpssd/wanfang GFW-blocked/dead, disabled)</td>
+</tr>
+<tr>
+<td><strong>Legal Compliance</strong></td>
+<td>SCOTUSblog, GDPR.eu, court.gov, 澎湃新闻 (The Paper)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (4 curated sources; IAPP/Law.com 404, disabled)</td>
+</tr>
+<tr>
+<td><strong>General News</strong></td>
+<td>Guardian Open Platform, AP API, 知乎日报, 界面新闻 (Jiemian), Wired,
+France24, NPR, Ars Technica, The Verge, Engadget, SpaceNews, 人民网
+(People&#39;s Daily), CGTN, 新浪娱乐 (Sina)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (14 curated sources; GDELT/Google
+News/NYT/Medium/Atlantic/Time/Mastodon/Bluesky/wechat2rss GFW-blocked or
+throttled, disabled)</td>
+</tr>
+<tr>
+<td><strong>Gaming</strong></td>
+<td>IGN RSS, GamesIndustry.biz, 机核网 gcores, GameSpot, PC Gamer,
+Eurogamer, Rock Paper Shotgun, Gematsu</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (8 curated sources; Polygon/游研社-via-GoogleNews
+disabled)</td>
+</tr>
+<tr>
+<td><strong>B2B / Enterprise</strong></td>
+<td>ProductHunt, TechCrunch, Crunchbase News, HackerNews, SaaStr, B2B
+News Network, MarTech</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (7 curated sources; a16z feed 404, disabled)</td>
+</tr>
+<tr>
+<td><strong>Retail / E-commerce</strong></td>
+<td>Retail Dive, Modern Retail, Shopify News, Digiday</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (4 curated sources; 亿邦-via-GoogleNews
+disabled)</td>
+</tr>
+<tr>
+<td><strong>English Learning</strong></td>
+<td>Duolingo Blog (RSS), NPR News (RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (2 curated sources)</td>
+</tr>
+<tr>
+<td><strong>French Learning</strong></td>
+<td>France24 (RSS), Le Figaro (RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (2 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Hindi Learning</strong></td>
+<td>Aaj Tak (RSS), BBC Hindi (RSS), NDTV Khabar (RSS), Amar Ujala
+(RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (4 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Italian Learning</strong></td>
+<td>ANSA Cronaca, TGCOM24, Il Post</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (3 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Korean Learning</strong></td>
+<td>Donga, Khan</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (2 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Portuguese Learning</strong></td>
+<td>Observador (RSS), G1 Globo (RSS), Folha de S.Paulo (RSS), Público
+(RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (4 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Russian Learning</strong></td>
+<td>TASS (RSS), RT News (RSS), Interfax (RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (3 curated sources)</td>
+</tr>
+<tr>
+<td><strong>Spanish Learning</strong></td>
+<td>20 Minutos (RSS), El País (RSS), El Mundo (RSS), BBC Mundo
+(RSS)</td>
+<td>🟢 P2</td>
+<td>✅ Implemented (4 curated sources)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="development">Development</h2>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev]&quot;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> test        <span class="co"># pytest -v</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lint        <span class="co"># ruff check + mypy</span></span></code></pre></div>
+<h2 id="known-limitations">Known Limitations</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Config override system (~/.autoinfo/overrides/)</td>
+<td>📋 Planned</td>
+<td>Per-project config layering</td>
+</tr>
+<tr>
+<td>Multi-user / collaboration (auth, teams)</td>
+<td>🚫 Out of scope</td>
+<td>Single-tenant local tool per ADR-0012 (2026-11-02): no tenant
+isolation/auth/RBAC will be built;
+<code>user_id</code>/<code>actor</code> are advisory data-scoping
+cursors, never an authorization boundary (see
+<code>docs/adr/0012-multi-tenancy-out-of-scope.md</code>, #165)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>MOBI</strong> requires calibre; CI and nightly do not
+install it, so the success path is not automatically exercised (see
+<code>docs/known-limitations/demo-quality-residuals.md</code>).</li>
+<li><strong><code>tools/list</code> omits
+<code>outputSchema</code></strong> by design: the canonical envelope is
+documented once (ADR 0010); per-tool schemas are a follow-up
+(#581/#588).</li>
+<li><strong>REST API has no auth</strong> and binds
+<code>127.0.0.1</code> by default — non-loopback binds are refused at
+startup (exit 2) unless <code>AUTOINFO_ALLOW_NON_LOOPBACK=1</code>, and
+a confirmed non-loopback bind never serves allow-all CORS (configure
+<code>rest_api.cors_origins</code> / <code>AUTOINFO_CORS_ORIGINS</code>;
+see <code>docs/dev/required-api-keys.md</code>, ADR-0012).</li>
+</ul>
+<blockquote>
+<p>The historical wave-by-wave scenario-count chronicle moved to
+<code>docs/archive/readme-known-limitations-chronicle.md</code>. See
+<code>docs/dev/founder-expectations.md</code> §14 for the full
+deferred-items catalog. Cross-dimensional catalog (keystone product
+matrix): <code>docs/dev/cross-dimensional-catalog.md</code> (126 cells =
+7×18 lifecycle stages; 42 is the catalogued gap count, 5 gap types
+across A1-A7 Pipeline × B1/B2/B3 Users). Some high-value sources
+(Bloomberg, Reuters Eikon, WSJ) remain blocked by cost/policy — see
+<code>docs/known-limitations/blocked-sources.md</code>.</p>
+</blockquote>
+<h2 id="license">License</h2>
+<p>MIT</p>
+</body>
+</html>

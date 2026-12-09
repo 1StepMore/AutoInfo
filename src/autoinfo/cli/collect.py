@@ -87,12 +87,15 @@ def collect(
         raise typer.Exit(code=1)
 
     if not all_domains and not domain:
-        fail_if_global("ValidationError", "Either --domain or --all must be provided.")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        fail_if_global(
+            "ValidationError", "Either --domain or --all must be provided.", exit_code=2
+        )
         typer.echo(
             "Error: Either --domain or --all must be provided.",
             err=True,
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=2)
 
     # -- Parse source filter -----------------------------------------------
     # `--source` is a repeatable option (list[str]); each flag accumulates.

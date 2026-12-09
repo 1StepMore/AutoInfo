@@ -32,9 +32,10 @@ def create_free(
     Idempotent: an existing subscription for the user is left untouched.
     """
     if not user_id.strip():
-        fail_if_global("ValidationError", "--user-id is required")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        fail_if_global("ValidationError", "--user-id is required", exit_code=2)
         typer.echo("Error: --user-id is required", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=2)
 
     from autoinfo.user_store import create_profile, create_subscription, get_profile
 

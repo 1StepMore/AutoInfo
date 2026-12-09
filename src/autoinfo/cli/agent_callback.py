@@ -28,10 +28,10 @@ app = typer.Typer(
 _VALID_EVENTS = ("new_digest", "new_report", "new_tutorial")
 
 
-def _fail(message: str) -> None:
-    fail_if_global("ValidationError", message)
+def _fail(message: str, exit_code: int = 1) -> None:
+    fail_if_global("ValidationError", message, exit_code=exit_code)
     typer.echo(f"Error: {message}", err=True)
-    raise typer.Exit(code=1)
+    raise typer.Exit(code=exit_code)
 
 
 @app.command()
@@ -54,13 +54,17 @@ def add(
         _fail("--agent-url and --url disagree; pass only one.")
     resolved = agent_url or url
     if not resolved:
-        _fail("Provide a callback URL via --agent-url (or --url).")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        _fail("Provide a callback URL via --agent-url (or --url).", exit_code=2)
 
     invalid = [e for e in events if e not in _VALID_EVENTS]
     if invalid:
         _fail(f"Invalid events: {invalid}. Valid events: {', '.join(_VALID_EVENTS)}")
     if not events:
-        _fail("At least one --events value is required (new_digest, new_report, new_tutorial)")
+        _fail(
+            "At least one --events value is required (new_digest, new_report, new_tutorial)",
+            exit_code=2,
+        )
 
     # Deferred import — mirrors the MCP handler
     from autoinfo.agent_callback import register_agent_callback
@@ -129,7 +133,8 @@ def remove(
         _fail("--id and --callback-id disagree; pass only one.")
     resolved = callback_id_long or callback_id
     if not resolved:
-        _fail("Provide a callback ID via --id (or --callback-id).")
+        # #1051: missing required argument is a usage error (rc=2), not an environment error.
+        _fail("Provide a callback ID via --id (or --callback-id).", exit_code=2)
 
     # Deferred import — mirrors the MCP handler
     from autoinfo.agent_callback import remove_agent_callback

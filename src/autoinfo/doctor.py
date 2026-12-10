@@ -41,8 +41,13 @@ from autoinfo.schema import get_schema_version as _get_schema_version
 # ---------------------------------------------------------------------------
 
 
-def run_doctor(*, probe_llm: bool = False) -> dict[str, Any]:
+def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[str, Any]:
     """Run a comprehensive system health check.
+
+    *probe_sources* controls the source-reachability HEAD requests.  It is
+    ``True`` by default (historical ``autoinfo doctor`` behavior); callers
+    that must stay offline (e.g. ``autoinfo validate-restore``) pass
+    ``False`` and keep every other check.
 
     *probe_llm* sends one real request to the **primary** LLM entry
     (issue #968) and, when a fallback chain is configured, one per fallback
@@ -186,7 +191,7 @@ def run_doctor(*, probe_llm: bool = False) -> dict[str, Any]:
 
     # -- Source reachability checks -----------------------------------------
     sources_status: list[dict[str, Any]] = []
-    if config_path and not config_errors:
+    if probe_sources and config_path and not config_errors:
         try:
             cfg = load_config(config_path)
             probes: list[tuple[str, str]] = []

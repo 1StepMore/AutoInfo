@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.9](https://github.com/1StepMore/AutoInfo/compare/v1.38.8...v1.38.9) (2026-12-10)
+
+
+### Documentation
+
+* **runbook:** validate-restore 子命令并不存在，改为逐条执行 5 步校验 ([#1061](https://github.com/1StepMore/AutoInfo/issues/1061)) ([a031a0c](https://github.com/1StepMore/AutoInfo/commit/a031a0c74c62cd4d8f4d39d87ca3123be3b2b598))
+
 ## [1.38.8](https://github.com/1StepMore/AutoInfo/compare/v1.38.7...v1.38.8) (2026-12-10)
 
 

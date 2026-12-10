@@ -41,6 +41,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -91,6 +92,7 @@ HONEST_BLOCKS = frozenset(
         "blocked-no-l2-checker",
         "blocked-no-browser",
         "blocked-stale-sources",
+        "blocked-render-timeout",
     }
 )
 
@@ -413,6 +415,23 @@ def _is_render_error(exc: BaseException) -> bool:
     return any(marker in text for marker in _RENDER_ERROR_MARKERS)
 
 
+def _is_render_timeout(exc: BaseException) -> bool:
+    """True when a render hit its time budget instead of failing on content (#1063).
+
+    Both the typed ``VideoRenderTimeout`` raised by ``render_hyperframes`` and a
+    raw ``subprocess.TimeoutExpired`` count: either way no artifact was produced
+    because the budget ran out, which is an environment block, not a product
+    defect.
+    """
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return True
+    try:
+        from autoinfo.output.video import VideoRenderTimeout
+    except ImportError:
+        return type(exc).__name__ == "VideoRenderTimeout"
+    return isinstance(exc, VideoRenderTimeout)
+
+
 def _is_missing_browser_error(exc: BaseException) -> bool:
     """True when the video renderer failed because no browser is installed.
 
@@ -447,6 +466,10 @@ def _is_stale_source_error(exc: BaseException) -> bool:
 
 
 def _is_transient_error(exc: BaseException) -> bool:
+    # A render timeout already spent its whole budget; retrying it would just
+    # double the wall-clock cost for the same outcome (#1063).
+    if type(exc).__name__ == "VideoRenderTimeout":
+        return False
     if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
     text = str(exc).lower()
@@ -471,6 +494,28 @@ def _is_tts_error(exc: BaseException, fmt: str) -> bool:
     if not ttsish:
         return False
     return isinstance(exc, ImportError) or not _edge_tts_available()
+
+
+def _classify_generation_error(exc: BaseException, fmt: str) -> str:
+    """Map a generation exception to the row's ``reached`` block reason.
+
+    Timeout is checked first: a render that ran out of time is an environment
+    block, and its message also contains "render", which the render-error
+    heuristic would otherwise claim (#1063).
+    """
+    if _is_render_timeout(exc):
+        return "blocked-render-timeout"
+    if _is_tts_error(exc, fmt):
+        return "blocked-no-tts-engine"
+    if _is_missing_browser_error(exc):
+        return "blocked-no-browser"
+    if _is_stale_source_error(exc):
+        return "blocked-stale-sources"
+    if _is_render_error(exc):
+        return "blocked-generation-error"
+    if _is_auth_error(exc):
+        return "blocked-no-llm-key"
+    return "blocked-generation-error"
 
 
 # ---------------------------------------------------------------------------
@@ -770,18 +815,7 @@ def generate_cell(
             )
         result, attempts = _invoke(call)
     except Exception as exc:  # noqa: BLE001 - classified below, never swallowed
-        if _is_tts_error(exc, combo.format):
-            reason = "blocked-no-tts-engine"
-        elif _is_missing_browser_error(exc):
-            reason = "blocked-no-browser"
-        elif _is_stale_source_error(exc):
-            reason = "blocked-stale-sources"
-        elif _is_render_error(exc):
-            reason = "blocked-generation-error"
-        elif _is_auth_error(exc):
-            reason = "blocked-no-llm-key"
-        else:
-            reason = "blocked-generation-error"
+        reason = _classify_generation_error(exc, combo.format)
         retried = not _is_auth_error(exc) and _is_transient_error(exc)
         attempts = 2 if retried else 1
         return _blocked(
@@ -929,6 +963,53 @@ def generate_cell(
         }
     )
     return row
+
+
+def _run_cell(
+    combo: Combination,
+    *,
+    domain: str,
+    topic: str,
+    artifact_root: Path,
+    force: bool,
+    keyed: str,
+    llm_available: bool | None = None,
+    llm_attempts: int | None = None,
+    llm_backoff: float | None = None,
+) -> dict[str, Any]:
+    """Run one cell, turning any unforeseen exception into a row.
+
+    The matrix contract is "every cell gets a conclusion": one cell blowing up
+    must never abort the batch or leave ``matrix.json`` unwritten (#1063).
+    ``generate_cell`` already classifies the errors it expects; this guard is
+    the last line for anything that escapes it (e.g. a render timeout raised
+    outside the invoke wrapper).
+    """
+    started = time.monotonic()
+    try:
+        return generate_cell(
+            combo,
+            domain=domain,
+            topic=topic,
+            artifact_root=artifact_root,
+            force=force,
+            keyed=keyed,
+            llm_available=llm_available,
+            llm_attempts=llm_attempts,
+            llm_backoff=llm_backoff,
+        )
+    except Exception as exc:  # noqa: BLE001 - per-cell guard: record and continue
+        reason = (
+            "blocked-render-timeout"
+            if _is_render_timeout(exc)
+            else "blocked-generation-error"
+        )
+        return _blocked(
+            _base_row(combo, domain, keyed),
+            reason,
+            _detail_parts([_error_detail(exc), RETRY_POLICY]),
+            started,
+        )
 
 
 def reevaluate_cell(row: dict[str, Any], *, keyed: str) -> dict[str, Any]:
@@ -1270,6 +1351,16 @@ def main(argv: list[str] | None = None) -> int:
     final: dict[tuple[str, str, str], dict[str, Any]] = dict(existing)
     run_rows: list[dict[str, Any]] = []
 
+    meta = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "command": command,
+        "spec": repo_relative(spec_path),
+        "domains": domains,
+        "keyed": keyed,
+        "only": only,
+        "only_assert": bool(args.only_assert),
+    }
+
     if args.only_assert:
         missing = [
             f"{domain}/{combo.key}"
@@ -1290,6 +1381,7 @@ def main(argv: list[str] | None = None) -> int:
                 final[_row_key(updated)] = updated
                 run_rows.append(updated)
                 _log(f"[assert] {domain}/{combo.key} -> {updated['reached']}", args.json)
+                _write_matrix_json(checkpoint, meta, list(final.values()))
     else:
         total = len(domains) * len(selected)
         index = 0
@@ -1306,8 +1398,9 @@ def main(argv: list[str] | None = None) -> int:
                         f"(recorded {existing_row.get('reached')}; use --force to re-run)",
                         args.json,
                     )
+                    _write_matrix_json(checkpoint, meta, list(final.values()))
                     continue
-                row = generate_cell(
+                row = _run_cell(
                     combo,
                     domain=domain,
                     topic=topics.get(domain, ""),
@@ -1325,16 +1418,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"[{index}/{total}] {domain}/{combo.key} -> {row['reached']} {artifact}",
                     args.json,
                 )
+                _write_matrix_json(checkpoint, meta, list(final.values()))
 
-    meta = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "command": command,
-        "spec": repo_relative(spec_path),
-        "domains": domains,
-        "keyed": keyed,
-        "only": only,
-        "only_assert": bool(args.only_assert),
-    }
     matrix_rows = list(final.values())
     _write_matrix_json(canonical, meta, matrix_rows)
     if checkpoint != canonical:

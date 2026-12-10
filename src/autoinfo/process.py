@@ -348,7 +348,19 @@ class ProcessResult:
     passed_gates : int
         Number of items that passed all quality gates (G2 + G3).
     kb_entries_created : int
-        Number of KB entries actually written.
+        Number of KB entries written, empty-summary placeholders included
+        (the original meaning of the count).
+    placeholders : int
+        Number of KB entries written as empty-summary placeholders (the
+        extraction came back empty).  They are still stored and marked
+        processed (#1047), but they are not usable product content.
+    usable_entries : int
+        Derived: ``kb_entries_created - placeholders`` (never negative) —
+        the entries that actually carry a usable summary.
+    degraded : int
+        Number of items whose G3 relevance check raised and fell back to
+        lexical scoring.  Degradation is not a failure and is never counted
+        in ``errors``.
     extraction_failed : int
         Number of items whose LLM extraction came back empty (missing
         credentials, unreachable endpoint, or unparseable response). These
@@ -371,6 +383,8 @@ class ProcessResult:
     is_complete: bool = True
     passed_gates: int = 0
     kb_entries_created: int = 0
+    placeholders: int = 0
+    degraded: int = 0
     extraction_failed: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
     g0_blocked: int = 0
@@ -386,6 +400,11 @@ class ProcessResult:
             "items_with_usage": 0,
         }
     )
+
+    @property
+    def usable_entries(self) -> int:
+        """Entries carrying a usable summary (created minus placeholders)."""
+        return max(self.kb_entries_created - self.placeholders, 0)
 
 
 # ---------------------------------------------------------------------------
@@ -1382,6 +1401,8 @@ def run_processing(
                 "items_with_usage": 0,
             },
             "kb_entries_created": 0,
+            "placeholders": 0,
+            "degraded": 0,
             "passed_gates": 0,
             "extraction_failed": 0,
             "errors": [],
@@ -1658,9 +1679,14 @@ def run_processing(
                             item.id,
                             exc,
                         )
-                        return G3RelevanceScoring(model="", timeout=llm_timeout).check(
+                        fallback = G3RelevanceScoring(model="", timeout=llm_timeout).check(
                             item, topic_keywords, threshold, None
                         )
+                        # Carry the degradation back with the result itself
+                        # (the worker thread never mutates shared state); the
+                        # main thread aggregates it into stats["degraded"].
+                        fallback.details["degraded"] = True
+                        return fallback
 
                 sub_tasks.append(("G3-RelevanceScoring", _run_g3))
             # Step b2: run the concurrent gates and emit their results in
@@ -1677,6 +1703,11 @@ def run_processing(
                 g3_result = gate_outcomes.get("G3-RelevanceScoring")
                 if g3_result is not None:
                     quality_results["G3-RelevanceScoring"] = g3_result
+                    if g3_result.details.get("degraded"):
+                        # G3 fell back to lexical scoring: counted separately,
+                        # never as a failed item.
+                        stats["degraded"] += 1
+                        item_log["g3_degraded"] = True
                 g4_result = gate_outcomes.get("G4-SummaryFactual")
                 if g4_result is not None:
                     quality_results["G4-SummaryFactual"] = g4_result
@@ -1807,7 +1838,14 @@ def run_processing(
             if not entry.trace_id:
                 entry.trace_id = item.trace_id
             item_log["entry_id"] = entry.entry_id
+            # #1053: kb_entries_created keeps its original meaning — entries
+            # actually written to the KB, placeholders included (Owner
+            # decision 2026-12-09: failed items are still stored and marked
+            # processed).  A placeholder is *additionally* counted so callers
+            # can derive usable_entries without changing that contract.
             stats["kb_entries_created"] += 1
+            if extraction_failed:
+                stats["placeholders"] += 1
 
             # Step c1: Auto-promotion (T6) — admission-checked, best-effort.
             # Only items that passed all quality gates (G1+G2+G3) qualify;
@@ -1905,7 +1943,10 @@ def run_processing(
                 item_log["keywords_discovered"] = len(seen)
 
             # Track items that passed all gates
-            if gates_passed == 3:
+            # #1053: an item whose extraction came back empty is not a pass —
+            # gates are advisory and can pass on an empty summary. Counting it
+            # here made `processed == passed + failed` impossible to hold.
+            if gates_passed == 3 and not extraction_failed:
                 stats["passed_gates"] += 1
 
         except Exception as exc:
@@ -1954,6 +1995,8 @@ def run_processing(
                         "items_with_usage": 0,
                     },
                     "kb_entries_created": 0,
+                    "placeholders": 0,
+                    "degraded": 0,
                     "passed_gates": 0,
                     "errors": [{"item_id": str(idx), "error": str(exc)}],
                     "g0_blocked": 0,
@@ -1978,6 +2021,8 @@ def run_processing(
                 result.token_usage[k] += stats["token_usage"][k]
             result.token_usage["items_with_usage"] += stats["token_usage"]["items_with_usage"]
             result.kb_entries_created += stats["kb_entries_created"]
+            result.placeholders += stats["placeholders"]
+            result.degraded += stats["degraded"]
             result.passed_gates += stats["passed_gates"]
             result.extraction_failed += stats["extraction_failed"]
             result.errors.extend(stats["errors"])

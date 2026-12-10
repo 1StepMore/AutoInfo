@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.38.8](https://github.com/1StepMore/AutoInfo/compare/v1.38.7...v1.38.8) (2026-12-10)
+
+
+### Bug Fixes
+
+* **process:** 计数自洽（usable/placeholders）+ digest 空产物 rc=2（[#1053](https://github.com/1StepMore/AutoInfo/issues/1053)） ([#1058](https://github.com/1StepMore/AutoInfo/issues/1058)) ([fb67a67](https://github.com/1StepMore/AutoInfo/commit/fb67a67c8e9902c253c49e9d67d91b78e4b28576))
+
 ## [1.38.7](https://github.com/1StepMore/AutoInfo/compare/v1.38.6...v1.38.7) (2026-12-09)
 
 

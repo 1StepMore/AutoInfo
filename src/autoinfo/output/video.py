@@ -28,6 +28,11 @@ from typing import Any, Callable, cast
 
 logger = logging.getLogger("autoinfo.output")
 
+
+class VideoRenderTimeout(RuntimeError):  # noqa: N818 — mandated name for issue #1063
+    """HyperFrames render exceeded its budget (AUTOINFO_VIDEO_RENDER_TIMEOUT)."""
+
+
 # Directory containing the ported assets (themes + templates).
 _ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_assets")
 
@@ -697,13 +702,20 @@ def render_hyperframes(
     ensure_gsap_available(project_dir)
 
     # --- lint gate (G3 equivalent) ---
-    lint = subprocess.run(
-        [bun, "x", "hyperframes", "lint"],
-        cwd=project_dir,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    lint_cmd = [bun, "x", "hyperframes", "lint"]
+    try:
+        lint = subprocess.run(
+            lint_cmd,
+            cwd=project_dir,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise VideoRenderTimeout(
+            f"HyperFrames lint timed out after {timeout:g}s (quality={quality}): "
+            f"{' '.join(lint_cmd)}"
+        ) from exc
     if lint.returncode != 0:
         raise RuntimeError(f"HyperFrames lint failed:\n{lint.stdout}\n{lint.stderr}")
     logger.info("HyperFrames lint passed: %s", project_dir)
@@ -713,22 +725,29 @@ def render_hyperframes(
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
 
-    render = subprocess.run(
-        [
-            bun,
-            "x",
-            "hyperframes",
-            "render",
-            "--output",
-            output_path,
-            "--quality",
-            quality,
-        ],
-        cwd=project_dir,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    render_cmd = [
+        bun,
+        "x",
+        "hyperframes",
+        "render",
+        "--output",
+        output_path,
+        "--quality",
+        quality,
+    ]
+    try:
+        render = subprocess.run(
+            render_cmd,
+            cwd=project_dir,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise VideoRenderTimeout(
+            f"HyperFrames render timed out after {timeout:g}s (quality={quality}): "
+            f"{' '.join(render_cmd)}"
+        ) from exc
     if render.returncode != 0:
         raise RuntimeError(
             f"HyperFrames render failed (quality={quality}):\n{render.stdout}\n{render.stderr}"

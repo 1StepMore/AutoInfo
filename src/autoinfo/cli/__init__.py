@@ -42,6 +42,7 @@ from . import (
     topics,
     trace,
     validate,
+    validate_restore,
     validation,
 )
 from . import (
@@ -197,6 +198,11 @@ app.add_typer(
     validate.app,
     name="validate",
     help="Run the full-matrix acceptance executor + regression guard (#331/#332)",
+)
+app.add_typer(
+    validate_restore.app,
+    name="validate-restore",
+    help="Validate a restored database against the runbook's five checks",
 )
 app.add_typer(
     validation.app,

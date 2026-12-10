@@ -268,6 +268,11 @@ def digest(
         "--persist",
         help="Write the generated digest to outputs/<domain>/ and print its path",
     ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Render deterministically without calling the LLM (smoke/DR checks)",
+    ),
 ) -> None:
     """Generate a digest of KB entries for a domain over a given period.
 
@@ -290,11 +295,14 @@ def digest(
             "user_id": user_id,
             "max_items": max_items,
         }
+        # Only forward dry_run when set: existing callers assert the exact call
+        # shape, and dry_run=False is the generator default anyway.
+        extra: dict[str, Any] = {"dry_run": True} if dry_run else {}
         if ref_limit is not None:
             kwargs["ref_limit"] = ref_limit
         if product_template is not None:
             kwargs["product_template"] = product_template
-        digest = generate_digest(**kwargs)
+        digest = generate_digest(**kwargs, **extra)
         # #1053: the generator attaches input health to the returned text
         # (DigestText.diagnostics).  A plain-string return (e.g. a test
         # double) has none -> the guard keeps the historical exit code.

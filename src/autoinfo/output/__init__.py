@@ -2919,6 +2919,7 @@ def generate_digest(
     *,
     max_synthesis_attempts: int = 2,
     retry_backoff_seconds: float = 0.0,
+    dry_run: bool = False,
     narration_audit_out: dict[str, Any] | None = None,
 ) -> str | DeliveryOutput:
     """Generate a digest of KB entries for *domain* over the given *period*.
@@ -3375,12 +3376,16 @@ def generate_digest(
         audience_prompt = _REPORT_AUDIENCE_PROMPTS.get(audience, "")
         if audience_prompt:
             prompt += f"\n\n{audience_prompt}"
-        llm_synthesis = _call_llm_for_digest(
-            prompt,
-            config=llm_config,
-            max_synthesis_attempts=max_synthesis_attempts,
-            retry_backoff_seconds=retry_backoff_seconds,
-        )
+        if dry_run:
+            # Smoke/DR path: render from the real entries without any LLM call.
+            llm_synthesis = _deterministic_synthesis_fallback(entries)
+        else:
+            llm_synthesis = _call_llm_for_digest(
+                prompt,
+                config=llm_config,
+                max_synthesis_attempts=max_synthesis_attempts,
+                retry_backoff_seconds=retry_backoff_seconds,
+            )
     else:
         llm_synthesis = {}
 

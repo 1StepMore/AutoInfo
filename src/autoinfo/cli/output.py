@@ -66,6 +66,42 @@ def _resolve_product_template(product: str) -> ProductTemplate | None:
     raise typer.Exit(code=1)
 
 
+def _digest_health_guard(diagnostics: dict[str, Any], domain: str, period: str) -> None:
+    """Grade the digest exit code from input health (#1053).
+
+    Two kinds of "empty" are kept apart:
+
+    * entries exist but none is usable (every summary is a placeholder) ->
+      exit 2: the content was stored, the extraction is the cause;
+    * no entries at all -> exit 0 (the historical behavior, pinned by
+      existing tests) plus a one-line stderr hint pointing at collect.
+
+    The rendered body is always printed (backward compatible).  An empty
+    ``diagnostics`` means the generator did not report health (e.g. a test
+    double) -> keep the old rc.
+    """
+    if not diagnostics:
+        return
+    entries = int(diagnostics.get("entries", 0) or 0)
+    placeholders = int(diagnostics.get("placeholders", 0) or 0)
+    usable = max(entries - placeholders, 0)
+    if entries == 0:
+        typer.echo(
+            f"no entries for domain '{domain}' in {period}; "
+            f"next: autoinfo collect --domain {domain}",
+            err=True,
+        )
+        return
+    if usable == 0:
+        typer.echo(
+            f"no usable entries for domain '{domain}' in {period} "
+            f"({placeholders} empty-summary placeholder(s)); next: fix the "
+            "extraction cause and run 'autoinfo process --resume-from start'",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+
+
 @app.command(name="localize")
 def localize(
     domain: str = typer.Option(..., "--domain", help="Domain to localize a product for"),
@@ -258,7 +294,12 @@ def digest(
             kwargs["ref_limit"] = ref_limit
         if product_template is not None:
             kwargs["product_template"] = product_template
-        result = _output_text(generate_digest(**kwargs))
+        digest = generate_digest(**kwargs)
+        # #1053: the generator attaches input health to the returned text
+        # (DigestText.diagnostics).  A plain-string return (e.g. a test
+        # double) has none -> the guard keeps the historical exit code.
+        diagnostics: dict[str, Any] = getattr(digest, "diagnostics", None) or {}
+        result = _output_text(digest)
         persisted_path: str | None = None
         if persist and not is_no_data_product(result, format):
             import base64
@@ -296,7 +337,7 @@ def digest(
             persisted_path = str(_path)
             if not global_json():
                 typer.echo(f"Persisted to {_path}")
-        if emit_if_global(
+        if not emit_if_global(
             {
                 "domain": domain,
                 "period": period,
@@ -305,8 +346,11 @@ def digest(
                 "content": result,
             }
         ):
-            return
-        typer.echo(result)
+            typer.echo(result)
+        _digest_health_guard(diagnostics, domain, period)
+    except typer.Exit:
+        # #1053: the health guard's rc=2 is a verdict, not an internal error.
+        raise
     except ValueError as exc:
         fail_if_global("ValidationError", str(exc))
         typer.echo(f"Error: {exc}", err=True)

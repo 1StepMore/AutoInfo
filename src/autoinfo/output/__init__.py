@@ -2838,6 +2838,42 @@ def _select_story_set(
     return ordered, (date_from, date_to), period_was_empty
 
 
+class DigestText(str):
+    """Rendered digest text that also carries input-health diagnostics (#1053).
+
+    A ``str`` subclass, so every existing caller keeps receiving a string
+    (the declared return type is unchanged).  The CLI reads ``diagnostics``
+    to grade its exit code; a plain-string return (e.g. a test double) has
+    no diagnostics and therefore keeps the historical exit code.
+    """
+
+    diagnostics: dict[str, int]
+
+    def __new__(cls, value: str, diagnostics: dict[str, int] | None = None) -> DigestText:
+        instance = super().__new__(cls, value)
+        instance.diagnostics = diagnostics or {}
+        return instance
+
+
+def _digest_entry_health(entries: list[dict[str, Any]]) -> dict[str, int]:
+    """Count usable vs empty-summary placeholder entries in a digest input.
+
+    "Usable" means the entry carries a non-empty, non-placeholder summary
+    (the same judgement the product filters apply).  Placeholders are the
+    entries stored by a failed extraction: still in the KB, but not usable
+    product content.  Deterministic, no side effects.
+    """
+    total = len(entries)
+    placeholders = sum(
+        1 for entry in entries if _is_empty_summary(str(entry.get("summary") or ""))
+    )
+    return {
+        "entries": total,
+        "usable": total - placeholders,
+        "placeholders": placeholders,
+    }
+
+
 def _publish_narration_audit(
     audit: dict[str, Any],
     sink: dict[str, Any] | None,
@@ -2966,7 +3002,10 @@ def generate_digest(
     str or DeliveryOutput
         Plain ``str`` when *delivery_gate_configs* is ``None`` (default).
         :class:`DeliveryOutput` with gate results when *delivery_gate_configs*
-        is provided.
+        is provided.  The plain string is a :class:`DigestText` whose
+        ``diagnostics`` attribute reports the digest input health (#1053) so
+        the CLI can tell "nothing collected" from "collected but unusable"
+        without re-querying the KB.
 
     Raises
     ------
@@ -3123,6 +3162,13 @@ def generate_digest(
             query_limit=query_limit,
         )
         entries = _filter_drifted_entries(entries, domain)
+
+    # --- Digest input health (#1053) ----------------------------------------
+    # Counted BEFORE the product filters below drop empty-summary entries:
+    # "collected 3 placeholders" and "collected nothing" both render the same
+    # empty shell, but they need different next actions.  Attached to the
+    # returned DigestText for the CLI; the return type stays ``str``.
+    digest_health = _digest_entry_health(entries)
 
     # --- Archive/deprecated exclusion + test/empty filter + convergence ------
     # Shared chain (see _filter_digest_entries) so the #83 full-domain
@@ -3608,7 +3654,7 @@ def generate_digest(
             title=f"{period_label} {digest_h1_word} — {domain}",
         )
     _fire_agent_notification("new_digest", rendered, product_id=f"{digest_title_domain}-{period}")
-    return rendered
+    return DigestText(rendered, digest_health)
 
 
 # ---------------------------------------------------------------------------

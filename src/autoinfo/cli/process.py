@@ -151,6 +151,9 @@ def process(
             "is_complete": result.is_complete,
             "passed_gates": result.passed_gates,
             "kb_entries_created": result.kb_entries_created,
+            "usable_entries": result.usable_entries,
+            "placeholders": result.placeholders,
+            "degraded": result.degraded,
             "extraction_failed": result.extraction_failed,
             "errors": result.errors,
             "g0_blocked": result.g0_blocked,
@@ -232,18 +235,38 @@ def _print_human(result: ProcessResult) -> None:
         # the summary numbers — "0 entries created" alone reads like a no-op.
         typer.echo(result.blocked_reason, err=True)
     summary_parts = [
-        f"Summary: {result.total_items} items → "
-        f"{result.passed_gates} passed G1-G3 → "
-        f"{result.kb_entries_created} KB entries created "
-        f"({result.duration_s:.1f}s)",
+        (
+            f"Summary: {result.total_items} items → "
+            f"{result.passed_gates} passed G1-G3 → "
+            f"{result.usable_entries} usable KB entries + "
+            f"{result.placeholders} placeholder(s) "
+            f"({result.duration_s:.1f}s)"
+        )
+        if result.placeholders
+        else (
+            f"Summary: {result.total_items} items → "
+            f"{result.passed_gates} passed G1-G3 → "
+            f"{result.kb_entries_created} KB entries created "
+            f"({result.duration_s:.1f}s)"
+        )
     ]
+    if result.degraded:
+        summary_parts.append(
+            f"\n  ⚠ {result.degraded} item(s) degraded "
+            "(G3 fell back to lexical scoring)"
+        )
     if result.errors:
         # #1047 part B (option 1, Owner-approved 2026-12-09): failed items are
         # still stored with an empty summary and marked processed, so the
         # headline numbers alone read like success ("69 KB entries created").
         # Keep the storage trade-off, say what the entries actually are.
         failed = len(result.errors)
-        if result.kb_entries_created == 0:
+        if result.placeholders:
+            summary_parts.append(
+                f"\n  ⚠ {result.placeholders} item(s) have no usable summary "
+                "(stored as empty-summary placeholders)"
+            )
+        elif result.kb_entries_created == 0:
             summary_parts.append(
                 f"\n  ⚠ 0 usable entries ({failed} failed; stored as "
                 "empty-summary placeholders)"
@@ -254,7 +277,7 @@ def _print_human(result: ProcessResult) -> None:
                 "empty-summary placeholders)"
             )
         summary_parts.append(
-            "\n    → after fixing credentials, re-run with: "
+            "\n    → once the cause is fixed, re-run with: "
             "autoinfo process --resume-from start"
         )
     if not result.is_complete:

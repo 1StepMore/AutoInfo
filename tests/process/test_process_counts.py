@@ -150,6 +150,9 @@ def test_all_placeholders_count_as_created_but_not_usable(
     # …but none of them is usable content.
     assert result.usable_entries == 0
     assert result.extraction_failed == 3
+    # An empty extraction is never a gate pass, even when G3 scores it 0 and
+    # the threshold lets it through.
+    assert result.passed_gates == 0
     # Invariant for this failure shape: every processed item is either a
     # passed item or an error (degradation is not an error).
     assert result.processed_count == result.passed_gates + len(result.errors)
@@ -176,6 +179,25 @@ def test_partial_placeholders_split_the_counts(
     assert result.processed_count == result.passed_gates + len(result.errors)
 
 
+def test_gate_pass_without_usable_extraction_is_not_a_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Gates all pass, extraction is empty: the item is a placeholder, not a pass."""
+    item = _item("gates-pass-empty")
+    result = _run(
+        [item],
+        {item.id: _empty(item)},
+        tmp_path,
+        monkeypatch,
+        usable_ids={item.id},  # G3 passes on the empty summary
+    )
+
+    assert result.passed_gates == 0
+    assert result.placeholders == 1
+    assert result.usable_entries == 0
+    assert result.processed_count == result.passed_gates + len(result.errors)
+
+
 def test_all_usable_keeps_todays_counts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -194,6 +216,7 @@ def test_all_usable_keeps_todays_counts(
     assert result.degraded == 0
     assert result.errors == []
     assert result.passed_gates == 3
+    assert result.processed_count == result.passed_gates + len(result.errors)
 
 
 class _DegradingG3:

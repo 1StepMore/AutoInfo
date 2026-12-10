@@ -1943,7 +1943,10 @@ def run_processing(
                 item_log["keywords_discovered"] = len(seen)
 
             # Track items that passed all gates
-            if gates_passed == 3:
+            # #1053: an item whose extraction came back empty is not a pass —
+            # gates are advisory and can pass on an empty summary. Counting it
+            # here made `processed == passed + failed` impossible to hold.
+            if gates_passed == 3 and not extraction_failed:
                 stats["passed_gates"] += 1
 
         except Exception as exc:

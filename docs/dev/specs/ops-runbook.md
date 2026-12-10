@@ -338,7 +338,7 @@ python -m autoinfo.cli kb search --query "test" --domain {domain}
 python -m autoinfo.cli output digest --domain {domain} --period daily --dry-run
 ```
 
-**Automated post-restore validation script** (`autoinfo validate-restore`): Runs steps 1-5 and returns pass/fail with diagnostic output. Must pass before declaring recovery complete.
+**Post-restore validation (steps 1-5 above).** There is **no** single `autoinfo validate-restore` subcommand — run the five commands in order and compare each one against its `# Expected:` line; all five must match before declaring recovery complete. (A wrapper subcommand is a known gap; until then this runbook stays manual.)
 
 ### 2.4 DR Testing Schedule
 
@@ -354,7 +354,7 @@ python -m autoinfo.cli output digest --domain {domain} --period daily --dry-run
 2. [ ] Simulate failure: stop all AutoInfo services
 3. [ ] Provision clean VM (or use pre-warmed standby)
 4. [ ] Restore from S3 backup (latest hourly)
-5. [ ] Run `autoinfo validate-restore`
+5. [ ] Run the five post-restore commands above, in order, and check each `# Expected:` line (`validate-restore` does not exist as a subcommand)
 6. [ ] Verify: KB search returns expected results
 7. [ ] Verify: MCP tools respond (sample: `health_check`, `list_domains`)
 8. [ ] Verify: cron schedules are registered (`crontab -l`)

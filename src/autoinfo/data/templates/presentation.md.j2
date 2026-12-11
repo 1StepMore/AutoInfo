@@ -1,7 +1,9 @@
 {# P0-2 provenance decision (concierge wave todo 8): the presentation keeps
-   per-slide inline citations "(Source: <url>)" by design — a slide deck
-   aggregates no prose tail section, so NO Sources/References section is
-   appended here (unlike digest/report/briefings). #}
+   per-slide inline citations "(Source: <url>)".  Issue #1068: the LLM does
+   not always copy a URL, which left the markdown deck with zero traceable
+   links, so a minimal References tail is appended from the real KB
+   source_urls.  presentation.html keeps no provenance section (plan
+   decision). #}
 # {{ title }}
 
 **Topic**: {{ topic }}
@@ -38,6 +40,19 @@
 
 {% endif %}
 {% endfor %}
+
+{% if references %}
+## References
+
+{% for ref in references %}
+{% if ref.source_url %}
+{{ loop.index }}. **{{ ref.title }}** — {{ ref.source_url }}
+{% else %}
+{{ loop.index }}. **{{ ref.title }}**
+{% endif %}
+{% endfor %}
+
+{% endif %}
 
 ---
 

@@ -265,6 +265,50 @@ class TestPresentationPromptCarriesRealSources:
         assert body.count("(Source: ") >= 2
 
 
+class TestMarkdownReferencesProvenance:
+    """Issue #1068: the markdown deck carries a References tail built from the
+    real KB source_urls, even when the LLM emits no per-slide citation at all.
+
+    The per-slide "(Source: ...)" mechanism depends on the model copying a URL;
+    when it does not, the deck used to have zero links and failed the L2
+    ``links`` structural check.  The tail is deterministic and never fabricates.
+    """
+
+    def test_markdown_has_traceable_reference_when_llm_omits_sources(self) -> None:
+        llm_result = {
+            "title": "AI 2026",
+            "description": "A deck.",
+            "slides": [
+                {
+                    "title": "Funding",
+                    "content": "Record funding rounds shaped the week.",
+                    "bullets": ["No citation here."],
+                    "notes": None,
+                }
+            ],
+        }
+        with patch("autoinfo.output.KBStore") as mock_kb_cls:
+            mock_kb_cls.return_value = _mock_store(_ENTRIES)
+            with patch(
+                "autoinfo.output._call_llm_for_presentation",
+                return_value=llm_result,
+            ):
+                body = str(
+                    generate_presentation(
+                        domain="ai-commercial",
+                        topic="AI",
+                        format="markdown",
+                        allow_empty=True,
+                    )
+                )
+
+        assert "## References" in body
+        # The URLs are the entries' real source_urls, not placeholders.
+        assert "https://techcrunch.com/en/1" in body
+        assert "https://techcrunch.com/en/2" in body
+        assert re.search(r"https?://\S+", body)
+
+
 def _mock_store(entries: list[dict[str, Any]]) -> MagicMock:
     store = MagicMock()
     store.list_entries.return_value = entries

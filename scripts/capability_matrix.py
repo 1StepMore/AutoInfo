@@ -58,6 +58,9 @@ DEFAULT_OUT = ROOT / "docs" / "dev" / "validation-reports" / "capability-27x3"
 DEFAULT_DOMAINS = ("medical-research", "language-learning", "ai-commercial")
 ARTIFACT_ROOT = ROOT / "outputs" / "capability-matrix"
 CONFIG_PATH = ROOT / ".autoinfo" / "config.yaml"
+# Shipped template the matrix falls back to when a fresh clone has no
+# local `.autoinfo/config.yaml` yet (#1315).
+SHIPPED_CONFIG = ROOT / "src" / "autoinfo" / "data" / "default_config.yaml"
 
 TEXT_FORMATS = frozenset({"markdown", "html"})
 JSON_FORMATS = frozenset({"json", "agent"})
@@ -344,7 +347,14 @@ def keyed_state() -> str:
 
 
 def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
-    """Map domain -> its first configured topic name (``""`` when absent)."""
+    """Map domain -> its first configured topic name (``""`` when absent).
+
+    When the deployment has no `.autoinfo/config.yaml` yet (a fresh clone),
+    fall back to the shipped default template so the presentation route is
+    exercised instead of reporting `blocked-no-topic` for every domain.
+    """
+    if not config_path.is_file():
+        config_path = SHIPPED_CONFIG
     if not config_path.is_file():
         return {}
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}

@@ -38,7 +38,27 @@ llm:
   #     provider: openai
   #     max_tokens: 4096
 
-domains: []
+# Issue #1315: the matrix's presentation route requires a topic per domain, so
+# a fresh clone with no local `.autoinfo/config.yaml` reported 6 cells as
+# `blocked-no-topic`. These three entries are the smallest set of example
+# topics that lets the default matrix run end-to-end out of the box; add your
+# own domains/topics below or overwrite this file locally.
+domains:
+  - name: medical-research
+    active: true
+    sources: []
+    topics:
+      - name: "AI 辅助医学文献综述的落地流程"
+  - name: language-learning
+    active: true
+    sources: []
+    topics:
+      - name: "成人二语习得的可执行练习设计"
+  - name: ai-commercial
+    active: true
+    sources: []
+    topics:
+      - name: "企业把 AI 接进内容生产线的第一步"
 
 # --- v1.2 optional sections (uncomment to configure) ---
 

@@ -346,15 +346,8 @@ def keyed_state() -> str:
     return "keyed" if _llm_key_available(None) else "unkeyed"
 
 
-def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
-    """Map domain -> its first configured topic name (``""`` when absent).
-
-    When the deployment has no `.autoinfo/config.yaml` yet (a fresh clone),
-    fall back to the shipped default template so the presentation route is
-    exercised instead of reporting `blocked-no-topic` for every domain.
-    """
-    if not config_path.is_file():
-        config_path = SHIPPED_CONFIG
+def _topics_from(config_path: Path) -> dict[str, str]:
+    """Domain -> first topic name declared in *config_path* (empty when none)."""
     if not config_path.is_file():
         return {}
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
@@ -368,8 +361,21 @@ def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
             for topic in (entry.get("topics") or [])
             if isinstance(topic, dict) and topic.get("name")
         ]
-        if name:
-            topics[name] = names[0] if names else ""
+        if name and names:
+            topics[name] = names[0]
+    return topics
+
+
+def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
+    """Map domain -> its first configured topic name.
+
+    The shipped template is the base layer, so a deployment whose config only
+    sets ``llm:`` (the usual first edit) still gets the example topics instead
+    of reporting ``blocked-no-topic``; a local entry that declares topics
+    overrides the shipped one.
+    """
+    topics = _topics_from(SHIPPED_CONFIG)
+    topics.update(_topics_from(config_path))
     return topics
 
 

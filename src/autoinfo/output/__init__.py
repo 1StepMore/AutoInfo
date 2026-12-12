@@ -321,6 +321,7 @@ from autoinfo.config import load_config as load_config
 from autoinfo.grounding import HONEST_HEDGE_RE, grounding_corpus, split_sentences
 from autoinfo.kb import KBStore as KBStore
 from autoinfo.kb import PromotionRejected
+from autoinfo.llm import _error_status as _llm_error_status
 from autoinfo.llm import call_with_fallback as call_with_fallback
 from autoinfo.llm import looks_truncated_json as _looks_truncated_json
 
@@ -1790,6 +1791,78 @@ def _record_llm_failure(
     )
 
 
+# Issue #1076: the model answered successfully but returned prose/markdown
+# instead of the requested structured payload.  This is a *parse-failure*
+# retry tier, deliberately independent of the retry_policy applied inside
+# call_with_fallback (transient/timeout only, auth never) and of the #928
+# truncation escalation: it fires at most once per synthesis, with a stricter
+# contract appended to the prompt.
+_STRICT_JSON_SUFFIX = (
+    "Return ONLY the JSON object. No prose, no markdown headings, no code fence."
+)
+
+# The tier recorded when the one strict retry also produced nothing the
+# parser could use.  It is appended to the KB-fallback reason so provenance
+# is self-describing (``tutorial_llm_unusable:no_json_after_retry``) instead
+# of forcing a stderr dig.
+_PARSE_FAILURE_TIER_NO_JSON = "no_json_after_retry"
+
+
+def _is_json_mode_rejection(exc: BaseException) -> bool:
+    """Whether *exc* means the provider rejected ``response_format``.
+
+    Walks the cause chain: :func:`call_with_fallback` wraps the last provider
+    error in a ``RuntimeError``.  A 400/422 (or a message naming
+    ``response_format`` / ``json_object``) is a parameter-capability
+    problem, so the caller may retry exactly once without the parameter.
+    Authentication/permission failures are never treated this way: they must
+    surface, never be retried (retry_policy: auth is never retryable).
+    """
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        name = type(current).__name__.lower()
+        if "authentication" in name or "permission" in name or "unauthorized" in name:
+            return False
+        status = _llm_error_status(current) if isinstance(current, Exception) else None
+        message = str(current).lower()
+        names_json_param = (
+            "response_format" in message
+            or "json_object" in message
+            or "json mode" in message
+            or "json response" in message
+        )
+        if names_json_param and (status is None or status in (400, 404, 422)):
+            return True
+        if status in (400, 422):
+            # Any other bad-request status is still a parameter error: retry
+            # once without response_format and let a genuine defect surface.
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def _call_with_json_mode(**kwargs: Any) -> Any:
+    """Call the LLM asking for a JSON object, degrading silently if unsupported.
+
+    ``response_format={"type": "json_object"}`` is requested through
+    ``json_mode=True`` (and still suppressed by the reasoning-model guard in
+    :func:`autoinfo.llm._completion_request`).  When the provider rejects the
+    parameter, the call is repeated once without it instead of raising.
+    """
+    try:
+        return call_with_fallback(json_mode=True, **kwargs)
+    except Exception as exc:
+        if not _is_json_mode_rejection(exc):
+            raise
+        logger.info(
+            "Provider rejected JSON response_format; retrying once without it: %s",
+            exc,
+        )
+        return call_with_fallback(json_mode=False, **kwargs)
+
+
 def _call_llm_for_digest(
     prompt: str,
     config: Config | None = None,
@@ -1842,6 +1915,11 @@ def _call_llm_for_digest(
     # Issue #928: clear any stale failure record for a fresh synthesis call.
     _llm_failure_record.clear()
     last_truncated = False
+    # Issue #1076: at most ONE retry uses the strict JSON contract.  Unlike
+    # the transient/timeout retry inside call_with_fallback, this tier reacts
+    # to a successful response that carried no parseable JSON.
+    strict_retry_used = False
+    last_parse_failed = False
     for _attempt in range(attempts):
         if _attempt > 0:
             sleep_fn(retry_backoff_seconds)
@@ -1853,16 +1931,27 @@ def _call_llm_for_digest(
             if _attempt > 0 and last_truncated
             else _DIGEST_SYNTHESIS_MAX_TOKENS
         )
+        attempt_prompt = prompt
+        if last_parse_failed and not strict_retry_used:
+            attempt_prompt = f"{prompt}\n\n{_STRICT_JSON_SUFFIX}"
+            strict_retry_used = True
+            logger.info(
+                "Digest synthesis returned no parseable JSON; retrying once "
+                "with a strict JSON contract"
+            )
         try:
-            response = call_with_fallback(
+            response = _call_with_json_mode(
                 model=full_model,
                 messages=[
                     {"role": "system", "content": _DIGEST_SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt},
+                    {"role": "user", "content": attempt_prompt},
                 ],
-                json_mode=config.llm.json_mode and not config.llm.reasoning_model,
                 max_tokens=effective_max_tokens,
                 temperature=0.1,
+                # The resolved config may not be the on-disk one (tests/MCP
+                # inject it); pass the flag explicitly so a reasoning model
+                # still suppresses response_format (issue #178).
+                reasoning_model=config.llm.reasoning_model,
             )
         except Exception as exc:
             logger.error("LLM digest synthesis failed: %s", exc)
@@ -1882,6 +1971,11 @@ def _call_llm_for_digest(
         if parsed:
             return parsed
         last = parsed
+        # Issue #1076: only a *non-empty* answer that carried no parseable
+        # JSON counts as the parse-failure tier.  An empty body is the
+        # pre-existing #217 "intermittent empty synthesis" case and keeps its
+        # own bounded retry loop (max_synthesis_attempts) untouched.
+        last_parse_failed = bool(content.strip())
         finish_reason = getattr(choice, "finish_reason", None)
         if not isinstance(finish_reason, str):
             finish_reason = None
@@ -1893,6 +1987,23 @@ def _call_llm_for_digest(
             parse_error=(parse_errors[-1] if parse_errors else None),
             truncated=truncated,
         )
+        # Issue #1076: parse-failure strict retry is an independent tier.
+        # It runs exactly once; if it still produced no parseable JSON, stop
+        # (do not loop) and record the tier so the KB fallback reason becomes
+        # self-describing (<reason>:no_json_after_retry).  Transient/timeout
+        # transport retries remain inside call_with_fallback (auth never
+        # retried); this branch only reacts to a successful but non-JSON reply.
+        if strict_retry_used:
+            logger.warning(
+                "LLM digest synthesis still not parseable JSON after strict "
+                "retry (attempt %d/%d, finish_reason=%s, parse_error=%s)",
+                _attempt + 1,
+                attempts,
+                finish_reason,
+                (parse_errors[-1] if parse_errors else "unknown"),
+            )
+            _record_parse_failure_tier()
+            return last
         logger.warning(
             "LLM digest synthesis returned empty/missing fields (attempt %d/%d, "
             "finish_reason=%s, truncated=%s, parse_error=%s)%s — retrying",
@@ -3398,7 +3509,7 @@ def generate_digest(
         and llm_synthesis.get("key_findings")
         and llm_synthesis.get("recommendations")
     ):
-        mark_kb_fallback("digest_synthesis_empty")
+        mark_kb_fallback(_kb_fallback_reason("digest_synthesis_empty"))
         llm_synthesis = _deterministic_synthesis_fallback(entries)
 
     # -- Body-citation URL whitelist sanitizer (issue #207) -----------------
@@ -4166,7 +4277,7 @@ def generate_report(
     # Derive those sections deterministically from the KB entries actually
     # used in the report — real domain content, never fabricated.
     if not executive_summary or not key_findings or not recommendations:
-        mark_kb_fallback("report_synthesis_empty")
+        mark_kb_fallback(_kb_fallback_reason("report_synthesis_empty"))
         logger.info(
             "LLM synthesis empty/partial for report (domain=%s, "
             "exec_summary=%d chars, key_findings=%d, recommendations=%d) — "
@@ -4662,16 +4773,40 @@ _grouping_degraded: bool = False
 # threads and helper modules, mirroring ``_grouping_degraded``.
 _kb_fallback_reasons: set[str] = set()
 
+# Issue #1076: which parse-failure tier (if any) the one strict retry reached.
+# Empty means "no parse-failure retry was exhausted"; the value is appended to
+# a KB-fallback reason by _kb_fallback_reason so provenance names both the
+# cause and the tier (``tutorial_llm_unusable:no_json_after_retry``).
+_parse_failure_tier: str = ""
+
 
 def reset_llm_provenance() -> None:
     """Clear the recorded KB-derived fallbacks before a product generation."""
+    global _parse_failure_tier
     _kb_fallback_reasons.clear()
     _llm_failure_record.clear()
+    _parse_failure_tier = ""
 
 
 def mark_kb_fallback(reason: str) -> None:
     """Record that a KB-derived fallback replaced LLM output."""
     _kb_fallback_reasons.add(reason)
+
+
+def _record_parse_failure_tier(tier: str = _PARSE_FAILURE_TIER_NO_JSON) -> None:
+    """Record that the single strict parse retry was exhausted (issue #1076)."""
+    global _parse_failure_tier
+    _parse_failure_tier = tier
+
+
+def _kb_fallback_reason(reason: str) -> str:
+    """Attach the parse-failure tier to *reason*, when one was recorded.
+
+    Provenance then carries ``<reason>:<tier>`` (e.g.
+    ``report_synthesis_empty:no_json_after_retry``) so a later investigation
+    does not have to read stderr.
+    """
+    return f"{reason}:{_parse_failure_tier}" if _parse_failure_tier else reason
 
 
 def llm_provenance() -> dict[str, Any]:

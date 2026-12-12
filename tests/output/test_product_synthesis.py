@@ -407,7 +407,7 @@ class TestReportSynthesisProductFields:
         captured: list[str] = []
         extractor = MagicMock()
 
-        def _fake_synthesis(prompt: str) -> str:
+        def _fake_synthesis(prompt: str, *, json_mode: bool = False) -> str:
             captured.append(prompt)
             return md
 
@@ -485,7 +485,7 @@ class TestReportProductFieldsFlow:
         captured: list[str] = []
         mock_extract = MagicMock(side_effect=[_make_grouping_result()])
 
-        def _fake_synthesis(prompt: str) -> str:
+        def _fake_synthesis(prompt: str, *, json_mode: bool = False) -> str:
             captured.append(prompt)
             return _SAMPLE_REPORT_SYNTHESIS_MD
 
@@ -680,7 +680,7 @@ class TestExecutiveSummaryPromptSizeRetry:
         extractor = MagicMock()
         entries, groupings = _large_entries_and_grouping()
 
-        def _fake(prompt: str) -> str:
+        def _fake(prompt: str, *, json_mode: bool = False) -> str:
             captured.append(prompt)
             return cast(str, side_effect(prompt, len(captured)))
 

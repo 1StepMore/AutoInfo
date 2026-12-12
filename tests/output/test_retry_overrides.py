@@ -124,9 +124,46 @@ def test_digest_defaults_are_shipped_budget(monkeypatch: pytest.MonkeyPatch) -> 
 def test_internal_digest_call_honours_attempts_and_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """A non-JSON answer gets exactly ONE strict retry (issue #1076).
+
+    The parse-failure tier is independent of ``max_synthesis_attempts``: the
+    model answered, so re-rolling the identical prompt is pointless; the
+    strict contract is asked once, after the configured backoff, then the
+    call falls back.
+    """
     response = MagicMock()
     response.choices = [MagicMock()]
     response.choices[0].message.content = "not json"
+    sleeps: list[float] = []
+    calls = 0
+
+    def fake_call(**kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        return response
+
+    monkeypatch.setattr(out, "call_with_fallback", fake_call)
+    monkeypatch.setattr(out, "load_config", lambda path: None)
+
+    result = out._call_llm_for_digest(
+        "prompt",
+        max_synthesis_attempts=3,
+        retry_backoff_seconds=1.5,
+        sleep_fn=sleeps.append,
+    )
+
+    assert result == {}
+    assert calls == 2
+    assert sleeps == [1.5]
+
+
+def test_internal_digest_empty_answers_honour_full_attempt_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An empty body is the #217 case, not the #1076 parse-failure tier."""
+    response = MagicMock()
+    response.choices = [MagicMock()]
+    response.choices[0].message.content = ""
     sleeps: list[float] = []
     calls = 0
 

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.2](https://github.com/1StepMore/AutoInfo/compare/v1.39.1...v1.39.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **tts:** require edge-tts&gt;=7.4.2 — older clients handshake 403 ([#1079](https://github.com/1StepMore/AutoInfo/issues/1079)) ([33e7a50](https://github.com/1StepMore/AutoInfo/commit/33e7a50fa53a62ddc2872a144be18948980d41f7))
+
 ## [1.39.1](https://github.com/1StepMore/AutoInfo/compare/v1.39.0...v1.39.1) (2026-12-12)
 
 

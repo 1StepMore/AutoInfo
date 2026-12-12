@@ -2,6 +2,28 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.0](https://github.com/1StepMore/AutoInfo/compare/v1.38.9...v1.39.0) (2026-12-12)
+
+
+### Features
+
+* **cli:** add validate-restore command for DR runbook ([#1060](https://github.com/1StepMore/AutoInfo/issues/1060)) ([#1065](https://github.com/1StepMore/AutoInfo/issues/1065)) ([fe8558f](https://github.com/1StepMore/AutoInfo/commit/fe8558fc176fdc6eb4ef6f9b540eaf444621879a))
+
+
+### Bug Fixes
+
+* **video:** 渲染超时分类为 blocked-render-timeout，单格异常不再中断矩阵 ([#1063](https://github.com/1StepMore/AutoInfo/issues/1063)) ([#1064](https://github.com/1StepMore/AutoInfo/issues/1064)) ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8))
+
+
+### Documentation
+
+* 测试计数 7363 -&gt; 7367（README / docs/dev 两处 / .opencode SKILL.md）， ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8)), closes [#1063](https://github.com/1StepMore/AutoInfo/issues/1063)
+
+
+### Miscellaneous Chores
+
+* **docs:** record why the three report:video cells are blocked-render-timeout ([#1071](https://github.com/1StepMore/AutoInfo/issues/1071)) ([e5f82e6](https://github.com/1StepMore/AutoInfo/commit/e5f82e6e771dc8fc7f35dca3bc195df3f7685581))
+
 ## [1.38.9](https://github.com/1StepMore/AutoInfo/compare/v1.38.8...v1.38.9) (2026-12-10)
 
 

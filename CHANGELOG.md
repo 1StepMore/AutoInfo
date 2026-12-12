@@ -2,6 +2,20 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.1](https://github.com/1StepMore/AutoInfo/compare/v1.39.0...v1.39.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **#1076:** one strict-JSON retry when synthesis answers in prose ([#1077](https://github.com/1StepMore/AutoInfo/issues/1077)) ([48cd045](https://github.com/1StepMore/AutoInfo/commit/48cd0458a801178d391515b35be6899c7f0b8e57))
+* **matrix:** ship example topics inside the matrix, not in the product default ([#1074](https://github.com/1StepMore/AutoInfo/issues/1074)) ([3690b67](https://github.com/1StepMore/AutoInfo/commit/3690b672d8560c2663de5ba78a40016b966dd40d))
+* **perf:** make the concurrency criterion core-aware instead of assuming 10 cores ([#1073](https://github.com/1StepMore/AutoInfo/issues/1073)) ([d052be7](https://github.com/1StepMore/AutoInfo/commit/d052be7c0d82f85767f6e5dabffc4779c054e1e1))
+
+
+### Miscellaneous Chores
+
+* **main:** release 1.39.0 ([#1075](https://github.com/1StepMore/AutoInfo/issues/1075)) ([29f3af7](https://github.com/1StepMore/AutoInfo/commit/29f3af7eb6ede1a9c502ba1ecf2cfd8b7b7d818e))
+
 ## [1.39.0](https://github.com/1StepMore/AutoInfo/compare/v1.38.9...v1.39.0) (2026-12-12)
 
 

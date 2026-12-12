@@ -2,6 +2,31 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.0](https://github.com/1StepMore/AutoInfo/compare/v1.38.9...v1.39.0) (2026-12-12)
+
+
+### Features
+
+* **cli:** add validate-restore command for DR runbook ([#1060](https://github.com/1StepMore/AutoInfo/issues/1060)) ([#1065](https://github.com/1StepMore/AutoInfo/issues/1065)) ([fe8558f](https://github.com/1StepMore/AutoInfo/commit/fe8558fc176fdc6eb4ef6f9b540eaf444621879a))
+
+
+### Bug Fixes
+
+* **matrix:** ship example topics inside the matrix, not in the product default ([#1074](https://github.com/1StepMore/AutoInfo/issues/1074)) ([3690b67](https://github.com/1StepMore/AutoInfo/commit/3690b672d8560c2663de5ba78a40016b966dd40d))
+* **perf:** make the concurrency criterion core-aware instead of assuming 10 cores ([#1073](https://github.com/1StepMore/AutoInfo/issues/1073)) ([d052be7](https://github.com/1StepMore/AutoInfo/commit/d052be7c0d82f85767f6e5dabffc4779c054e1e1))
+* **video:** 渲染超时分类为 blocked-render-timeout，单格异常不再中断矩阵 ([#1063](https://github.com/1StepMore/AutoInfo/issues/1063)) ([#1064](https://github.com/1StepMore/AutoInfo/issues/1064)) ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8))
+
+
+### Documentation
+
+* 测试计数 7363 -&gt; 7367（README / docs/dev 两处 / .opencode SKILL.md）， ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8)), closes [#1063](https://github.com/1StepMore/AutoInfo/issues/1063)
+
+
+### Miscellaneous Chores
+
+* **docs:** record why the three report:video cells are blocked-render-timeout ([#1071](https://github.com/1StepMore/AutoInfo/issues/1071)) ([e5f82e6](https://github.com/1StepMore/AutoInfo/commit/e5f82e6e771dc8fc7f35dca3bc195df3f7685581))
+* **main:** release 1.39.0 ([#1066](https://github.com/1StepMore/AutoInfo/issues/1066)) ([141931b](https://github.com/1StepMore/AutoInfo/commit/141931bb90de56fe765bde30b901387ccb57f156))
+
 ## [1.38.9](https://github.com/1StepMore/AutoInfo/compare/v1.38.8...v1.38.9) (2026-12-10)
 
 

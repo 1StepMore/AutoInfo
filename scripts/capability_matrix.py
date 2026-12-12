@@ -58,6 +58,18 @@ DEFAULT_OUT = ROOT / "docs" / "dev" / "validation-reports" / "capability-27x3"
 DEFAULT_DOMAINS = ("medical-research", "language-learning", "ai-commercial")
 ARTIFACT_ROOT = ROOT / "outputs" / "capability-matrix"
 CONFIG_PATH = ROOT / ".autoinfo" / "config.yaml"
+# Example topics for the matrix when a fresh clone has no local
+# `.autoinfo/config.yaml` yet (#1315).  These live here, not in
+# `data/default_config.yaml`: shipping domains in the product default would
+# change what every other command sees (the scenario gate caught
+# `fault-injection` and `regression-magazine-editorial` flipping on the stale
+# path once the default config grew domains).  Matrix-only data stays in the
+# matrix.
+EXAMPLE_TOPICS: dict[str, str] = {
+    "medical-research": "AI 辅助医学文献综述的落地流程",
+    "language-learning": "用 AI 生成分级读物的可行性",
+    "ai-commercial": "AI 在中小企业落地商业化的路径",
+}
 
 TEXT_FORMATS = frozenset({"markdown", "html"})
 JSON_FORMATS = frozenset({"json", "agent"})
@@ -343,8 +355,8 @@ def keyed_state() -> str:
     return "keyed" if _llm_key_available(None) else "unkeyed"
 
 
-def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
-    """Map domain -> its first configured topic name (``""`` when absent)."""
+def _topics_from(config_path: Path) -> dict[str, str]:
+    """Domain -> first topic name declared in *config_path* (empty when none)."""
     if not config_path.is_file():
         return {}
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
@@ -358,8 +370,21 @@ def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
             for topic in (entry.get("topics") or [])
             if isinstance(topic, dict) and topic.get("name")
         ]
-        if name:
-            topics[name] = names[0] if names else ""
+        if name and names:
+            topics[name] = names[0]
+    return topics
+
+
+def load_topics(config_path: Path = CONFIG_PATH) -> dict[str, str]:
+    """Map domain -> its first configured topic name.
+
+    The shipped template is the base layer, so a deployment whose config only
+    sets ``llm:`` (the usual first edit) still gets the example topics instead
+    of reporting ``blocked-no-topic``; a local entry that declares topics
+    overrides the shipped one.
+    """
+    topics = dict(EXAMPLE_TOPICS)
+    topics.update(_topics_from(config_path))
     return topics
 
 

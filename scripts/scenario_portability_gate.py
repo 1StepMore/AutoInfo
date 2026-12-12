@@ -83,14 +83,11 @@ KNOWN_RED_BASELINE: dict[str, str] = {
         "than the general-news freshness threshold, so generate_digest raises "
         "StaleSourceError"
     ),
-    # -- (b) wall-clock threshold, not reproducible on a shared runner ------
-    "perf-concurrency": (
-        "machine-dependent timing: asserts 10 concurrent runs finish within "
-        "2.0x a single run's wall time. Observed 4.27x on a GitHub runner "
-        "(single=0.749s concurrent=3.194s) while passing on a dev box, so the "
-        "ratio measures runner load, not the code. Needs a dedicated perf "
-        "harness with a load-relative threshold, not a fixed ratio"
-    ),
+    # perf-concurrency used to live here (machine-dependent ratio). Its
+    # criterion is now core-aware: CONCURRENCY = min(10, cpu_count) with a 2.0
+    # threshold (1.6 at two cores), so it passes on 2-4 core runners and is a
+    # real regression detector again. Do not re-add it as known-red without
+    # measuring a runner where the new criterion fails.
 }
 
 # Scenarios that assert against a *configured* project.  These were previously

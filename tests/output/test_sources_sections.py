@@ -18,9 +18,10 @@ restructure).  The per-family matrix (roadmap P0-2, corrected 2026-09-04):
 - ``digest`` (md + html sibling formats) gains an aggregate ``## References``
   tail before the footer — inline per-entry citations stay, the tail lists
   every entry source_url in one deduplicated block.
-- ``presentation`` keeps inline per-slide citations BY DESIGN (a slide deck
-  aggregates no prose tail); the template carries a note documenting the
-  decision, asserted here so the decision cannot silently regress.
+- ``presentation`` keeps inline per-slide citations and (issue #1068) adds a
+  minimal ``## References`` tail to the markdown deck from the real KB
+  ``source_urls``, so a deck whose LLM omitted every citation is still
+  traceable; the template documents this.
 - ``presentation.html`` intentionally has NO provenance section (plan
   decision: leave as-is).
 
@@ -420,11 +421,12 @@ _PRESENTATION_CONTEXT: dict[str, Any] = {
 }
 
 
-class TestPresentationInlineByDesign:
-    """Plan decision: the presentation keeps per-slide inline citations and
-    does NOT gain an aggregated section; the template documents that decision."""
+class TestPresentationReferences:
+    """Issue #1068: markdown decks keep inline citations AND get a References
+    tail from the real KB source_urls; the template documents that decision and
+    ``presentation.html`` stays provenance-free."""
 
-    def test_template_note_documents_inline_decision(self) -> None:
+    def test_template_note_documents_markdown_references(self) -> None:
         from pathlib import Path
 
         tpl = (
@@ -432,17 +434,20 @@ class TestPresentationInlineByDesign:
             / "src" / "autoinfo" / "data" / "templates" / "presentation.md.j2"
         )
         content = tpl.read_text(encoding="utf-8")
-        assert "Sources/References" in content
+        assert "References" in content
         assert "inline" in content
 
-    def test_presentation_renders_inline_slide_sources(self) -> None:
+    def test_presentation_renders_inline_slide_sources_and_references(self) -> None:
         env = _get_jinja_env()
         rendered = env.get_template("presentation.md.j2").render(
-            **_PRESENTATION_CONTEXT
+            **_PRESENTATION_CONTEXT,
+            references=[
+                {"title": "Time-lapse imaging study", "source_url": _ENTRY_URLS[0]},
+                {"title": "AI embryo selection", "source_url": _ENTRY_URLS[1]},
+            ],
         )
         assert "(Source: " in rendered
         for url in _ENTRY_URLS[:2]:
             assert url in rendered
-        # No aggregated section leaked in.
+        assert "## References" in rendered
         assert "## Sources" not in rendered
-        assert "## References" not in rendered

@@ -232,10 +232,11 @@ def generate_presentation(
     # Each entry carries its real source_url (mirroring tutorial/report) so
     # the LLM can only cite verifiable URLs — never fabricated placeholders
     # (backup issue #101).
+    prompt_entries = topic_entries[:10]  # cap entries sent to LLM (#178)
     entry_summaries = "\n".join(
         f"- {e.get('title', '?')}: {e.get('summary', '(no summary)')[:220]}"
         + (f" (Source: {e['source_url']})" if e.get("source_url") else "")
-        for e in topic_entries[:10]  # cap entries sent to LLM (#178)
+        for e in prompt_entries
     )
 
     prompt = (
@@ -271,6 +272,23 @@ def generate_presentation(
     # -- Build template context -------------------------------------------
     # Issue #149: day-granularity timestamp (no microseconds), matching #138.
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # Issue #1068: the markdown deck must stay traceable even when the LLM
+    # returns slides without any "(Source: <url>)" citation.  The References
+    # tail is rendered from the real source_urls of the entries that were fed
+    # to the model (deduplicated, order preserved) — never a fabricated URL.
+    references: list[dict[str, str]] = []
+    seen_urls: set[str] = set()
+    for entry in prompt_entries:
+        source_url = str(entry.get("source_url") or "").strip()
+        if not source_url or source_url in seen_urls:
+            continue
+        seen_urls.add(source_url)
+        references.append(
+            {
+                "title": str(entry.get("title") or "").strip() or source_url,
+                "source_url": source_url,
+            }
+        )
     context = {
         "title": llm_result.get("title", f"{topic} — Presentation"),
         "topic": topic,
@@ -278,6 +296,7 @@ def generate_presentation(
         "target_audience": target_audience,
         "description": llm_result.get("description", ""),
         "slides": llm_result.get("slides", []),
+        "references": references,
         "generated_at": generated_at,
     }
 

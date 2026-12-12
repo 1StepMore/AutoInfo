@@ -1795,10 +1795,30 @@ def save_config(config: Config, path: Path | str) -> None:
     """Write *config* to a YAML file at *path*.
 
     The parent directory is created if it does not exist.
+
+    Issue #1069: writing a ``Config`` that carries no domains over a file that
+    has them cut a 21-domain deployment down to an ``llm:`` stub, so
+    ``autoinfo status`` failed with "No active domains configured". This
+    function now refuses that write and leaves the file untouched; a caller
+    that really wants to clear the domains must pass a config whose ``domains``
+    is empty to a path that does not exist yet, or edit the file itself.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = config_to_dict(config)
+
+    if not raw.get("domains") and path.is_file():
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                existing = yaml.safe_load(fh) or {}
+        except (OSError, yaml.YAMLError):
+            existing = {}
+        if isinstance(existing, dict) and existing.get("domains"):
+            raise ValueError(
+                f"refusing to save {path}: the config on disk has "
+                f"{len(existing['domains'])} domain(s) and the config being "
+                "saved has none, so this write would delete them"
+            )
     with open(path, "w", encoding="utf-8") as fh:
         yaml.dump(raw, fh, default_flow_style=False, sort_keys=False, allow_unicode=True)
 

@@ -282,7 +282,7 @@ def generate_tutorial(
         if not _tutorial_has_content(llm_result):
             import autoinfo.output as _hub  # noqa: PLC0415
 
-            _hub.mark_kb_fallback("tutorial_llm_unusable")
+            _hub.mark_kb_fallback(_hub._kb_fallback_reason("tutorial_llm_unusable"))
             logger.warning(
                 "Tutorial LLM output unusable for domain '%s' (missing "
                 "objectives/content); falling back to KB-derived tutorial",
@@ -474,15 +474,39 @@ def _render_tutorial_agent_json(
     return json.dumps(output, indent=2, ensure_ascii=False, default=str)
 
 
+def _tutorial_result_richness(result: dict[str, Any]) -> int:
+    """Count populated schema fields (issue #1076).
+
+    Used only to pick the best partial answer when neither the first reply
+    nor the strict retry produced a complete tutorial: the deterministic
+    completeness fill should start from whatever real content we got rather
+    than from nothing.
+    """
+    scalar = ("title", "duration", "prerequisites", "summary")
+    lists = (
+        "objectives",
+        "content",
+        "exercises",
+        "further_reading",
+        "vocabulary",
+        "grammar",
+    )
+    return sum(1 for k in scalar if str(result.get(k) or "").strip()) + sum(
+        1 for k in lists if result.get(k)
+    )
+
+
 def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     """Call LiteLLM to generate structured tutorial content.
 
     Uses the same pattern as ``_call_llm_for_digest``.
     """
     from autoinfo.output import (
+        _STRICT_JSON_SUFFIX,
         Config,
+        _call_with_json_mode,
         _parse_json_response,
-        call_with_fallback,
+        _record_parse_failure_tier,
         get_config_path,
         get_prompt,
         load_config,
@@ -500,32 +524,66 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     model = config.llm.resolve_model()
     full_model = model
 
-    try:
-        response = call_with_fallback(
+    def _request(user_prompt: str) -> str:
+        response = _call_with_json_mode(
             model=full_model,
             messages=[
                 {
                     "role": "system",
                     "content": get_prompt("tutorial_system"),
                 },
-                {"role": "user", "content": prompt},
+                {"role": "user", "content": user_prompt},
             ],
-            json_mode=config.llm.json_mode and not config.llm.reasoning_model,
             max_tokens=8000,
             temperature=0.1,
             api_key=config.llm.api_key or None,
             base_url=config.llm.base_url or None,
+            reasoning_model=config.llm.reasoning_model,
         )
+        return response.choices[0].message.content or ""
+
+    try:
+        content = _request(prompt)
     except Exception as exc:
         logger.error("Tutorial generation failed: %s", exc)
         return {}
-    content: str = response.choices[0].message.content or ""
     if not content:
         return {}
     parsed = _parse_json_response(content)
     if parsed:
         return parsed
-    return _parse_tutorial_markdown(content)
+
+    # The Markdown prompt family legitimately answers in Markdown, so a
+    # usable Markdown tutorial is a success, not a parse failure: accept it
+    # before spending a retry (issue #1076).
+    markdown = _parse_tutorial_markdown(content)
+    if _tutorial_has_content(markdown):
+        return markdown
+
+    # Issue #1076: parse-failure retry tier — independent of the
+    # transient/timeout retry inside call_with_fallback and of retry_policy
+    # (auth is never retried).  The model answered, but with prose/markdown
+    # that the tutorial schema could not use; ask exactly once more, strictly
+    # (this also switches the request to the JSON contract).
+    try:
+        retry_content = _request(f"{prompt}\n\n{_STRICT_JSON_SUFFIX}")
+    except Exception as exc:
+        logger.warning("Tutorial strict JSON retry failed: %s", exc)
+        return markdown
+
+    retried = _parse_json_response(retry_content) if retry_content else {}
+    retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
+    for candidate in (retried, retry_markdown):
+        if candidate and _tutorial_has_content(candidate):
+            return candidate
+
+    _record_parse_failure_tier()
+    # Neither reply was complete.  Keep the richest partial result so the
+    # deterministic completeness fill starts from real content.
+    return max(
+        (markdown, retried, retry_markdown),
+        key=_tutorial_result_richness,
+    )
 
 
 def _build_tutorial_json_prompt(

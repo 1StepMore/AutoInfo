@@ -258,6 +258,15 @@ def _build_product_sections_prompt(
     )
 
 
+def _synthesis_completeness(parsed: dict[str, Any]) -> int:
+    """How many D1-required synthesis sections *parsed* carries (issue #1076)."""
+    return sum(
+        1
+        for field in ("executive_summary", "key_findings", "recommendations")
+        if parsed.get(field)
+    )
+
+
 def _generate_executive_summary(
     extractor: LLMExtractor,
     entries: list[dict[str, Any]],
@@ -349,8 +358,33 @@ def _generate_executive_summary(
     # Primary path: flat markdown synthesis (reliable with the default model),
     # with a bounded multi-attempt retry loop against endpoint bad windows.
     parsed: dict[str, Any] = {}
+    # Issue #1076: at most ONE attempt uses a strict JSON contract.  This is a
+    # parse-failure tier, not the transient/timeout retry from retry_policy
+    # (auth is never retried) and not the #928 truncation escalation.
+    strict_retry_used = False
+    parse_failed = False
+    # Keep the most complete parse across attempts: when the strict retry also
+    # comes back partial, the earlier answer may still carry real sections.
+    best_parsed: dict[str, Any] = {}
+    best_score = -1
     for attempt in range(1, max_synthesis_attempts + 1):
-        if attempt > 1:
+        attempt_prompt = prompt
+        strict_this_attempt = False
+        if parse_failed and not strict_retry_used:
+            # The parse-failure retry is independent of the size-condensed
+            # retry: it asks the same prompt (plus the strict contract) once,
+            # immediately, regardless of whether a condensed variant exists.
+            attempt_prompt = (
+                f"{retry_prompt if retry_prompt_usable else prompt}\n\n"
+                f"{_hub('_STRICT_JSON_SUFFIX')}"
+            )
+            strict_retry_used = True
+            strict_this_attempt = True
+            logger.info(
+                "Report synthesis returned no usable structure; retrying once "
+                "with a strict contract"
+            )
+        elif attempt > 1:
             if not retry_prompt_usable:
                 break
             logger.info(
@@ -364,17 +398,50 @@ def _generate_executive_summary(
                 len(retry_prompt),
             )
             sleep_fn(retry_backoff_seconds)
-        attempt_prompt = prompt if attempt == 1 else retry_prompt
+            attempt_prompt = retry_prompt
+        call_answered = True
+        raw = ""
         try:
-            parsed = _parse_report_markdown(
-                _hub("_call_llm_for_report_synthesis")(attempt_prompt)
+            raw = _hub("_call_llm_for_report_synthesis")(
+                attempt_prompt, json_mode=strict_this_attempt
             )
+            parsed = _parse_report_markdown(raw)
+            if not parsed.get("executive_summary"):
+                # The strict retry asks for a bare JSON object; accept it when
+                # it carries the report fields (issue #1076).
+                json_parsed = _hub("_parse_json_response")(raw)
+                if json_parsed.get("executive_summary"):
+                    parsed = json_parsed
         except Exception as exc:
             logger.warning("Report synthesis attempt %d failed: %s", attempt, exc)
             parsed = {}
-        if parsed.get("executive_summary"):
+            call_answered = False
+        score = _synthesis_completeness(parsed)
+        if score > best_score:
+            best_parsed, best_score = parsed, score
+        if score == 3:
+            break
+        if not call_answered:
+            # Transport failure: retry_policy already handled transient/auth
+            # inside call_with_fallback.  Keep the legacy bounded loop; this is
+            # NOT the parse-failure tier (auth is never retried).
+            parse_failed = False
+            continue
+        # A non-empty answer that carried no usable report structure is the
+        # parse-failure tier (issue #1076).  An empty body is the pre-existing
+        # #217 bounded retry, so it does not consume the strict retry.
+        parse_failed = bool(raw.strip())
+        if strict_retry_used:
+            logger.warning(
+                "Report synthesis still unusable after strict retry (attempt "
+                "%d/%d); giving up to KB fallback",
+                attempt,
+                max_synthesis_attempts,
+            )
+            _hub("_record_parse_failure_tier")()
             break
 
+    parsed = best_parsed
     if parsed.get("executive_summary"):
         # Round-2 F3 fix: the model often omits the trailing §2.4 product
         # sections even when the synthesis succeeds.  For product families,
@@ -425,7 +492,9 @@ def _generate_executive_summary(
     # summary derived from the real entry titles instead.
     # The product below is KB-derived template output, not LLM synthesis —
     # provenance must say so or the matrix records a fake-green L3 (#771).
-    _hub("mark_kb_fallback")("report_synthesis_deterministic")
+    _hub("mark_kb_fallback")(
+        _hub("_kb_fallback_reason")("report_synthesis_deterministic")
+    )
     fallback = _hub("_deterministic_synthesis_fallback")(
         entries, summary_prefix="This report covers"
     )
@@ -436,15 +505,16 @@ def _generate_executive_summary(
     }
 
 
-def _call_llm_for_report_synthesis(prompt: str) -> str:
+def _call_llm_for_report_synthesis(prompt: str, *, json_mode: bool = False) -> str:
     """Call the configured LLM to synthesize report Markdown.
 
-    Uses the shared :func:`call_with_fallback` helper in plain-text mode
-    (no JSON mode) — the default model emits the flat ``## Executive
-    Summary`` / ``## Key Findings`` / ``## Recommendations`` structure
-    reliably while a nested JSON schema frequently comes back empty.
-    Returns the raw Markdown text (possibly empty) on success, ``""`` on
-    failure.
+    Primary path uses plain-text mode (no JSON mode) — the default model
+    emits the flat ``## Executive Summary`` / ``## Key Findings`` /
+    ``## Recommendations`` structure reliably.  The strict parse-failure
+    retry passes ``json_mode=True`` because it asks for a bare JSON object
+    (issue #1076); the JSON-mode request degrades silently when the provider
+    rejects ``response_format``.
+    Returns the raw text (possibly empty) on success, ``""`` on failure.
     """
     from autoinfo.output import fault_inject
 
@@ -465,23 +535,42 @@ def _call_llm_for_report_synthesis(prompt: str) -> str:
 
     model = config.llm.resolve_model()
     try:
-        from autoinfo.output import call_with_fallback
+        from autoinfo.output import _call_with_json_mode, call_with_fallback
 
-        response = call_with_fallback(
-            model=model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": get_prompt("report_synthesis_system"),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            json_mode=False,
-            max_tokens=8000,
-            temperature=0.1,
-            api_key=config.llm.api_key or None,
-            base_url=config.llm.base_url or None,
-        )
+        if json_mode:
+            # Issue #1076: explicit JSON-mode request for the strict retry;
+            # _call_with_json_mode silently downgrades when the provider
+            # rejects response_format (400/422 param error), never on auth.
+            response = _call_with_json_mode(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": get_prompt("report_synthesis_system"),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=8000,
+                temperature=0.1,
+                api_key=config.llm.api_key or None,
+                base_url=config.llm.base_url or None,
+            )
+        else:
+            response = call_with_fallback(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": get_prompt("report_synthesis_system"),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                json_mode=False,
+                max_tokens=8000,
+                temperature=0.1,
+                api_key=config.llm.api_key or None,
+                base_url=config.llm.base_url or None,
+            )
     except Exception as exc:
         logger.warning("Report synthesis via LLM failed: %s", exc)
         return ""

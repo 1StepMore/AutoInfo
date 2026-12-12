@@ -39,3 +39,22 @@
 
 - 提交矩阵产物前必须**先重跑**；不许手改数字。
 - 仓里提交的 `matrix.md` 是 2026-10-28 的（#642），**已滞后于代码**，以重跑为准。
+
+## 3 个 ⛔ 格（`report:video` × 三域）—— 2026-12-12 定性
+
+跨仓矩阵（2026-12-10）把这 3 格林标记为 ⛔ `blocked-render-timeout`。这不是「视频没实现」，是**这台机器的渲染预算不够**：
+
+- 格：`report:video@ai-commercial` / `report:video@language-learning` / `report:video@medical-research`
+- 判定代码：`scripts/capability_matrix.py:523`（`blocked-render-timeout` 分类）、`:1019`（per-cell 兜底，单格异常不再中断整批）
+- 触发命令：`bun x hyperframes render --quality draft` 在默认预算内没出片
+- 框架侧已修：AutoInfo#1063（超时不再整批 traceback 退出且零产物，改为按格记 ⛔）
+
+**复发判据（双向）**：默认预算内仍 `blocked-render-timeout` ⇒ 仍是环境缺；一旦这三格转 `L3`（出片且 l2 通过）⇒ 说明渲染环境已武装，**必须删掉本节**。
+
+复验：
+
+```bash
+.venv/bin/python scripts/capability_matrix.py \
+  --domains medical-research,language-learning,ai-commercial \
+  --only report:video --force --out /tmp/video-check
+```

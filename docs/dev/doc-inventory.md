@@ -14,7 +14,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Metric | Value |
 |--------|-------|
 | Total files | 166 |
-| Total lines | 42158 |
+| Total lines | 42177 |
 | Active files | 134 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 12 files / 9965 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 48 files / 12201 lines |
+| Category — docs/dev | 48 files / 12220 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -103,7 +103,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/goals.md` | 37 | docs/dev | active | — |
 | `dev/harness-run-facts.md` | 84 | docs/dev | active | — |
 | `dev/llm-config.md` | 109 | docs/dev | active | — |
-| `dev/matrix-ownership.md` | 41 | docs/dev | active | — |
+| `dev/matrix-ownership.md` | 60 | docs/dev | active | — |
 | `dev/matrix-verdict-policy.md` | 30 | docs/dev | active | — |
 | `dev/mcp-usage-examples.md` | 324 | docs/dev | active | — |
 | `dev/new-domain-guide.md` | 942 | docs/dev | active | — |

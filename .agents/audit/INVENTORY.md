@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 166 |
-| Total lines | 42158 |
-| Active files | 134 |
+| Total files | 167 |
+| Total lines | 42197 |
+| Active files | 135 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 12 files / 9965 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 48 files / 12201 lines |
+| Category — docs/dev | 49 files / 12240 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -84,6 +84,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `demo-release-standard.md` | 43 | docs/root | active | — |
 | `dev/AutoInfo-development-brief-v4.md` | 310 | docs/dev | active | — |
 | `dev/DEBT.md` | 16 | docs/dev | active | — |
+| `dev/KNOWN_ISSUES.md` | 39 | docs/dev | active | — |
 | `dev/acceptance-framework.md` | 508 | docs/dev | active | — |
 | `dev/agent-era-doc-architecture-autoinfo.md` | 124 | docs/dev | active | reference |
 | `dev/agent-era-doc-architecture.md` | 300 | docs/dev | active | instruction |

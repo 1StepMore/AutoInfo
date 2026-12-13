@@ -133,7 +133,7 @@ please open an issue with `uname -a` + the command + the output:
 | LLM fallback chain | ✅ Shared `llm.call_with_fallback` — every LLM call site (extraction + 17 standalone) walks `[primary] + config.llm.fallback`; an empty `provider` inherits the primary provider, an empty `api_key` inherits the primary key only on the same gateway (a cross-endpoint fallback needs its own explicit `${ENV}` key); first successful model wins; per-provider shared rate limiting (`AUTOINFO_LLM_MAX_CONCURRENCY`, default 4) + jittered 429/5xx backoff on every chain entry and all fan-out paths |
 | Dead-source detection | ✅ Semantic Scholar 429 → `SourceFailure` (fail-fast); arXiv rss/bio → rss/q-bio fix |
 | CLI module entry | ✅ `python -m autoinfo.cli` runs the same Typer app; `collect` live per-source progress printer |
-| Test suite | ✅ ~7381 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + REST/build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
+| Test suite | ✅ ~7387 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + REST/build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
 
 ## Quick Start
 
@@ -349,6 +349,7 @@ autoinfo init --name <project>      # Initialize project
 autoinfo init --demo <domain>       # Initialize with demo domain
 autoinfo doctor                      # System health check (config checks only — LLM key presence is NOT connectivity)
 autoinfo doctor --probe-llm          # Verify LLM connectivity: one real request to the primary + each fallback (sends network traffic, may cost tokens)
+autoinfo doctor --strict             # Exit non-zero on 'degraded' too (e.g. unreachable sources) — for CI; ends with a doctor: <verdict> line
 autoinfo collect --domain <d> ...   # Collect from sources
 autoinfo process --domain <d> ...   # LLM extraction + storage (--since-days N / --newest-first)
 autoinfo status                      # Collection stats

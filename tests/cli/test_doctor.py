@@ -1,10 +1,15 @@
-"""Tests for the doctor CLI LLM hint (GitHub issue #110)."""
+"""Tests for the doctor CLI LLM hint (GitHub issue #110) and verdict (#1084)."""
 
+import json
 from typing import Any
 
 import pytest
+from typer.testing import CliRunner
 
 from autoinfo.cli.doctor import _print_human
+from autoinfo.cli.doctor import app as doctor_app
+
+runner = CliRunner()
 
 
 def _result_with_llm_unconfigured() -> dict[str, Any]:
@@ -163,3 +168,146 @@ def test_doctor_prints_fallback_not_configured_warning(
     out = capsys.readouterr().out
     assert "LLM fallback chain: not configured" in out
     assert "add llm.fallback" in out
+
+
+# ---------------------------------------------------------------------------
+# Overall verdict + exit-code semantics (#1084)
+# ---------------------------------------------------------------------------
+
+
+def _healthy_result() -> dict[str, Any]:
+    return {
+        "python": {"status": "ok", "version": "3.11.0"},
+        "config": {"status": "ok", "path": ".autoinfo/config.yaml", "errors": []},
+        "llm": {
+            "status": "ok",
+            "provider": "openai",
+            "model": "gpt-4",
+            "key_configured": True,
+        },
+        "sources": [{"name": "s1", "status": "ok", "latency_ms": 1.0}],
+    }
+
+
+def _patch_run_doctor(monkeypatch: pytest.MonkeyPatch, result: dict[str, Any]) -> None:
+    import autoinfo.doctor as doctor_module
+
+    monkeypatch.setattr(doctor_module, "run_doctor", lambda **kwargs: result)
+
+
+def test_doctor_verdict_ready_exits_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """All green ⇒ one ready verdict line and rc=0."""
+    _patch_run_doctor(monkeypatch, _healthy_result())
+
+    result = runner.invoke(doctor_app, [])
+
+    assert result.exit_code == 0
+    assert result.stdout.rstrip().splitlines()[-1] == "doctor: ready"
+
+
+def test_doctor_verdict_degraded_only_sources_exits_zero(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Failing source probes alone are degraded, not blocked ⇒ rc=0."""
+    data = _healthy_result()
+    data["sources"] = [
+        {"name": "s1", "status": "ok", "latency_ms": 1.0},
+        {"name": "s2", "status": "error", "latency_ms": 0.0, "detail": "reset"},
+        {"name": "s3", "status": "error", "latency_ms": 0.0, "detail": "timeout"},
+    ]
+    _patch_run_doctor(monkeypatch, data)
+
+    result = runner.invoke(doctor_app, [])
+
+    assert result.exit_code == 0
+    assert "doctor: degraded (2/3 sources unreachable)" in result.stdout
+
+
+def test_doctor_verdict_degraded_strict_exits_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """--strict turns degraded into a CI failure (rc=1)."""
+    data = _healthy_result()
+    data["sources"] = [{"name": "s1", "status": "error", "latency_ms": 0.0}]
+    _patch_run_doctor(monkeypatch, data)
+
+    result = runner.invoke(doctor_app, ["--strict"])
+
+    assert result.exit_code == 1
+    assert "doctor: degraded (1/1 sources unreachable)" in result.stdout
+
+
+def test_doctor_verdict_blocked_names_missing_config_and_llm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing config + key ⇒ blocked, rc=1, and the names are listed."""
+    _patch_run_doctor(
+        monkeypatch,
+        {
+            "python": {"status": "ok", "version": "3.11.0"},
+            "config": {
+                "status": "error",
+                "path": None,
+                "errors": ["No configuration file found"],
+            },
+            "llm": {
+                "status": "error",
+                "provider": "",
+                "model": "",
+                "key_configured": False,
+            },
+            "sources": [],
+        },
+    )
+
+    result = runner.invoke(doctor_app, [])
+
+    assert result.exit_code == 1
+    assert "doctor: blocked (config, llm)" in result.stdout
+
+
+def test_doctor_verdict_blocked_when_llm_probe_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A configured key that fails the live probe is still blocking (#968)."""
+    data = _healthy_result()
+    data["llm_probe"] = {
+        "target": "primary",
+        "model": "gpt-4",
+        "ok": False,
+        "status": "error",
+        "error": "authentication failed",
+        "latency_ms": 1.0,
+    }
+    data["fallback_probe"] = []
+    _patch_run_doctor(monkeypatch, data)
+
+    result = runner.invoke(doctor_app, ["--probe-llm"])
+
+    assert result.exit_code == 1
+    assert "doctor: blocked (llm)" in result.stdout
+
+
+def test_doctor_json_carries_verdict_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """--json gains verdict/blocking/degraded without dropping existing keys."""
+    data = _healthy_result()
+    data["sources"] = [
+        {"name": "s1", "status": "ok", "latency_ms": 1.0},
+        {"name": "s2", "status": "error", "latency_ms": 0.0},
+    ]
+    _patch_run_doctor(monkeypatch, data)
+
+    result = runner.invoke(doctor_app, ["--json"])
+
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert payload["verdict"] == "degraded"
+    assert payload["blocking"] == []
+    assert payload["degraded"] == ["s2"]
+    # Existing keys stay untouched.
+    assert payload["python"]["status"] == "ok"
+    assert payload["config"]["status"] == "ok"
+    assert payload["llm"]["key_configured"] is True
+    assert len(payload["sources"]) == 2

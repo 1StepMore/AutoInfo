@@ -34,12 +34,21 @@ def doctor(
             "exit non-zero if any fails (real network traffic, may cost tokens)"
         ),
     ),
+    strict: bool = typer.Option(
+        False,
+        "--strict",
+        help=(
+            "Exit non-zero on 'degraded' too (e.g. unreachable sources) — "
+            "for CI; off by default so network weather is not a failure"
+        ),
+    ),
 ) -> None:
     """Check system health and configuration."""
     try:
-        from autoinfo.doctor import diagnose_pipeline, run_doctor
+        from autoinfo.doctor import diagnose_pipeline, doctor_verdict, run_doctor
 
         result = run_doctor(probe_llm=probe_llm)
+        result.update(doctor_verdict(result))
         if verbose:
             result["_verbose"] = diagnose_pipeline(deep=True)
             result["_verbose"]["health_score"] = calculate_health_score(result)
@@ -48,16 +57,10 @@ def doctor(
         typer.echo(f"Error: doctor module not available: {exc}", err=True)
         raise typer.Exit(code=1)
 
+    exit_code = _verdict_exit_code(result, strict)
+
     if emit_if_global(result):
-        if result.get("python", {}).get("status") == "error":
-            raise typer.Exit(code=1)
-        if result.get("config", {}).get("status") == "error":
-            raise typer.Exit(code=1)
-        if result.get("llm_probe") and not result["llm_probe"].get("ok"):
-            raise typer.Exit(code=1)
-        if any(not entry.get("ok") for entry in result.get("fallback_probe", [])):
-            raise typer.Exit(code=1)
-        return
+        raise typer.Exit(code=exit_code)
 
     if json_output:
         typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
@@ -65,16 +68,33 @@ def doctor(
         _print_human(result)
         if verbose and "_verbose" in result:
             _print_verbose(result["_verbose"])
+        typer.echo(_verdict_line(result))
 
-    # Exit with error if any critical check failed
-    if result.get("python", {}).get("status") == "error":
-        raise typer.Exit(code=1)
-    if result.get("config", {}).get("status") == "error":
-        raise typer.Exit(code=1)
-    if result.get("llm_probe") and not result["llm_probe"].get("ok"):
-        raise typer.Exit(code=1)
-    if any(not entry.get("ok") for entry in result.get("fallback_probe", [])):
-        raise typer.Exit(code=1)
+    raise typer.Exit(code=exit_code)
+
+
+def _verdict_exit_code(result: dict[str, Any], strict: bool) -> int:
+    """Map the verdict to an exit code: blocked → 1; degraded → 1 only with --strict."""
+    verdict = result.get("verdict", "ready")
+    if verdict == "blocked":
+        return 1
+    if verdict == "degraded" and strict:
+        return 1
+    return 0
+
+
+def _verdict_line(result: dict[str, Any]) -> str:
+    """One-line overall verdict: the last line of the human report (#1084)."""
+    verdict = result.get("verdict", "ready")
+    if verdict == "blocked":
+        return f"doctor: blocked ({', '.join(result.get('blocking', []))})"
+    if verdict == "degraded":
+        sources = result.get("sources", [])
+        if sources:
+            unreachable = sum(1 for src in sources if src.get("status") not in ("ok", "skipped"))
+            return f"doctor: degraded ({unreachable}/{len(sources)} sources unreachable)"
+        return f"doctor: degraded ({', '.join(result.get('degraded', []))})"
+    return "doctor: ready"
 
 
 def _print_human(result: dict[str, Any]) -> None:

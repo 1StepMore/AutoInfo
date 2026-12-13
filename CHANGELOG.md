@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.3](https://github.com/1StepMore/AutoInfo/compare/v1.39.2...v1.39.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **doctor:** 加总判决行与 verdict 退出码语义（[#1084](https://github.com/1StepMore/AutoInfo/issues/1084)） ([#1086](https://github.com/1StepMore/AutoInfo/issues/1086)) ([558e439](https://github.com/1StepMore/AutoInfo/commit/558e4398b613376ccd931fa3ecaab12c0d31dcd5))
+
 ## [1.39.2](https://github.com/1StepMore/AutoInfo/compare/v1.39.1...v1.39.2) (2026-12-12)
 
 

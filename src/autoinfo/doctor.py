@@ -224,6 +224,59 @@ def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[s
     return results
 
 
+def doctor_verdict(results: dict[str, Any]) -> dict[str, Any]:
+    """Derive the overall doctor verdict from :func:`run_doctor` results.
+
+    Checks are split into two tiers (#1084):
+
+    * **critical** — ``python`` runs, ``config`` loads, ``llm`` credentials
+      exist (and the live probe passes when ``--probe-llm`` ran).  Any
+      failure here means the agent cannot work: ``blocked``.
+    * **non-critical** — per-source reachability probes.  A failure is
+      network weather, not a broken install: ``degraded``.
+
+    Returns
+    -------
+    dict
+        ``{"verdict": "ready" | "degraded" | "blocked",
+        "blocking": [critical check names], "degraded": [source names]}``.
+        ``blocking`` is empty unless blocked; ``degraded`` is empty unless
+        at least one source (or another non-critical check) failed.
+    """
+    blocking: list[str] = []
+
+    if (results.get("python") or {}).get("status") != "ok":
+        blocking.append("python")
+    if (results.get("config") or {}).get("status") != "ok":
+        blocking.append("config")
+
+    llm_ok = (results.get("llm") or {}).get("status") == "ok"
+    llm_probe = results.get("llm_probe")
+    if llm_probe is not None and not llm_probe.get("ok"):
+        llm_ok = False
+    if any(not entry.get("ok") for entry in results.get("fallback_probe") or []):
+        llm_ok = False
+    if not llm_ok:
+        blocking.append("llm")
+
+    degraded: list[str] = []
+    for source in results.get("sources") or []:
+        if source.get("status") in ("ok", "skipped"):
+            continue
+        name = str(source.get("name") or "source")
+        if name not in degraded:
+            degraded.append(name)
+
+    if blocking:
+        verdict = "blocked"
+    elif degraded:
+        verdict = "degraded"
+    else:
+        verdict = "ready"
+
+    return {"verdict": verdict, "blocking": blocking, "degraded": degraded}
+
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------

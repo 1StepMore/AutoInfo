@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.7](https://github.com/1StepMore/AutoInfo/compare/v1.39.6...v1.39.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **llm:** 重试沿用 markdown 契约（不再要 JSON），report JSON 路径补键名归一（[#1101](https://github.com/1StepMore/AutoInfo/issues/1101)） ([#1103](https://github.com/1StepMore/AutoInfo/issues/1103)) ([7f81cf4](https://github.com/1StepMore/AutoInfo/commit/7f81cf4581edc81807689b55937b8091805e2c08))
+
 ## [1.39.6](https://github.com/1StepMore/AutoInfo/compare/v1.39.5...v1.39.6) (2026-12-14)
 
 

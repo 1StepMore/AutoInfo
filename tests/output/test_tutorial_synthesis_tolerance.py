@@ -693,3 +693,142 @@ class TestContentlessJsonRetry:
         assert calls.call_count == 2
         assert isinstance(result, dict)
         assert not _tutorial_has_content(result)
+
+
+# ---------------------------------------------------------------------------
+# Issue #1114: unwrap the envelope before normalization; a missing Summary
+# section no longer makes a complete tutorial a shell
+# ---------------------------------------------------------------------------
+
+_LONG_SECTION_BODY = (
+    "This section walks through the collection pipeline in enough detail to be "
+    "real prose: every entry keeps its source, its raw payload and its parsed "
+    "summary, and the tutorial explains how each stage hands off to the next. "
+) * 8
+
+_NO_SUMMARY_MARKDOWN = f"""# Tutorial
+
+## Learning Objectives
+- Explain the pipeline
+
+## Content
+### Part 1
+{_LONG_SECTION_BODY}
+
+## Exercises
+### Exercise 1: Trace it
+Follow one entry through the pipeline.
+"""
+
+
+class TestEnvelopeBeforeNormalization:
+    """Issue #1114: the raw answer is unwrapped before key normalization."""
+
+    def test_first_answer_json_envelope_is_unwrapped_without_retry(self) -> None:
+        import json
+
+        from autoinfo.output import _call_llm_for_tutorial
+
+        envelope = json.dumps({"content": _NO_SUMMARY_MARKDOWN})
+        config_patch, call_patch = TestTruncationRetry._patches(
+            [_tutorial_response(envelope)]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 1
+        assert _tutorial_has_content(result)
+
+    def test_envelope_wins_over_the_normalized_blob(self) -> None:
+        """Without the ordering fix the normalized blob shadows the tutorial."""
+        import json
+
+        from autoinfo.output import _call_llm_for_tutorial
+
+        envelope = json.dumps({"content": _NO_SUMMARY_MARKDOWN, "summary": "S."})
+        config_patch, call_patch = TestTruncationRetry._patches(
+            [_tutorial_response(envelope)]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 1
+        assert result["objectives"] == ["Explain the pipeline"]
+        assert [section["heading"] for section in result["content"]] == ["Part 1"]
+
+    def test_retry_envelope_is_unwrapped(
+        self, tmp_path: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import json
+
+        from autoinfo.output import _call_llm_for_tutorial
+
+        _redirect_home(monkeypatch, tmp_path)
+        config_patch, call_patch = TestTruncationRetry._patches(
+            [
+                _tutorial_response('{"title": "t"}'),
+                _tutorial_response(json.dumps({"content": _NO_SUMMARY_MARKDOWN})),
+            ]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 2
+        assert _tutorial_has_content(result)
+
+    def test_unwrap_rejects_the_normalized_section_list(self) -> None:
+        """Locks the new order: normalization destroys the envelope shape."""
+        from autoinfo.output.tutorial import _unwrap_tutorial_payload
+
+        normalized = _normalize_tutorial_keys({"content": _NO_SUMMARY_MARKDOWN})
+        assert isinstance(normalized["content"], list)
+        assert _unwrap_tutorial_payload(normalized) == ""
+
+
+class TestMissingSummaryIsNotAShell:
+    def test_complete_markdown_without_summary_is_usable(self) -> None:
+        result = _parse_tutorial_markdown(_NO_SUMMARY_MARKDOWN)
+        assert result["summary"] == ""
+        assert _tutorial_has_content(result)
+
+    @pytest.mark.parametrize(
+        "shell",
+        [
+            {"content": "todo"},
+            {"objectives": ["a"], "content": "", "summary": "b"},
+        ],
+        ids=["short-content", "empty-content"],
+    )
+    def test_shell_stays_unusable_and_records_fallback(
+        self, shell: dict[str, object], tmp_path: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import json
+
+        from autoinfo.output import (
+            _call_llm_for_tutorial,
+            _kb_fallback_reason,
+            llm_provenance,
+            mark_kb_fallback,
+            reset_llm_provenance,
+        )
+
+        _redirect_home(monkeypatch, tmp_path)
+        reset_llm_provenance()
+        try:
+            config_patch, call_patch = TestTruncationRetry._patches(
+                [
+                    _tutorial_response(json.dumps(shell)),
+                    _tutorial_response(json.dumps(shell)),
+                ]
+            )
+            with config_patch, call_patch as calls:
+                result = _call_llm_for_tutorial("prompt")
+
+            assert calls.call_count == 2
+            assert not _tutorial_has_content(result)
+            mark_kb_fallback(_kb_fallback_reason("tutorial_llm_unusable"))
+            assert llm_provenance()["kb_fallback_reasons"] == [
+                "tutorial_llm_unusable:no_json_after_retry"
+            ]
+        finally:
+            reset_llm_provenance()

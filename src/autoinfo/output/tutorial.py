@@ -619,22 +619,24 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
         _record_parse_failure_tier(_PARSE_FAILURE_TIER_TRUNCATED)
         return max((retried, retry_markdown), key=_tutorial_result_richness)
 
-    parsed = _normalize_tutorial_keys(_parse_json_response(content))
+    raw_parsed = _parse_json_response(content)
+    # Issue #1114: unwrap a JSON envelope from the RAW answer before key
+    # normalization.  Normalization turns ``{"content": "<markdown>"}`` into a
+    # section list, after which the envelope is no longer recognizable.
+    unwrapped = _unwrap_tutorial_payload(raw_parsed)
+    envelope_markdown = _parse_tutorial_markdown(unwrapped) if unwrapped else {}
+    if envelope_markdown and _tutorial_has_content(envelope_markdown):
+        return envelope_markdown
+    parsed = _normalize_tutorial_keys(raw_parsed)
     if parsed:
         if _tutorial_has_content(parsed):
             return parsed
         # Issue #1107: a JSON envelope (``{"markdown": "…"}``) is not a
-        # tutorial schema; unwrap its prose and keep whichever answer carries
-        # more real content.
-        unwrapped = _unwrap_tutorial_payload(parsed)
-        if unwrapped:
-            envelope_markdown = _parse_tutorial_markdown(unwrapped)
-            if _tutorial_has_content(envelope_markdown):
-                return envelope_markdown
-            if _tutorial_result_richness(envelope_markdown) > _tutorial_result_richness(
-                parsed
-            ):
-                parsed = envelope_markdown
+        # tutorial schema; keep whichever answer carries more real content.
+        if envelope_markdown and _tutorial_result_richness(
+            envelope_markdown
+        ) > _tutorial_result_richness(parsed):
+            parsed = envelope_markdown
         # Issue #1113: a parsed answer with no tutorial content (e.g. a
         # one-line meta comment wrapped as JSON) is not a usable tutorial.
         # Keep it as a candidate and fall through to the single strict
@@ -669,9 +671,14 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
         logger.warning("Tutorial strict Markdown retry failed: %s", exc)
         return max((markdown, parsed), key=_tutorial_result_richness)
 
-    retried = _normalize_tutorial_keys(_parse_json_response(retry_content)) if retry_content else {}
+    retry_raw = _parse_json_response(retry_content) if retry_content else {}
+    # Issue #1114: same ordering as the first answer -- unwrap the envelope
+    # before normalization can hide it.
+    retry_unwrapped = _unwrap_tutorial_payload(retry_raw)
+    retry_envelope = _parse_tutorial_markdown(retry_unwrapped) if retry_unwrapped else {}
+    retried = _normalize_tutorial_keys(retry_raw)
     retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
-    for candidate in (retried, retry_markdown):
+    for candidate in (retry_envelope, retried, retry_markdown):
         if candidate and _tutorial_has_content(candidate):
             return candidate
     _log_unparseable_tutorial(retry_content, usable=False)
@@ -1466,14 +1473,35 @@ def _normalize_tutorial_keys(result: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+#: Issue #1114: a content body shorter than this is a shell unless the answer
+#: carries the full legacy objectives + content + summary trio.
+_TUTORIAL_MIN_CONTENT_CHARS = 500
+
+
 def _tutorial_has_content(result: dict[str, Any]) -> bool:
-    """True when a tutorial LLM result carries real objectives, content and
-    a summary — a shell missing any of the three is not a usable tutorial."""
+    """True when a tutorial LLM result is more than a shell.
+
+    The legacy complete shape (objectives + content + summary) is always
+    accepted.  Issue #1114: a substantial tutorial that omits one heading --
+    e.g. a complete 10 KB tutorial with no ``## Summary`` -- is not a shell
+    either, so a content body of at least 500 characters plus one structural
+    section (objectives / summary / exercises) also counts.  ``{"content":
+    "todo"}`` and an empty content list stay unusable.
+    """
     normalized = _normalize_tutorial_keys(result)
-    return (
-        bool(normalized.get("objectives"))
-        and bool(normalized.get("content"))
-        and bool((normalized.get("summary") or "").strip())
+    sections = normalized.get("content") or []
+    objectives = bool(normalized.get("objectives"))
+    summary = bool((normalized.get("summary") or "").strip())
+    exercises = bool(normalized.get("exercises"))
+    if objectives and sections and summary:
+        return True
+    body_chars = sum(
+        len(section.get("body") or "")
+        for section in sections
+        if isinstance(section, dict)
+    )
+    return body_chars >= _TUTORIAL_MIN_CONTENT_CHARS and (
+        objectives or summary or exercises
     )
 
 

@@ -649,3 +649,47 @@ class TestTruncationRetry:
 
         assert calls.call_count == 1
         assert _tutorial_has_content(result)
+
+
+class TestContentlessJsonRetry:
+    """Issue #1113: a parsed-but-empty answer gets the single strict retry."""
+
+    _CONTENTLESS = '{"This response is Markdown as requested" : "See below" }'
+
+    def test_contentless_json_spends_one_strict_markdown_retry(
+        self, tmp_path: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from autoinfo.output import _call_llm_for_tutorial
+
+        _redirect_home(monkeypatch, tmp_path)
+        config_patch, call_patch = TestTruncationRetry._patches(
+            [
+                _tutorial_response(self._CONTENTLESS),
+                _tutorial_response(_USABLE_MARKDOWN),
+            ]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 2
+        assert calls.call_args_list[1].kwargs["json_mode"] is False
+        assert _tutorial_has_content(result)
+
+    def test_contentless_json_retries_only_once(
+        self, tmp_path: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from autoinfo.output import _call_llm_for_tutorial
+
+        _redirect_home(monkeypatch, tmp_path)
+        config_patch, call_patch = TestTruncationRetry._patches(
+            [
+                _tutorial_response(self._CONTENTLESS),
+                _tutorial_response('{"still": "not a tutorial"}'),
+            ]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 2
+        assert isinstance(result, dict)
+        assert not _tutorial_has_content(result)

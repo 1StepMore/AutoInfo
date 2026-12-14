@@ -490,6 +490,22 @@ _STRICT_TUTORIAL_MARKDOWN_SUFFIX = (
     "Do not wrap the answer in JSON, do not add any preamble, do not explain."
 )
 
+# Issue #1111: a length-truncated answer cannot be parsed (the JSON/markdown is
+# cut mid-structure), so the single retry asks for a deliberately SHORTER
+# Markdown tutorial instead of repeating the same oversized request.
+_SHORT_TUTORIAL_MARKDOWN_SUFFIX = (
+    "Return ONLY markdown, no JSON. Keep each bullet to one short sentence, at most 3 objectives, "
+    "at most 4 content subsections, at most 2 paragraphs each, and a one-paragraph summary. "
+    "Total under 1200 words."
+)
+
+#: Provenance tier recorded when both the truncation retry and the salvage
+#: parse failed (``tutorial_llm_unusable:truncated``).
+_PARSE_FAILURE_TIER_TRUNCATED = "truncated"
+
+#: Maximum tail-trimming attempts when salvaging a truncated JSON answer.
+_TRUNCATED_SALVAGE_ATTEMPTS = 20
+
 
 def _tutorial_result_richness(result: dict[str, Any]) -> int:
     """Count populated schema fields (issue #1076).
@@ -541,7 +557,7 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     model = config.llm.resolve_model()
     full_model = model
 
-    def _request(user_prompt: str, *, json_mode: bool = True) -> str:
+    def _request(user_prompt: str, *, json_mode: bool = True) -> tuple[str, str | None]:
         request_kwargs: dict[str, Any] = {
             "model": full_model,
             "messages": [
@@ -562,15 +578,47 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
             if json_mode
             else call_with_fallback(json_mode=False, **request_kwargs)
         )
-        return response.choices[0].message.content or ""
+        choice = response.choices[0]
+        finish_reason = getattr(choice, "finish_reason", None)
+        return (
+            choice.message.content or "",
+            finish_reason if isinstance(finish_reason, str) else None,
+        )
 
     try:
-        content = _request(prompt)
+        content, finish_reason = _request(prompt)
     except Exception as exc:
         logger.error("Tutorial generation failed: %s", exc)
         return {}
     if not content:
         return {}
+
+    # Issue #1111 (1a): a length-truncated answer is cut mid-structure, so
+    # parsing it again is wasted work.  Spend the single retry on a shorter
+    # Markdown prompt instead.
+    if finish_reason == "length":
+        logger.warning("Tutorial answer was truncated (finish_reason=length); retrying shorter")
+        try:
+            retry_content, _ = _request(
+                f"{prompt}\n\n{_SHORT_TUTORIAL_MARKDOWN_SUFFIX}", json_mode=False
+            )
+        except Exception as exc:
+            logger.warning("Tutorial short Markdown retry failed: %s", exc)
+            retry_content = ""
+        retried = (
+            _normalize_tutorial_keys(_parse_json_response(retry_content))
+            if retry_content
+            else {}
+        )
+        retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
+        for candidate in (retry_markdown, retried):
+            if candidate and _tutorial_has_content(candidate):
+                return candidate
+        if retry_content:
+            _log_unparseable_tutorial(retry_content, usable=False)
+        _record_parse_failure_tier(_PARSE_FAILURE_TIER_TRUNCATED)
+        return max((retried, retry_markdown), key=_tutorial_result_richness)
+
     parsed = _normalize_tutorial_keys(_parse_json_response(content))
     if parsed:
         if _tutorial_has_content(parsed):
@@ -590,6 +638,14 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
         _log_unparseable_tutorial(content, usable=False)
         return parsed
 
+    # Issue #1111 (1b): a JSON answer cut off mid-object is completed from its
+    # last complete element instead of being thrown away.  When the salvage
+    # yields a usable tutorial it is a success; otherwise it stays available as
+    # the richest partial result for the deterministic fill.
+    salvaged = _normalize_tutorial_keys(_salvage_truncated_json(content))
+    if salvaged and _tutorial_has_content(salvaged):
+        return salvaged
+
     # The Markdown prompt family legitimately answers in Markdown, so a
     # usable Markdown tutorial is a success, not a parse failure: accept it
     # before spending a retry (issue #1076).
@@ -604,7 +660,7 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     # that the tutorial schema could not use; ask exactly once more, keeping
     # the Markdown contract (issue #1101).
     try:
-        retry_content = _request(
+        retry_content, _ = _request(
             f"{prompt}\n\n{_STRICT_TUTORIAL_MARKDOWN_SUFFIX}", json_mode=False
         )
     except Exception as exc:
@@ -618,11 +674,16 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
             return candidate
     _log_unparseable_tutorial(retry_content, usable=False)
 
-    _record_parse_failure_tier()
+    from autoinfo.llm import looks_truncated_json as _looks_truncated_json
+
+    if _looks_truncated_json(content):
+        _record_parse_failure_tier(_PARSE_FAILURE_TIER_TRUNCATED)
+    else:
+        _record_parse_failure_tier()
     # Neither reply was complete.  Keep the richest partial result so the
     # deterministic completeness fill starts from real content.
     return max(
-        (markdown, retried, retry_markdown),
+        (markdown, retried, retry_markdown, salvaged),
         key=_tutorial_result_richness,
     )
 
@@ -948,6 +1009,154 @@ def _unwrap_tutorial_payload(raw: str | dict[str, Any]) -> str:
     return max(candidates, key=len) if candidates else ""
 
 
+def _json_prefix_state(text: str) -> tuple[bool, list[str]]:
+    """Return ``(in_string, open_bracket_stack)`` after scanning *text*.
+
+    Only bracket structure outside strings is tracked; an escaped character
+    never opens or closes anything (issue #1111).
+    """
+    in_string = False
+    escaped = False
+    stack: list[str] = []
+    for ch in text:
+        if escaped:
+            escaped = False
+            continue
+        if in_string:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "{[":
+            stack.append(ch)
+        elif ch in "}]" and stack:
+            stack.pop()
+    return in_string, stack
+
+
+def _json_cut_candidates(text: str) -> list[int]:
+    """Indices just past a structural delimiter (``,`` ``]`` ``}``) outside strings.
+
+    A prefix ending at one of these points contains only complete elements, so
+    appending the missing closers can turn it into valid JSON (issue #1111).
+    """
+    candidates: list[int] = []
+    in_string = False
+    escaped = False
+    for index, ch in enumerate(text):
+        if escaped:
+            escaped = False
+            continue
+        if in_string:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in ",]}":
+            candidates.append(index + 1)
+    return candidates
+
+
+def _close_json_prefix(prefix: str) -> str | None:
+    """Close an unterminated JSON *prefix* by appending the missing brackets.
+
+    Returns ``None`` when the prefix ends inside a string (an incomplete value
+    is discarded by the caller instead of being quoted shut) or when nothing
+    structural is left (issue #1111).
+    """
+    text = prefix.rstrip()
+    in_string, _stack = _json_prefix_state(text)
+    if in_string:
+        return None
+    while text and text[-1] in ",:":
+        text = text[:-1].rstrip()
+    if not text:
+        return None
+    in_string, stack = _json_prefix_state(text)
+    if in_string:
+        return None
+    closers = "".join("]" if opener == "[" else "}" for opener in reversed(stack))
+    return text + closers
+
+
+def _salvage_truncated_json(content: str) -> dict[str, Any]:
+    """Recover the complete part of a JSON answer cut off mid-stream (#1111).
+
+    Tries the answer as-is first (only the closers are missing), then trims the
+    tail one complete element at a time -- at most
+    :data:`_TRUNCATED_SALVAGE_ATTEMPTS` attempts -- until the prefix parses.
+    Returns ``{}`` when no prefix parses.
+    """
+    if not content:
+        return {}
+    start = content.find("{")
+    if start == -1:
+        return {}
+    text = content[start:].rstrip()
+    candidates = list(dict.fromkeys([len(text), *reversed(_json_cut_candidates(text))]))
+    for cut in candidates[:_TRUNCATED_SALVAGE_ATTEMPTS]:
+        candidate = _close_json_prefix(text[:cut])
+        if candidate is None:
+            continue
+        try:
+            parsed = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(parsed, dict) and parsed:
+            return parsed
+    return {}
+
+
+def _parse_tutorial_json_mapping(content: str) -> dict[str, Any]:
+    """Return the tutorial mapping carried by a JSON answer, or ``{}``.
+
+    A complete object goes through :func:`json.loads`; a truncated one is
+    salvaged from its last complete element (issue #1111).
+    """
+    text = content.strip()
+    if not text.startswith("{"):
+        return {}
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        parsed = None
+    if isinstance(parsed, dict):
+        return parsed
+    return _salvage_truncated_json(text)
+
+
+def _as_list(value: Any) -> list[Any]:
+    """Coerce a schema field to a list without splitting a string into chars."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
+
+
+def _tutorial_schema_from_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
+    """Project a (possibly natural-keyed) JSON tutorial onto the parse schema."""
+    normalized = _normalize_tutorial_keys(mapping)
+    return {
+        "title": str(normalized.get("title") or ""),
+        "duration": str(normalized.get("duration") or ""),
+        "prerequisites": str(normalized.get("prerequisites") or ""),
+        "objectives": _as_list(normalized.get("objectives")),
+        "content": _normalize_tutorial_sections(normalized.get("content")),
+        "exercises": _as_list(normalized.get("exercises")),
+        "summary": str(normalized.get("summary") or ""),
+        "further_reading": _as_list(normalized.get("further_reading")),
+        "vocabulary": _as_list(normalized.get("vocabulary")),
+        "grammar": _as_list(normalized.get("grammar")),
+    }
+
+
 def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """Parse a markdown tutorial response into the tutorial context schema.
 
@@ -963,6 +1172,12 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     unwrapped = _unwrap_tutorial_payload(content)
     if unwrapped:
         content = unwrapped
+    else:
+        # Issue #1111: a JSON answer (complete or truncated) is projected onto
+        # the same schema instead of being parsed as markdown prose.
+        json_mapping = _parse_tutorial_json_mapping(content)
+        if json_mapping:
+            return _tutorial_schema_from_mapping(json_mapping)
     result: dict[str, Any] = {
         "title": "",
         "duration": "",
@@ -1174,6 +1389,50 @@ def _canonical_tutorial_key(key: str) -> str:
     return re.sub(r"[^a-z0-9]", "", key.lower())
 
 
+def _normalize_tutorial_sections(value: Any) -> list[dict[str, str]]:
+    """Normalize every ``content``/``sections`` shape to ``{heading, body}``.
+
+    Accepted item shapes: ``{heading, paragraphs: [...]}``,
+    ``{heading, body}``, ``{heading, content}`` (string or list) and
+    ``{title, text}``.  A list of strings becomes a single ``Overview``
+    section and a bare string is treated as one section body (issue #1111).
+    """
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    if value and all(isinstance(item, str) for item in value):
+        joined = "\n\n".join(item.strip() for item in value if item.strip())
+        return [{"heading": "Overview", "body": joined}] if joined else []
+    sections: list[dict[str, str]] = []
+    for item in value:
+        if isinstance(item, str):
+            if item.strip():
+                sections.append({"heading": "Overview", "body": item.strip()})
+            continue
+        if not isinstance(item, dict):
+            continue
+        heading = item.get("heading") or item.get("title") or ""
+        body: Any = item.get("body")
+        if body is None:
+            body = item.get("paragraphs")
+        if body is None:
+            body = item.get("content")
+        if body is None:
+            body = item.get("text")
+        if isinstance(body, list):
+            body = "\n\n".join(
+                str(paragraph).strip() for paragraph in body if str(paragraph).strip()
+            )
+        sections.append(
+            {
+                "heading": str(heading or "Overview").strip(),
+                "body": str(body or "").strip(),
+            }
+        )
+    return sections
+
+
 def _normalize_tutorial_keys(result: dict[str, Any]) -> dict[str, Any]:
     """Return *result* with natural key names backfilled to canonical names.
 
@@ -1197,6 +1456,11 @@ def _normalize_tutorial_keys(result: dict[str, Any]) -> dict[str, Any]:
             if value:
                 normalized[canonical] = value
                 break
+    # Issue #1111: the model emits sections as {heading, paragraphs},
+    # {heading, content}, {title, text} … -- normalize every shape to the
+    # {heading, body} contract the renderer and completeness fill expect.
+    if normalized.get("content"):
+        normalized["content"] = _normalize_tutorial_sections(normalized["content"])
     return normalized
 
 

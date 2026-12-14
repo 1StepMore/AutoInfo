@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.10](https://github.com/1StepMore/AutoInfo/compare/v1.39.9...v1.39.10) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 解析成功但无内容时走严格重试，不再直接回落 KB（[#1113](https://github.com/1StepMore/AutoInfo/issues/1113)） ([#1115](https://github.com/1StepMore/AutoInfo/issues/1115)) ([cfb7008](https://github.com/1StepMore/AutoInfo/commit/cfb70080e2eda44508f39c85d12c3d37bd20c288))
+
 ## [1.39.9](https://github.com/1StepMore/AutoInfo/compare/v1.39.8...v1.39.9) (2026-12-14)
 
 

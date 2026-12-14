@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.5](https://github.com/1StepMore/AutoInfo/compare/v1.39.4...v1.39.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **report:** 合成解析接受 h1–h6/尾冒号/粗体标题，失败时留痕（[#1082](https://github.com/1StepMore/AutoInfo/issues/1082)） ([#1097](https://github.com/1StepMore/AutoInfo/issues/1097)) ([295dee0](https://github.com/1StepMore/AutoInfo/commit/295dee0747a1191f739c65d7001254a391240fd9))
+
 ## [1.39.4](https://github.com/1StepMore/AutoInfo/compare/v1.39.3...v1.39.4) (2026-12-14)
 
 

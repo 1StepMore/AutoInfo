@@ -944,3 +944,46 @@ class TestFindingSourceDedupe:
         out = self._render_report_finding("Plain finding", "https://x.com/1")
         assert out.count("(Source:") == 1
         assert "https://x.com/1" in out
+
+
+# ======================================================================
+# #1082: heading-form tolerance in the synthesis parser
+# ======================================================================
+
+
+class TestReportMarkdownHeadingForms:
+    """Issue #1082: accept h1–h6, trailing punctuation and full-line bold.
+
+    The synthesis body is semantically the same in every case; only the
+    heading shape changes.  The final assertion guards the other direction:
+    tolerance must not turn heading-less prose into a parsed report.
+    """
+
+    @pytest.mark.parametrize(
+        ("exec_heading", "findings_heading"),
+        [
+            ("# Executive Summary", "# Key Findings"),
+            ("### Executive Summary", "### Key Findings"),
+            ("## Executive Summary:", "## Key Findings:"),
+            ("## Executive Summary.", "## Key Findings."),
+            ("**Executive Summary**", "**Key Findings**"),
+            ("**Executive Summary：**", "**Key Findings：**"),
+        ],
+        ids=["h1", "h3", "trailing-colon", "trailing-period", "bold", "bold-cjk-colon"],
+    )
+    def test_heading_forms_parse(self, exec_heading: str, findings_heading: str) -> None:
+        content = (
+            f"{exec_heading}\n\nSummary sentence.\n\n"
+            f"{findings_heading}\n\n- one finding\n"
+        )
+        parsed = _parse_report_markdown(content)
+        assert parsed.get("executive_summary") == "Summary sentence."
+        assert parsed.get("key_findings") == ["one finding"]
+
+    def test_prose_without_headings_stays_empty(self) -> None:
+        """Negative control: relaxing headings must not parse plain prose."""
+        prose = (
+            "This is a plain paragraph with no headings at all. "
+            "It must stay empty.\n"
+        )
+        assert _parse_report_markdown(prose) == {}

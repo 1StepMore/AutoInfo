@@ -17,6 +17,7 @@ from autoinfo.output import (
     _call_llm_for_tutorial,
     _generate_executive_summary,
     _kb_fallback_reason,
+    _tutorial_has_content,
     llm_provenance,
     mark_kb_fallback,
     reset_llm_provenance,
@@ -134,28 +135,27 @@ def test_tutorial_usable_markdown_is_accepted_without_retry() -> None:
 
 
 def test_tutorial_unusable_markdown_then_json_succeeds() -> None:
-    """Objectives-only markdown is unusable -> exactly one strict retry."""
+    """#1101: contract changed from JSON to same-format Markdown.
+
+    Objectives-only markdown is unusable -> exactly one retry, and the retry
+    must still ask for the Markdown outline, never a JSON object.
+    """
     with (
         patch("autoinfo.output.get_config_path", return_value=None),
         _patch_call(
             [
                 _response("# Title\n\n## Learning Objectives\n- one"),
-                _response(
-                    '{"title": "T", "objectives": ["one"], '
-                    '"content": [{"heading": "H", "body": "B"}], '
-                    '"summary": "S"}'
-                ),
+                _response(_USABLE_MARKDOWN_TUTORIAL),
             ]
         ) as calls,
     ):
         result = _call_llm_for_tutorial("prompt")
 
     assert calls.call_count == 2
-    assert result["summary"] == "S"
-    assert calls.call_args_list[1].kwargs["json_mode"] is True
-    assert calls.call_args_list[1].kwargs["messages"][1]["content"].endswith(
-        _STRICT_JSON_SUFFIX
-    )
+    assert _tutorial_has_content(result) is True
+    retry_prompt = calls.call_args_list[1].kwargs["messages"][1]["content"]
+    assert "JSON object" not in retry_prompt
+    assert "json_object" not in retry_prompt
 
 
 def test_tutorial_two_unusable_answers_record_no_json_after_retry() -> None:
@@ -228,11 +228,18 @@ def _run_report(side_effect: list[Any]) -> tuple[dict[str, Any], MagicMock]:
 
 
 def test_report_partial_synthesis_retries_once_with_json() -> None:
-    """Exec-summary-only markdown is incomplete -> one strict JSON retry."""
+    """#1101: contract changed from JSON to same-format Markdown.
+
+    Exec-summary-only markdown is incomplete -> exactly one retry, whose
+    prompt keeps the Markdown section contract instead of demanding JSON.
+    """
     result, fake = _run_report([_PARTIAL_REPORT_MD, _COMPLETE_REPORT_JSON])
 
     assert fake.call_count == 2
-    assert fake.call_args_list[1].kwargs["json_mode"] is True
+    retry_prompt = fake.call_args_list[1].args[0]
+    assert "## Executive Summary" in retry_prompt
+    assert "JSON object" not in retry_prompt
+    assert "json_object" not in retry_prompt
     assert result["executive_summary"] == "Full summary."
     assert result["key_findings"] == ["Finding one"]
     assert result["recommendations"] == ["Recommendation one"]

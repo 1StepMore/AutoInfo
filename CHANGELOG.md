@@ -2,6 +2,14 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.9](https://github.com/1StepMore/AutoInfo/compare/v1.39.8...v1.39.9) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 截断感知重试 + sections[].paragraphs 归一（[#1111](https://github.com/1StepMore/AutoInfo/issues/1111)） ([#1112](https://github.com/1StepMore/AutoInfo/issues/1112)) ([39fd202](https://github.com/1StepMore/AutoInfo/commit/39fd202c6bd34f14e2bf7908cb153da9f4e6c6a7))
+* **tutorial:** 解 JSON 信封 + 无用输出落盘取证 + 文档末尾 flush 段落（[#1107](https://github.com/1StepMore/AutoInfo/issues/1107)） ([#1109](https://github.com/1StepMore/AutoInfo/issues/1109)) ([ba461a2](https://github.com/1StepMore/AutoInfo/commit/ba461a2673a13ae4c07db91c686c24570855a1d9))
+
 ## [1.39.8](https://github.com/1StepMore/AutoInfo/compare/v1.39.7...v1.39.8) (2026-12-14)
 
 

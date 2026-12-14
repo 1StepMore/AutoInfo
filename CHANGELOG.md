@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.6](https://github.com/1StepMore/AutoInfo/compare/v1.39.5...v1.39.6) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 合成产物键名/标题形态归一，覆盖 snake/camel/空格与 h1–h6（[#1098](https://github.com/1StepMore/AutoInfo/issues/1098)） ([#1100](https://github.com/1StepMore/AutoInfo/issues/1100)) ([8251b86](https://github.com/1StepMore/AutoInfo/commit/8251b86a54f74c54e006e796bed4b140d2e2925f))
+
 ## [1.39.5](https://github.com/1StepMore/AutoInfo/compare/v1.39.4...v1.39.5) (2026-12-14)
 
 

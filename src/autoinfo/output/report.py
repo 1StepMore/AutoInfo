@@ -363,6 +363,9 @@ def _generate_executive_summary(
     # (auth is never retried) and not the #928 truncation escalation.
     strict_retry_used = False
     parse_failed = False
+    # Issue #1082: headings from the last unparseable answer, fed back into the
+    # strict retry so the model sees what the parser could not recognize.
+    last_failed_headings: list[str] = []
     # Keep the most complete parse across attempts: when the strict retry also
     # comes back partial, the earlier answer may still carry real sections.
     best_parsed: dict[str, Any] = {}
@@ -374,15 +377,30 @@ def _generate_executive_summary(
             # The parse-failure retry is independent of the size-condensed
             # retry: it asks the same prompt (plus the strict contract) once,
             # immediately, regardless of whether a condensed variant exists.
+            # Issue #1082: carry the prior answer's headings (bounded) so a
+            # structural mismatch is visible to the model on the second try.
+            base_prompt = retry_prompt if retry_prompt_usable else prompt
+            headings_block = (
+                "\n".join(f"- {heading}" for heading in last_failed_headings[:10])
+                or "no headings found"
+            )
             attempt_prompt = (
-                f"{retry_prompt if retry_prompt_usable else prompt}\n\n"
+                f"{base_prompt}\n\n"
+                "Your previous answer could not be parsed into the required "
+                "sections. Its headings were:\n"
+                f"{headings_block}\n\n"
                 f"{_hub('_STRICT_JSON_SUFFIX')}"
             )
             strict_retry_used = True
             strict_this_attempt = True
             logger.info(
                 "Report synthesis returned no usable structure; retrying once "
-                "with a strict contract"
+                "with a strict contract (prompt %d -> %d chars, delta %+d, "
+                "prior headings=%d)",
+                len(base_prompt),
+                len(attempt_prompt),
+                len(attempt_prompt) - len(base_prompt),
+                len(last_failed_headings),
             )
         elif attempt > 1:
             if not retry_prompt_usable:
@@ -412,6 +430,16 @@ def _generate_executive_summary(
                 json_parsed = _hub("_parse_json_response")(raw)
                 if json_parsed.get("executive_summary"):
                     parsed = json_parsed
+            if raw.strip() and not parsed:
+                # Issue #1082: keep the failure diagnosable without dumping the
+                # whole answer into the log (raw is capped at 300 chars).
+                logger.warning(
+                    "Report synthesis returned no parseable structure "
+                    "(len(raw)=%d, raw[:300]=%r, headings=%r)",
+                    len(raw),
+                    raw[:300],
+                    re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10],
+                )
         except Exception as exc:
             logger.warning("Report synthesis attempt %d failed: %s", attempt, exc)
             parsed = {}
@@ -431,6 +459,8 @@ def _generate_executive_summary(
         # parse-failure tier (issue #1076).  An empty body is the pre-existing
         # #217 bounded retry, so it does not consume the strict retry.
         parse_failed = bool(raw.strip())
+        if parse_failed:
+            last_failed_headings = re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10]
         if strict_retry_used:
             logger.warning(
                 "Report synthesis still unusable after strict retry (attempt "
@@ -580,6 +610,13 @@ def _call_llm_for_report_synthesis(prompt: str, *, json_mode: bool = False) -> s
 
 _GLUED_BULLET_SEP = re.compile(r"(?<=\))- ?")
 
+# Issue #1082: the model emits the same synthesis sections with different
+# heading shapes.  Accept every ATX level (``#``–``######``) and a full-line
+# bold heading, and normalize trailing colon/period punctuation (ASCII/CJK).
+_ATX_HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")
+_BOLD_HEADING_RE = re.compile(r"^\*\*([^*]+)\*\*$")
+_HEADING_SCAN_PATTERN = r"^#{1,6}\s+.+|^\*\*[^*]+\*\*$"
+
 
 def _split_glued_bullets(text: str) -> list[str]:
     """Split a bullet body that carries glue-glued follow-on bullets (issue #14).
@@ -593,6 +630,21 @@ def _split_glued_bullets(text: str) -> list[str]:
     split.
     """
     return [part for part in _GLUED_BULLET_SEP.split(text) if part]
+
+
+def _heading_text(line: str) -> str | None:
+    """Return the normalized section name carried by a heading *line*.
+
+    Accepts ATX headings at any level (``#`` through ``######``) and a
+    full-line bold heading (``**Executive Summary**``).  Trailing colon or
+    period punctuation (ASCII or CJK) is stripped so ``## Executive Summary:``
+    matches the same section as ``## Executive Summary`` (issue #1082).
+    """
+    candidate = line.rstrip(":：.。 ")
+    match = _ATX_HEADING_RE.match(candidate) or _BOLD_HEADING_RE.match(candidate)
+    if match is None:
+        return None
+    return match.group(1).strip().rstrip(":：.。 ").strip().lower()
 
 
 def _parse_report_markdown(content: str, require_exec_summary: bool = True) -> dict[str, Any]:
@@ -634,8 +686,9 @@ def _parse_report_markdown(content: str, require_exec_summary: bool = True) -> d
     for raw in content.splitlines():
         line = raw.rstrip()
         stripped = line.strip()
-        if stripped.startswith("## "):
-            current_section = stripped.lstrip("#").strip().lower()
+        heading = _heading_text(stripped)
+        if heading is not None:
+            current_section = heading
             continue
         if not current_section:
             continue

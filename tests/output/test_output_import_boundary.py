@@ -32,11 +32,13 @@ HUB = OUT / "__init__.py"
 TESTS = pathlib.Path(__file__).resolve().parents[1]
 
 # Measured over src/autoinfo/output/*.py: names imported from autoinfo.output.
+# Issue #1101: no new hub reads; _STRICT_JSON_SUFFIX stopped crossing the hub
+# because the parse-failure retry now keeps the Markdown contract.
 FROZEN_HUB_IMPORTS = frozenset(
     """Config KBStore URL_VERBATIM_CONSTRAINT
     _GENERIC_THEME_LABELS _GROUPING_BATCH_SIZE _GROUPING_DEGRADATION_MARKER
     _GROUPING_MAX_WORKERS _GROUPING_TARGET_MIN_SIMILARITY _GROUPING_TARGET_RANGE
-    _NO_DATA_REPORT_MARKER _SOURCE_TYPE_THEME_LABELS _STRICT_JSON_SUFFIX
+    _NO_DATA_REPORT_MARKER _SOURCE_TYPE_THEME_LABELS
     _STRUCTURAL_THEME_LABELS
     _TEMPLATES_DIR _THEME_SYNONYMS _build_bundle_pdf _build_tutorial_markdown_prompt
     _call_llm_for_presentation _call_llm_for_tutorial _call_with_json_mode

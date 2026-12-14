@@ -474,6 +474,22 @@ def _render_tutorial_agent_json(
     return json.dumps(output, indent=2, ensure_ascii=False, default=str)
 
 
+# Issue #1101: the parse-failure retry must keep the same format contract as
+# the first answer.  The tutorial prompt family is Markdown, so the retry asks
+# for the Markdown outline more firmly -- never JSON (a JSON suffix on a
+# Markdown request is contradictory and the model refuses it).
+_STRICT_TUTORIAL_MARKDOWN_SUFFIX = (
+    "Your previous answer could not be used. Return ONLY the tutorial in Markdown.\n"
+    "Use exactly these section headings, each on its own line, nothing before the first one:\n"
+    "## Learning Objectives\n"
+    "## Content\n"
+    "## Exercises\n"
+    "## Summary\n"
+    "## Further Reading\n"
+    "Do not wrap the answer in JSON, do not add any preamble, do not explain."
+)
+
+
 def _tutorial_result_richness(result: dict[str, Any]) -> int:
     """Count populated schema fields (issue #1076).
 
@@ -502,11 +518,11 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     Uses the same pattern as ``_call_llm_for_digest``.
     """
     from autoinfo.output import (
-        _STRICT_JSON_SUFFIX,
         Config,
         _call_with_json_mode,
         _parse_json_response,
         _record_parse_failure_tier,
+        call_with_fallback,
         get_config_path,
         get_prompt,
         load_config,
@@ -524,21 +540,26 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     model = config.llm.resolve_model()
     full_model = model
 
-    def _request(user_prompt: str) -> str:
-        response = _call_with_json_mode(
-            model=full_model,
-            messages=[
+    def _request(user_prompt: str, *, json_mode: bool = True) -> str:
+        request_kwargs: dict[str, Any] = {
+            "model": full_model,
+            "messages": [
                 {
                     "role": "system",
                     "content": get_prompt("tutorial_system"),
                 },
                 {"role": "user", "content": user_prompt},
             ],
-            max_tokens=8000,
-            temperature=0.1,
-            api_key=config.llm.api_key or None,
-            base_url=config.llm.base_url or None,
-            reasoning_model=config.llm.reasoning_model,
+            "max_tokens": 8000,
+            "temperature": 0.1,
+            "api_key": config.llm.api_key or None,
+            "base_url": config.llm.base_url or None,
+            "reasoning_model": config.llm.reasoning_model,
+        }
+        response = (
+            _call_with_json_mode(**request_kwargs)
+            if json_mode
+            else call_with_fallback(json_mode=False, **request_kwargs)
         )
         return response.choices[0].message.content or ""
 
@@ -564,12 +585,14 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     # Issue #1076: parse-failure retry tier — independent of the
     # transient/timeout retry inside call_with_fallback and of retry_policy
     # (auth is never retried).  The model answered, but with prose/markdown
-    # that the tutorial schema could not use; ask exactly once more, strictly
-    # (this also switches the request to the JSON contract).
+    # that the tutorial schema could not use; ask exactly once more, keeping
+    # the Markdown contract (issue #1101).
     try:
-        retry_content = _request(f"{prompt}\n\n{_STRICT_JSON_SUFFIX}")
+        retry_content = _request(
+            f"{prompt}\n\n{_STRICT_TUTORIAL_MARKDOWN_SUFFIX}", json_mode=False
+        )
     except Exception as exc:
-        logger.warning("Tutorial strict JSON retry failed: %s", exc)
+        logger.warning("Tutorial strict Markdown retry failed: %s", exc)
         return markdown
 
     retried = _normalize_tutorial_keys(_parse_json_response(retry_content)) if retry_content else {}

@@ -63,6 +63,64 @@ _DEDICATED_PRODUCT_PROMPT_MAX_FINDING_CHARS = 200
 _DEDICATED_PRODUCT_PROMPT_MAX_SUMMARY_CHARS = 1000
 
 
+# Issue #1101: the parse-failure retry must keep the SAME format contract as
+# the first answer.  The first prompt asks for Markdown section headings, so
+# the retry asks for Markdown headings more firmly -- never JSON.  A JSON
+# suffix on a Markdown request made the model refuse outright: "The final
+# instruction requested a JSON object, but the requested response format is
+# plain Markdown ... these instructions are contradictory".
+_STRICT_MARKDOWN_SUFFIX = (
+    "Your previous answer could not be parsed. Return ONLY the report body in Markdown.\n"
+    "Use exactly these section headings, each on its own line, nothing before the first one:\n"
+    "## Executive Summary\n"
+    "## Key Findings\n"
+    "## Recommendations\n"
+    "Do not wrap the answer in JSON, do not add any preamble, do not explain."
+)
+
+
+# Issue #1101: the JSON fallback path used to accept only the exact snake_case
+# keys, while models also emit camelCase / spaced variants (the tutorial path
+# was normalized in #1098).  Every alias is compared in a punctuation-
+# insensitive canonical form; the canonical field always wins and unknown keys
+# are kept as-is.
+_REPORT_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "executive_summary": ("executivesummary", "summary", "overview"),
+    "key_findings": ("keyfindings", "findings", "mainfindings"),
+    "recommendations": ("recommendations", "nextsteps", "actionitems"),
+    "implications": ("implications",),
+    "risks": ("risks", "risksopportunities", "riskmatrix"),
+    "action_required": ("actionrequired", "actions"),
+    "key_metrics": ("keymetrics", "metrics"),
+}
+
+
+def _canonical_key(key: str) -> str:
+    """Punctuation/space/case-insensitive form of a model-emitted key."""
+    return re.sub(r"[^a-z0-9]", "", key.lower())
+
+
+def _normalize_report_keys(payload: dict[str, Any]) -> dict[str, Any]:
+    """Map model-emitted key spellings onto the canonical report fields.
+
+    ``executiveSummary`` / ``Executive Summary`` / ``executive_summary`` all
+    resolve to ``executive_summary`` (mirror of the tutorial normalization in
+    #1098).  A canonical target that is already present and non-empty is never
+    overwritten; unknown keys survive unchanged.
+    """
+    normalized = dict(payload)
+    canon_to_field: dict[str, str] = {}
+    for field, aliases in _REPORT_KEY_ALIASES.items():
+        for alias in (field, *aliases):
+            canon_to_field.setdefault(_canonical_key(alias), field)
+    for key, value in payload.items():
+        target = canon_to_field.get(_canonical_key(str(key)))
+        if target is None or normalized.get(target) or not value:
+            continue
+        normalized[target] = value
+    return normalized
+
+
 def _build_report_entries_detail(
     entries: list[dict[str, Any]],
     groupings: list[dict[str, Any]],
@@ -358,9 +416,10 @@ def _generate_executive_summary(
     # Primary path: flat markdown synthesis (reliable with the default model),
     # with a bounded multi-attempt retry loop against endpoint bad windows.
     parsed: dict[str, Any] = {}
-    # Issue #1076: at most ONE attempt uses a strict JSON contract.  This is a
-    # parse-failure tier, not the transient/timeout retry from retry_policy
-    # (auth is never retried) and not the #928 truncation escalation.
+    # Issue #1076: at most ONE attempt uses a stricter contract after a parse
+    # failure.  This is a parse-failure tier, not the transient/timeout retry
+    # from retry_policy (auth is never retried) and not the #928 truncation
+    # escalation.  Issue #1101: the retry keeps the Markdown contract.
     strict_retry_used = False
     parse_failed = False
     # Issue #1082: headings from the last unparseable answer, fed back into the
@@ -372,7 +431,6 @@ def _generate_executive_summary(
     best_score = -1
     for attempt in range(1, max_synthesis_attempts + 1):
         attempt_prompt = prompt
-        strict_this_attempt = False
         if parse_failed and not strict_retry_used:
             # The parse-failure retry is independent of the size-condensed
             # retry: it asks the same prompt (plus the strict contract) once,
@@ -389,14 +447,13 @@ def _generate_executive_summary(
                 "Your previous answer could not be parsed into the required "
                 "sections. Its headings were:\n"
                 f"{headings_block}\n\n"
-                f"{_hub('_STRICT_JSON_SUFFIX')}"
+                f"{_STRICT_MARKDOWN_SUFFIX}"
             )
             strict_retry_used = True
-            strict_this_attempt = True
             logger.info(
                 "Report synthesis returned no usable structure; retrying once "
-                "with a strict contract (prompt %d -> %d chars, delta %+d, "
-                "prior headings=%d)",
+                "with a strict Markdown contract (prompt %d -> %d chars, delta "
+                "%+d, prior headings=%d)",
                 len(base_prompt),
                 len(attempt_prompt),
                 len(attempt_prompt) - len(base_prompt),
@@ -420,14 +477,15 @@ def _generate_executive_summary(
         call_answered = True
         raw = ""
         try:
-            raw = _hub("_call_llm_for_report_synthesis")(
-                attempt_prompt, json_mode=strict_this_attempt
-            )
+            # Issue #1101: the parse-failure retry keeps the Markdown contract
+            # (never JSON mode) -- see _STRICT_MARKDOWN_SUFFIX.
+            raw = _hub("_call_llm_for_report_synthesis")(attempt_prompt, json_mode=False)
             parsed = _parse_report_markdown(raw)
             if not parsed.get("executive_summary"):
-                # The strict retry asks for a bare JSON object; accept it when
-                # it carries the report fields (issue #1076).
-                json_parsed = _hub("_parse_json_response")(raw)
+                # A model may still answer with a bare JSON object; accept it
+                # when it carries the report fields (issue #1076), normalizing
+                # camelCase / spaced key spellings first (issue #1101).
+                json_parsed = _normalize_report_keys(_hub("_parse_json_response")(raw))
                 if json_parsed.get("executive_summary"):
                     parsed = json_parsed
             if raw.strip() and not parsed:
@@ -540,10 +598,11 @@ def _call_llm_for_report_synthesis(prompt: str, *, json_mode: bool = False) -> s
 
     Primary path uses plain-text mode (no JSON mode) — the default model
     emits the flat ``## Executive Summary`` / ``## Key Findings`` /
-    ``## Recommendations`` structure reliably.  The strict parse-failure
-    retry passes ``json_mode=True`` because it asks for a bare JSON object
-    (issue #1076); the JSON-mode request degrades silently when the provider
-    rejects ``response_format``.
+    ``## Recommendations`` structure reliably.  Issue #1101: the parse-failure
+    retry keeps that same Markdown contract, so it does not pass
+    ``json_mode=True``; the parameter remains for callers that explicitly want
+    a JSON-object request, and a JSON-mode request degrades silently when the
+    provider rejects ``response_format``.
     Returns the raw text (possibly empty) on success, ``""`` on failure.
     """
     from autoinfo.output import fault_inject
@@ -568,7 +627,7 @@ def _call_llm_for_report_synthesis(prompt: str, *, json_mode: bool = False) -> s
         from autoinfo.output import _call_with_json_mode, call_with_fallback
 
         if json_mode:
-            # Issue #1076: explicit JSON-mode request for the strict retry;
+            # Explicit JSON-mode request for callers that want a JSON object;
             # _call_with_json_mode silently downgrades when the provider
             # rejects response_format (400/422 param error), never on auth.
             response = _call_with_json_mode(

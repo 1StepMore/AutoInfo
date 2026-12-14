@@ -323,3 +323,156 @@ def test_further_reading_accepts_plain_lines() -> None:
 def test_further_reading_ignores_horizontal_rules(rule: str) -> None:
     result = _parse_tutorial_markdown(f"## Further Reading\n\n{rule}\n")
     assert result["further_reading"] == []
+
+
+# ---------------------------------------------------------------------------
+# Issue #1107: JSON envelopes, unusable-output persistence and EOF flushing
+# ---------------------------------------------------------------------------
+
+_ENVELOPE_MARKDOWN = (
+    "## Learning Objectives\n- a\n- b\n\n"
+    "## Content\n\n### X\n\nT.\n\n"
+    "## Summary\n\nS.\n"
+)
+
+
+def test_json_envelope_is_unwrapped() -> None:
+    import json
+
+    envelope = json.dumps({"markdown": _ENVELOPE_MARKDOWN})
+    result = _parse_tutorial_markdown(envelope)
+    assert _tutorial_has_content(result)
+    assert result["objectives"] == ["a", "b"]
+
+
+def test_json_envelope_uses_longest_body_field() -> None:
+    import json
+
+    envelope = json.dumps(
+        {
+            "markdown": "## Learning Objectives\n- short\n",
+            "response": _ENVELOPE_MARKDOWN,
+        }
+    )
+    result = _parse_tutorial_markdown(envelope)
+    assert result["objectives"] == ["a", "b"]
+
+
+def test_json_envelope_accepts_a_decoded_mapping() -> None:
+    from autoinfo.output.tutorial import _unwrap_tutorial_payload
+
+    assert _unwrap_tutorial_payload({"tutorial_markdown": _ENVELOPE_MARKDOWN}) == (
+        _ENVELOPE_MARKDOWN
+    )
+
+
+def test_non_body_json_is_not_unwrapped() -> None:
+    from autoinfo.output.tutorial import _unwrap_tutorial_payload
+
+    assert _unwrap_tutorial_payload('{"title": "A tutorial"}') == ""
+
+
+def test_plain_markdown_is_not_an_envelope() -> None:
+    from autoinfo.output.tutorial import _unwrap_tutorial_payload
+
+    assert _unwrap_tutorial_payload(_ENVELOPE_MARKDOWN) == ""
+
+
+def test_objectives_and_content_survive_document_end() -> None:
+    """Issue #1107 probe: a document that ends right after content keeps it."""
+    result = _parse_tutorial_markdown(
+        "## Learning Objectives\n- a\n- b\n\n## Content\n\n### X\n\nT.\n"
+    )
+    assert result["objectives"] == ["a", "b"]
+    assert result["content"] == [{"heading": "X", "body": "T."}]
+
+
+def test_exercise_survives_document_end() -> None:
+    result = _parse_tutorial_markdown(
+        "## Exercises\n\n### Exercise 1: Practice\n\nDo the thing.\n"
+    )
+    assert result["exercises"] == [
+        {"title": "Practice", "description": "Do the thing."}
+    ]
+
+
+def _redirect_home(monkeypatch: pytest.MonkeyPatch, home: object) -> None:
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+
+def test_unusable_output_is_persisted(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pathlib import Path
+
+    from autoinfo.output.tutorial import _persist_unusable_tutorial
+
+    home = Path(str(tmp_path))
+    _redirect_home(monkeypatch, home)
+    saved = _persist_unusable_tutorial("raw model answer")
+    assert saved is not None
+    path = Path(saved)
+    assert path.parent == home / ".autoinfo" / "logs"
+    assert path.read_text(encoding="utf-8") == "raw model answer"
+
+
+def test_only_five_unusable_outputs_are_kept(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+    from pathlib import Path
+
+    from autoinfo.output.tutorial import _persist_unusable_tutorial
+
+    home = Path(str(tmp_path))
+    _redirect_home(monkeypatch, home)
+    log_dir = home / ".autoinfo" / "logs"
+    log_dir.mkdir(parents=True)
+    for index in range(7):
+        old = log_dir / f"tutorial-unusable-old{index}.md"
+        old.write_text(f"old {index}", encoding="utf-8")
+        os.utime(old, (1_000 + index, 1_000 + index))
+
+    saved = _persist_unusable_tutorial("newest")
+    assert saved is not None
+    remaining = sorted(p.name for p in log_dir.glob("tutorial-unusable-*.md"))
+    assert len(remaining) == 5
+    assert "tutorial-unusable-old0.md" not in remaining
+    assert "tutorial-unusable-old1.md" not in remaining
+    assert "tutorial-unusable-old2.md" not in remaining
+
+
+def test_persist_failure_never_breaks_generation(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pathlib import Path
+
+    from autoinfo.output.tutorial import (
+        _log_unparseable_tutorial,
+        _persist_unusable_tutorial,
+    )
+
+    home = Path(str(tmp_path))
+    _redirect_home(monkeypatch, home)
+    # A file where the log directory should be makes mkdir fail with OSError.
+    (home / ".autoinfo").write_text("not a directory", encoding="utf-8")
+    assert _persist_unusable_tutorial("raw") is None
+    _log_unparseable_tutorial("## Heading\nbody", usable=False)
+
+
+def test_unusable_log_line_reports_saved_path(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from pathlib import Path
+
+    from autoinfo.output.tutorial import _log_unparseable_tutorial
+
+    home = Path(str(tmp_path))
+    _redirect_home(monkeypatch, home)
+    with caplog.at_level("WARNING", logger="autoinfo.output"):
+        _log_unparseable_tutorial("## Heading\nbody", usable=False)
+    message = caplog.text
+    assert "tutorial-unusable-" in message
+    assert "saved=" in message
+    assert len(list((home / ".autoinfo" / "logs").glob("tutorial-unusable-*.md"))) == 1

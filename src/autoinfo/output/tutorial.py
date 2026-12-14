@@ -6,6 +6,7 @@ import json
 import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -572,6 +573,21 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
         return {}
     parsed = _normalize_tutorial_keys(_parse_json_response(content))
     if parsed:
+        if _tutorial_has_content(parsed):
+            return parsed
+        # Issue #1107: a JSON envelope (``{"markdown": "…"}``) is not a
+        # tutorial schema; unwrap its prose and keep whichever answer carries
+        # more real content.
+        unwrapped = _unwrap_tutorial_payload(parsed)
+        if unwrapped:
+            envelope_markdown = _parse_tutorial_markdown(unwrapped)
+            if _tutorial_has_content(envelope_markdown):
+                return envelope_markdown
+            if _tutorial_result_richness(envelope_markdown) > _tutorial_result_richness(
+                parsed
+            ):
+                parsed = envelope_markdown
+        _log_unparseable_tutorial(content, usable=False)
         return parsed
 
     # The Markdown prompt family legitimately answers in Markdown, so a
@@ -883,6 +899,55 @@ def _tutorial_section_family(heading: str) -> str | None:
     return None
 
 
+# Issue #1107: the model occasionally answers the markdown tutorial prompt
+# with a JSON envelope whose single prose field carries the whole tutorial
+# (``{"markdown": "## Learning Objectives\n…"}``).  Key names are compared in
+# normalized form (case/separators ignored) and only a long (or already
+# markdown-shaped) string counts as a body, so an ordinary tutorial JSON object
+# is never mistaken for an envelope.
+_TUTORIAL_PAYLOAD_KEYS = frozenset(
+    {"markdown", "tutorial", "tutorialmarkdown", "content", "body", "text", "response"}
+)
+_TUTORIAL_PAYLOAD_MIN_CHARS = 200
+
+
+def _looks_like_markdown(text: str) -> bool:
+    """True when *text* carries markdown structure (a heading on its own line)."""
+    return "\n" in text and re.search(_HEADING_SCAN_PATTERN, text, re.M) is not None
+
+
+def _unwrap_tutorial_payload(raw: str | dict[str, Any]) -> str:
+    """Return the markdown hidden inside a JSON envelope, or ``""``.
+
+    Issue #1107: a JSON answer whose only real payload is one long prose field
+    is not a tutorial schema, and parsing it as markdown loses every section.
+    Accepts either the raw answer string or an already-decoded mapping; when
+    several body-carrying fields qualify, the longest one wins.  A body field
+    counts when it is long (>= 200 chars) or already shaped like markdown, so a
+    short but complete tutorial is still unwrapped.  ``""`` means "no envelope"
+    and callers keep the original input.
+    """
+    payload: Any = raw
+    if isinstance(raw, str):
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            return ""
+    if not isinstance(payload, dict):
+        return ""
+    candidates = [
+        value
+        for key, value in payload.items()
+        if isinstance(value, str)
+        and re.sub(r"[^a-z]", "", str(key).lower()) in _TUTORIAL_PAYLOAD_KEYS
+        and (
+            len(value) >= _TUTORIAL_PAYLOAD_MIN_CHARS
+            or _looks_like_markdown(value)
+        )
+    ]
+    return max(candidates, key=len) if candidates else ""
+
+
 def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """Parse a markdown tutorial response into the tutorial context schema.
 
@@ -895,6 +960,9 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """
     if not content:
         return {}
+    unwrapped = _unwrap_tutorial_payload(content)
+    if unwrapped:
+        content = unwrapped
     result: dict[str, Any] = {
         "title": "",
         "duration": "",
@@ -1143,20 +1211,56 @@ def _tutorial_has_content(result: dict[str, Any]) -> bool:
     )
 
 
+# Issue #1107: keep the newest unusable answers on disk, drop the rest.
+_UNUSABLE_TUTORIAL_KEEP = 5
+
+
+def _persist_unusable_tutorial(raw: str) -> str | None:
+    """Write an unusable synthesis answer under ``~/.autoinfo/logs``.
+
+    Diagnosing a fallback used to require burning another LLM call because the
+    warning kept only 300 characters.  The full answer is persisted instead,
+    only the newest :data:`_UNUSABLE_TUTORIAL_KEEP` files are kept, and the
+    path is returned for the log line.  Any failure returns ``None`` and is
+    never allowed to affect generation (issue #1107).
+    """
+    try:
+        log_dir = Path.home() / ".autoinfo" / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = log_dir / f"tutorial-unusable-{timestamp}.md"
+        path.write_text(raw, encoding="utf-8")
+        existing = sorted(
+            log_dir.glob("tutorial-unusable-*.md"),
+            key=lambda item: item.stat().st_mtime,
+            reverse=True,
+        )
+        for stale in existing[_UNUSABLE_TUTORIAL_KEEP:]:
+            stale.unlink(missing_ok=True)
+        return str(path)
+    except OSError:
+        logger.debug("Could not persist unusable tutorial output", exc_info=True)
+        return None
+
+
 def _log_unparseable_tutorial(raw: str, *, usable: bool) -> None:
     """Issue #1098: keep an unusable synthesis answer diagnosable.
 
     Mirrors the #1082 report-side warning: the log payload is bounded (300
     chars of the answer, at most 10 headings), never the whole response.
+    Issue #1107: the full answer is also persisted and its path logged, so a
+    later investigation never has to re-run the model.
     """
     if not raw.strip() or usable:
         return
+    saved = _persist_unusable_tutorial(raw)
     logger.warning(
         "Tutorial synthesis returned no parseable structure "
-        "(len(raw)=%d, raw[:300]=%r, headings=%r)",
+        "(len(raw)=%d, raw[:300]=%r, headings=%r, saved=%s)",
         len(raw),
         raw[:300],
         re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10],
+        saved or "<not saved>",
     )
 
 

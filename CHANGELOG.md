@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.8](https://github.com/1StepMore/AutoInfo/compare/v1.39.7...v1.39.8) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 小节名改语义族匹配（content/lesson/material…），补 tutorial_title 键别名（[#1104](https://github.com/1StepMore/AutoInfo/issues/1104)） ([#1105](https://github.com/1StepMore/AutoInfo/issues/1105)) ([cb29107](https://github.com/1StepMore/AutoInfo/commit/cb29107193709dd9e858f6a7ecbe20b3cc2a4a21))
+
 ## [1.39.7](https://github.com/1StepMore/AutoInfo/compare/v1.39.6...v1.39.7) (2026-12-14)
 
 

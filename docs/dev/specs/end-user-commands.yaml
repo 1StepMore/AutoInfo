@@ -1,0 +1,880 @@
+# GENERATED-SOURCE: authored by hand for e2e ai-L3; consumed by scripts/check_ai_enduser_commands.py
+version: 1
+spec: end-user-matrix.yaml
+provenance: 'Machine-readable command map for the 99 report_demand items. status: implemented / env-gated / not-implemented.
+  checks[].cli is argv AFTER `autoinfo --json` (run in a throwaway project); checks[].tool is an MCP tool name; expect/schema_contains
+  are substrings matched against the compact JSON of the response.'
+harness:
+  isolate_home: true
+  setup:
+  - - init
+    - --demo
+    - medical-research
+    - --demo
+    - ai-commercial
+    - --demo
+    - financial-news
+    - --demo
+    - online-video
+    - --demo
+    - language-learning
+    - --demo
+    - tech-ai-developer
+    - --demo
+    - online-education
+    - --demo
+    - legal-compliance
+    - --demo
+    - general-news
+    - --demo
+    - gaming
+    - --demo
+    - b2b
+    - --demo
+    - retail
+    - --demo
+    - financial-intelligence
+items:
+  A1:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - medical-research:pubmed
+      - medical-research:arXiv
+      - medical-research:CrossRef
+    note: arXiv=rss / PubMed=api / CrossRef=api，三源都在 medical-research 演示域配置里
+  A2:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - medical-research:openalex
+    note: OpenAlex 专用 collector
+  A3:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - medical-research:semantic-scholar
+    note: Semantic Scholar 走 api handler
+  A4:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - medical-research:dblp
+    note: DBLP 专用 collector
+  A5:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - medical-research:uspto
+    note: USPTO 走 api handler
+  A6:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - financial-intelligence
+      expect:
+      - FRED
+      - Alpha Vantage
+      - Finnhub
+      - Twelve Data
+    note: 四个免 key/带 key 的金融源，需 API key 才采得到数据
+  A7:
+    status: env-gated
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - AKShare
+    note: akshare collector 已注册；cninfo/Wind 走文档化路径
+  A8:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Quandl (Nasdaq Data Link)
+      - Yahoo Finance
+    note: Quandl / YahooFinance 两个专用 source type
+  A9:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - AP API
+      - Reuters MCP
+    note: AP 走 ap_api，Reuters 走 reuters_mcp
+  A10:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - New York Times
+    note: nyt source type
+  A11:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - ai-commercial
+      expect:
+      - techcrunch
+      - Crunchbase
+    note: ai-commercial 演示域 RSS 源
+  A12:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - ai-commercial
+      expect:
+      - 36kr
+    note: 36kr RSS 源
+  A13:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - tech-ai-developer
+      expect:
+      - GitHub Trending
+      - HackerNews
+    note: HN 专用 collector + GitHub Trending RSS
+  A14:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Reddit
+    note: reddit source type
+  A15:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - YouTube
+    note: youtube source type
+  A16:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Spotify
+      - Apple Podcasts
+    note: spotify / apple_podcasts 两个 source type
+  A17:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Bilibili
+    note: bilibili 专用 collector
+  A18:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - general-news
+      expect:
+      - gdelt
+      - google-news-rss
+    note: GDELT 专用 collector + Google News RSS
+  A19:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - general-news
+      expect:
+      - zhihu-daily
+    - cli:
+      - sources
+      - list
+      - --domain
+      - online-education
+      expect:
+      - dedao
+    - cli:
+      - sources
+      - list
+      - --domain
+      - general-news
+      expect:
+      - wechat2rss
+    note: 知乎日报 JSON / 得到 RSSHub / wechat2rss 三条文档化路径，无独立场景
+  A20:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - general-news
+      expect:
+      - bluesky
+      - mastodon
+    note: bluesky/mastodon 走 http_api；微博/抖音仅文档化
+  A21:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Web Page
+    note: web source type（trafilatura/readability，Playwright 可选）
+  A22:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - general-news
+      expect:
+      - medium-user
+    - cli:
+      - sources
+      - list
+      - --domain
+      - tech-ai-developer
+      expect:
+      - Substack RSS
+    note: Substack 走通用 RSS；Medium 专用源
+  A23:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - SSRN
+    note: ssrn source type
+  A24:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Hugging Face
+      - Kaggle
+    note: huggingface / kaggle 两个 source type
+  A25:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Unpaywall
+      - CORE
+    note: unpaywall / core 两个 OA 全文 source type
+  A26:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - online-education
+      expect:
+      - ncpssd
+      - wanfang
+    note: ncpssd RSS + 万方开放平台（POST 传输未实现）
+  A27:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - online-education
+      expect:
+      - coursera
+    - tool: list_available_platforms
+      expect:
+      - edX Sitemap
+    note: Coursera 公开目录 API + edx_sitemap collector
+  A28:
+    status: not-implemented
+    checks: []
+    note: TikTok Research API 需学术审核，未接入
+  A29:
+    status: implemented
+    checks:
+    - tool: list_available_platforms
+      expect:
+      - Apple Podcasts (iTunes Search)
+    note: apple_podcasts 支持 country=CN 隐式覆盖中文播客
+  B1:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"digest"'
+    note: digest 产品模板（free）
+  B2:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"report"'
+    note: report 产品模板（free）
+  B3:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - report
+      help: true
+      expect:
+      - executive
+    note: executive 只在 CLI --target-audience 的取值说明里，MCP schema 的 target_audience 是自由字符串（未声明值域）
+  B4:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - report
+      help: true
+      expect:
+      - investor
+    note: investor 同上：CLI help 可见，MCP schema 未声明值域
+  B5:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"tutorial"'
+    note: tutorial 产品模板
+  B6:
+    status: implemented
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"presentation"'
+    note: presentation 产品模板
+  B7:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - industry
+    note: report_type 含 industry
+  B8:
+    status: implemented
+    checks:
+    - tool: generate_cross_domain_report
+    note: 跨域综合报告专用 MCP 工具
+  B9:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - competitive
+    note: report_type 含 competitive
+  B10:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - trend
+    note: report_type 含 trend
+  B11:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - audio
+    note: format 含 audio（TTS MP3）
+  B12:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - video
+    note: format 含 video（HyperFrames→MP4）
+  B13:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - json
+    note: export_kb format 含 json
+  B14:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - csv
+    note: export_kb format 含 csv
+  B15:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - pdf
+    note: export_kb format 含 pdf（需 weasyprint 环境）
+  B16:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - markdown
+    note: export_kb format 含 markdown
+  B17:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - rss
+    note: export_kb format 含 rss
+  B18:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - graphml
+    note: export_kb format 含 graphml
+  B19:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - bundle
+    note: export_kb format 含 bundle
+  B20:
+    status: implemented
+    checks:
+    - tool: localize_content
+    note: 本地化/翻译 MCP 工具
+  B21:
+    status: not-implemented
+    checks: []
+    note: 直播/社群服务未实现（报告方向，非产品形态）
+  B22:
+    status: not-implemented
+    checks: []
+    note: 内容+服务+社群复合模式未实现
+  B23:
+    status: implemented
+    checks:
+    - tool: generate_report
+      schema_contains:
+      - epub
+      - audiobook
+    note: generate_report format 含 epub / audiobook
+  B24:
+    status: env-gated
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"column"'
+    note: column 模板（premium，需 LLM）
+  B25:
+    status: not-implemented
+    checks: []
+    note: 实时数据终端属机构级形态，超出产品范围
+  C1:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - social_publish
+    note: social_publish 渠道（mastodon/bluesky/linkedin/threads/x）
+  C2:
+    status: implemented
+    checks:
+    - tool: export_kb
+      schema_contains:
+      - sitemap
+    note: export_kb format 含 sitemap（+JSON-LD）
+  C3:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - rest_api
+    note: REST API 渠道（Web UI dashboard 无独立命令，见 note）
+  C4:
+    status: implemented
+    checks:
+    - tool: get_tool_count
+      expect:
+      - '"tools_count"'
+    note: MCP server 已注册工具面
+  C5:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - push
+    note: push 渠道（PushDeliveryChannel + scheduler）
+  C6:
+    status: env-gated
+    checks:
+    - tool: get_channel_health
+      expect:
+      - smtp
+    note: SMTP 渠道已注册；发信需 SMTP 凭证
+  C7:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - rss
+    note: rss 渠道
+  C8:
+    status: implemented
+    checks:
+    - tool: get_tool_count
+      expect:
+      - '"tools_count"'
+    note: MCP 侧完整；A2A 原生协议未实现（见 E15）
+  C9:
+    status: not-implemented
+    checks: []
+    note: 无 TV/广播输出能力
+  C10:
+    status: not-implemented
+    checks: []
+    note: 无移动端 App（REST API 可被第三方 App 消费）
+  C11:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - rss
+    - tool: generate_report
+      schema_contains:
+      - audio
+    note: 播客目录 = rss 渠道 + audio 输出（MP3 enclosure）；enclosure 细节无独立断言
+  C12:
+    status: not-implemented
+    checks: []
+    note: 无浏览器/首页产品
+  C13:
+    status: not-implemented
+    checks: []
+    note: 无联盟/推荐链接系统
+  C14:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - wechat_work
+      - wechat_oa
+      - dingtalk
+      - feishu
+      - telegram
+      - discord
+    note: 六个 IM 渠道注册在 channel registry 里
+  D1:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - ai-commercial
+    note: ai-commercial 演示域
+  D2:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - online-video
+    note: online-video 演示域
+  D3:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - financial-news
+    note: financial-news 演示域
+  D4:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - financial-intelligence
+    note: financial-intelligence 演示域
+  D5:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - medical-research
+    note: medical-research 演示域
+  D6:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - online-education
+    note: online-education 演示域
+  D7:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - tech-ai-developer
+    note: tech-ai-developer 演示域
+  D8:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - legal-compliance
+    note: legal-compliance 演示域
+  D9:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - language-learning
+    note: language-learning 演示域
+  D10:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - online-video
+      expect:
+      - apple-music
+    note: Apple Music 无 key RSS/JSON 源并入 online-video
+  D11:
+    status: env-gated
+    checks:
+    - cli:
+      - output
+      - list-templates
+      expect:
+      - '"name":"magazine-digest"'
+    - tool: generate_report
+      schema_contains:
+      - audio
+    note: 播客=audio 输出 + magazine-digest 模板
+  D12:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - general-news
+    note: general-news 演示域
+  D13:
+    status: env-gated
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - financial-intelligence
+      expect:
+      - SEC EDGAR
+    note: sec_edgar collector（公司事件）
+  D14:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - gaming
+    note: gaming 演示域
+  D15:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - b2b
+    note: b2b 演示域
+  D16:
+    status: implemented
+    checks:
+    - cli:
+      - domain
+      - list
+      expect:
+      - retail
+    note: retail 演示域
+  E1:
+    status: implemented
+    checks:
+    - tool: get_tool_count
+      expect:
+      - '"tools_count"'
+    note: MCP 工具面计数（注意：tools/list 实测 148 vs 计数 151，见 E1 note）
+  E2:
+    status: implemented
+    checks:
+    - tool: create_checkout_session
+    note: Stripe 订阅/结账 MCP 工具
+  E3:
+    status: implemented
+    checks:
+    - cli:
+      - cost
+      - dashboard
+      expect:
+      - total_cost
+    note: cost dashboard CLI
+  E4:
+    status: implemented
+    checks:
+    - tool: get_channel_health
+      expect:
+      - social_publish
+      - push
+      - rss
+      - smtp
+    note: 13 个 delivery channel 的注册表
+  E5:
+    status: implemented
+    checks:
+    - tool: search_knowledge_base
+    note: RAG 检索 MCP 工具（FTS5+向量）
+  E6:
+    status: implemented
+    checks:
+    - tool: recommend_content
+    note: 个性化推荐 MCP 工具
+  E7:
+    status: implemented
+    checks:
+    - cli:
+      - cron
+      - list-schedules
+      expect:
+      - '"count"'
+    note: cron schedule CLI
+  E8:
+    status: implemented
+    checks:
+    - cli:
+      - agent-callback
+      - list
+    - tool: set_domain_webhooks
+    note: webhook 回调 + domain webhook 配置
+  E9:
+    status: implemented
+    checks:
+    - cli:
+      - import-kb
+      - --domain
+      - medical-research
+      - --format
+      - json
+      - --data
+      - '[{"title": "command map probe", "content": "This probe entry exists so that source_score becomes observable through
+        a non-interactive command; it is imported into a throwaway project only.", "source_url": "https://example.com/command-map-probe"}]'
+    - cli:
+      - kb
+      - search
+      - --query
+      - command map
+      - --domain
+      - medical-research
+      expect:
+      - '"source_score"'
+    note: 先 import-kb 造一条 Raw，再用 kb search 读回 source_score
+  E10:
+    status: implemented
+    checks:
+    - cli:
+      - sources
+      - list
+      - --domain
+      - medical-research
+      expect:
+      - '"quality_tier"'
+    note: quality_tier / tos_classification 字段
+  E11:
+    status: implemented
+    checks:
+    - tool: list_products
+      expect:
+      - variants
+      args:
+        domain: ai-commercial
+    note: RAW 产品 variants=[api_feed,webhook,bulk_export]
+  E12:
+    status: implemented
+    checks:
+    - tool: create_checkout_session
+      schema_contains:
+      - payment
+    note: 单篇购买 mode=payment
+  E13:
+    status: not-implemented
+    checks: []
+    note: 无按效果计费
+  E14:
+    status: implemented
+    checks:
+    - tool: simplify_content
+    note: CEFR 参数化内容简化 MCP 工具
+  E15:
+    status: not-implemented
+    checks: []
+    note: A2A 原生协议未实现（webhook 是单向回调）

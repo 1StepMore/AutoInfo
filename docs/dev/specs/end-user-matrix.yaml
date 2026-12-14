@@ -27,6 +27,13 @@
 #   未配置unconfigured     required cell whose product is LLM-gated while
 #                          the LLM key is unavailable (NOT a gap)
 #
+# MACHINE-READABLE ROUTE MAP: `docs/dev/specs/end-user-commands.yaml` maps every
+# item below (A1..E15) to the non-interactive route an agent actually uses
+#   cli  = `autoinfo --json <argv>`   tool = MCP tool name (+ schema claim)
+# and is enforced by e2e-test-suite `scripts/check_ai_enduser_commands.py`
+# (exit 0 = every implemented/env-gated item has a working route).
+# Edit the map whenever an item's status or route changes; `autoinfo doctor` /
+# doc_inventory do not cover it, the checker does.
 version: 3
 
 products:

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.4](https://github.com/1StepMore/AutoInfo/compare/v1.39.3...v1.39.4) (2026-12-14)
+
+
+### Documentation
+
+* **specs:** 99 项声明面 → 机器可读命令映射（ai-L3） ([#1091](https://github.com/1StepMore/AutoInfo/issues/1091)) ([8747d33](https://github.com/1StepMore/AutoInfo/commit/8747d33171702b4e2ef27bf4ef0814f6cc4df793))
+
 ## [1.39.3](https://github.com/1StepMore/AutoInfo/compare/v1.39.2...v1.39.3) (2026-12-13)
 
 

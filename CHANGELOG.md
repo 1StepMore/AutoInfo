@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.12](https://github.com/1StepMore/AutoInfo/compare/v1.39.11...v1.39.12) (2026-12-14)
+
+
+### Bug Fixes
+
+* **importer:** 修复 import-kb typed JSON 重复传参并补齐失败原因 ([#1120](https://github.com/1StepMore/AutoInfo/issues/1120)) ([f6cf3a7](https://github.com/1StepMore/AutoInfo/commit/f6cf3a79e2fa9c120a3139bed3f757d082d8772e)), refs [#1088](https://github.com/1StepMore/AutoInfo/issues/1088)
+
 ## [1.39.11](https://github.com/1StepMore/AutoInfo/compare/v1.39.10...v1.39.11) (2026-12-14)
 
 

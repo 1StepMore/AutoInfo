@@ -635,8 +635,10 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
                 parsed
             ):
                 parsed = envelope_markdown
-        _log_unparseable_tutorial(content, usable=False)
-        return parsed
+        # Issue #1113: a parsed answer with no tutorial content (e.g. a
+        # one-line meta comment wrapped as JSON) is not a usable tutorial.
+        # Keep it as a candidate and fall through to the single strict
+        # Markdown retry below instead of returning it.
 
     # Issue #1111 (1b): a JSON answer cut off mid-object is completed from its
     # last complete element instead of being thrown away.  When the salvage
@@ -665,7 +667,7 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
         )
     except Exception as exc:
         logger.warning("Tutorial strict Markdown retry failed: %s", exc)
-        return markdown
+        return max((markdown, parsed), key=_tutorial_result_richness)
 
     retried = _normalize_tutorial_keys(_parse_json_response(retry_content)) if retry_content else {}
     retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
@@ -683,7 +685,7 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     # Neither reply was complete.  Keep the richest partial result so the
     # deterministic completeness fill starts from real content.
     return max(
-        (markdown, retried, retry_markdown, salvaged),
+        (markdown, retried, retry_markdown, salvaged, parsed),
         key=_tutorial_result_richness,
     )
 

@@ -841,6 +841,48 @@ def _atx_heading_level(line: str) -> int:
     return len(line) - len(line.lstrip("#"))
 
 
+def _canon(text: str) -> str:
+    """Lower-case *text* and keep ASCII letters only (issue #1104).
+
+    ``## Core Content``, ``## core-content`` and ``## Core_content`` all
+    normalize to ``corecontent`` so section names can be matched by family
+    instead of by exact enumeration.
+    """
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+# Issue #1104: the model's section vocabulary is open (``## Core Content``,
+# ``## Lesson``, ``## Takeaways``, ``## Practice`` …), so a heading belongs to
+# the first semantic family it contains instead of matching an exact name.
+# More specific aliases come before broader ones (``furtherreading`` before
+# ``reading``, ``corecontent`` before ``content``) and broad families come
+# last, so ``## Further Reading`` can never be classified as content.
+_TUTORIAL_SECTION_FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("objectives", ("objective", "goal", "learningoutcome")),
+    ("further_reading", ("furtherreading", "reading", "resource", "reference")),
+    ("summary", ("summary", "wrapup", "conclusion", "takeaway")),
+    ("exercises", ("exercise", "practice", "activity", "quiz")),
+    ("vocabulary", ("vocabulary", "wordlist")),
+    ("grammar", ("grammar",)),
+    ("content", ("corecontent", "content", "lesson", "material", "body")),
+)
+
+
+def _tutorial_section_family(heading: str) -> str | None:
+    """Return the semantic family of a markdown section *heading*.
+
+    ``None`` means the heading is unrecognized; callers keep the currently
+    open section instead of dropping the body that follows (issue #1104).
+    """
+    canon = _canon(heading)
+    if not canon:
+        return None
+    for family, aliases in _TUTORIAL_SECTION_FAMILIES:
+        if any(alias in canon for alias in aliases):
+            return family
+    return None
+
+
 def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """Parse a markdown tutorial response into the tutorial context schema.
 
@@ -935,7 +977,7 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
             if content_heading and stripped:
                 content_body.append(stripped)
             continue
-        if current_section in ("exercises", "practice", "practice exercises"):
+        if current_section == "exercises":
             if level >= 3:
                 if level == 3:
                     flush_exercise()
@@ -965,11 +1007,30 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
                 exercise_body.append(stripped)
                 continue
         if heading is not None:
+            family = _tutorial_section_family(heading)
+            if family is None:
+                # Issue #1104: an unrecognized heading must never swallow the
+                # prose that follows it.  Keep writing into the section that is
+                # already open (content is the safest default when none is).
+                if current_section == "content":
+                    if stripped:
+                        if not content_heading:
+                            content_heading = "Overview"
+                        content_body.append(stripped)
+                elif current_section == "exercises":
+                    if exercise_title:
+                        exercise_body.append(stripped)
+                elif not current_section:
+                    current_section = "content"
+                    if stripped:
+                        content_heading = "Overview"
+                        content_body.append(stripped)
+                continue
             flush_content()
             flush_exercise()
-            current_section = heading
+            current_section = family
             continue
-        if current_section in ("learning objectives", "learning goals"):
+        if current_section == "objectives":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
@@ -983,11 +1044,11 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
                     content_heading = "Overview"
                 content_body.append(stripped)
             continue
-        if current_section in ("summary", "conclusion", "wrap-up"):
+        if current_section == "summary":
             if stripped:
                 result["summary"] = (result["summary"] + " " + stripped).strip()
             continue
-        if current_section in ("further reading", "references", "resources"):
+        if current_section == "further_reading":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
@@ -995,13 +1056,13 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
             elif stripped and not line.startswith(("---", "***")):
                 result["further_reading"].append(stripped)
             continue
-        if current_section in ("vocabulary", "key vocabulary", "word list"):
+        if current_section == "vocabulary":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
                     result["vocabulary"].append(item)
             continue
-        if current_section in ("grammar", "grammar points", "grammar notes"):
+        if current_section == "grammar":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
@@ -1019,10 +1080,12 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
 # every non-alphanumeric character.  Backfill only when the canonical key is
 # missing/empty; an existing canonical value is never overwritten.
 _TUTORIAL_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "title": ("title", "tutorialtitle", "lessontitle"),
     "objectives": (
         "objectives",
         "learningobjectives",
         "learninggoals",
+        "learningoutcomes",
         "objectiveslist",
         "goals",
     ),

@@ -10,7 +10,10 @@ from __future__ import annotations
 import pytest
 
 from autoinfo.output import _parse_tutorial_markdown, _tutorial_has_content
-from autoinfo.output.tutorial import _normalize_tutorial_keys
+from autoinfo.output.tutorial import (
+    _normalize_tutorial_keys,
+    _tutorial_section_family,
+)
 
 _BODY = [{"heading": "H", "body": "T."}]
 
@@ -143,3 +146,180 @@ class TestNormalizedKeyNames:
         )
         assert normalized["customField"] == "kept"
         assert normalized["learningObjectives"] == ["a"]
+
+
+# ---------------------------------------------------------------------------
+# Issue #1104: semantic section families
+# ---------------------------------------------------------------------------
+
+_FAMILY_ROUTING = {
+    # objectives
+    "goal": ("## Goal\n\n- a\n", "objectives", ["a"]),
+    "learning_outcomes": ("## Learning Outcomes\n\n- b\n", "objectives", ["b"]),
+    # content
+    "lesson": (
+        "## Lesson\n\n### S\n\nBody.\n",
+        "content",
+        [{"heading": "S", "body": "Body."}],
+    ),
+    "material": (
+        "## Material\n\n### S\n\nBody.\n",
+        "content",
+        [{"heading": "S", "body": "Body."}],
+    ),
+    "body": (
+        "## Body\n\n### S\n\nBody.\n",
+        "content",
+        [{"heading": "S", "body": "Body."}],
+    ),
+    # summary
+    "wrap_up": ("## Wrap-up\n\nDone.\n", "summary", "Done."),
+    "takeaways": ("## Takeaways\n\nKey.\n", "summary", "Key."),
+    # exercises
+    "practice": (
+        "## Practice\n\n- do it\n",
+        "exercises",
+        [{"title": "do it", "description": ""}],
+    ),
+    "quiz": (
+        "## Quiz\n\n- q1\n",
+        "exercises",
+        [{"title": "q1", "description": ""}],
+    ),
+    # further_reading
+    "further_reading": ("## Further Reading\n\n- ref\n", "further_reading", ["ref"]),
+    "resources": ("## Resources\n\n- res\n", "further_reading", ["res"]),
+}
+
+
+@pytest.mark.parametrize(
+    ("markdown", "field", "expected"),
+    _FAMILY_ROUTING.values(),
+    ids=list(_FAMILY_ROUTING),
+)
+def test_semantic_family_routes_heading_to_its_field(
+    markdown: str, field: str, expected: object
+) -> None:
+    result = _parse_tutorial_markdown(markdown)
+    assert result[field] == expected
+
+
+def test_further_reading_family_wins_over_content() -> None:
+    """``reading``/``resource`` belong to further_reading, never content."""
+    result = _parse_tutorial_markdown(
+        "## Content\n\n### First\n\nAlpha.\n\n"
+        "## Further Reading\n\n- ref one\n\n"
+        "## Reading\n\n- ref two\n\n"
+        "## Resources\n\n- ref three\n"
+    )
+    assert [section["heading"] for section in result["content"]] == ["First"]
+    assert result["further_reading"] == ["ref one", "ref two", "ref three"]
+    assert all("ref" not in section["body"] for section in result["content"])
+
+
+def test_unrecognized_heading_keeps_writing_into_open_content() -> None:
+    """An unknown heading must not swallow the prose that follows it."""
+    result = _parse_tutorial_markdown(
+        "## Content\n\n### First\n\nAlpha.\n\n## Case Notes\n\nBeta continues.\n"
+    )
+    assert [section["heading"] for section in result["content"]] == ["First"]
+    body = result["content"][0]["body"]
+    assert "Alpha." in body
+    assert "Beta continues." in body
+
+
+def test_unrecognized_heading_with_no_open_section_starts_overview() -> None:
+    result = _parse_tutorial_markdown("## Case Notes\n\nSome prose.\n")
+    assert [section["heading"] for section in result["content"]] == ["Overview"]
+    assert "Some prose." in result["content"][0]["body"]
+
+
+def test_unrecognized_heading_inside_open_content_without_subheading() -> None:
+    result = _parse_tutorial_markdown("## Content\n\n## Case Notes\n\nSome prose.\n")
+    assert [section["heading"] for section in result["content"]] == ["Overview"]
+    assert "Some prose." in result["content"][0]["body"]
+
+
+def test_empty_input_returns_empty_mapping() -> None:
+    assert _parse_tutorial_markdown("") == {}
+
+
+def test_unrecognized_heading_keeps_writing_into_open_exercise() -> None:
+    result = _parse_tutorial_markdown(
+        "## Exercises\n\n### Exercise 1: Practice\n\nDo the thing.\n\n"
+        "## Notes\n\nMore detail.\n"
+    )
+    assert len(result["exercises"]) == 1
+    exercise = result["exercises"][0]
+    assert exercise["title"] == "Practice"
+    assert "Do the thing." in exercise["description"]
+    assert "More detail." in exercise["description"]
+
+
+def test_unrecognized_headings_return_no_family() -> None:
+    # No letters at all -> empty canonical form.
+    assert _tutorial_section_family("123") is None
+    # Letters, but no family alias.
+    assert _tutorial_section_family("Case Notes") is None
+
+
+# ---------------------------------------------------------------------------
+# Issue #1104: title aliases and remaining parser branches
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("key", ["tutorial_title", "lesson_title"])
+def test_title_key_aliases(key: str) -> None:
+    normalized = _normalize_tutorial_keys({key: "My tutorial"})
+    assert normalized["title"] == "My tutorial"
+
+
+def test_learning_outcomes_key_alias() -> None:
+    normalized = _normalize_tutorial_keys({"learning_outcomes": ["a"]})
+    assert normalized["objectives"] == ["a"]
+
+
+def test_vocabulary_and_grammar_sections_parse() -> None:
+    result = _parse_tutorial_markdown(
+        "## Vocabulary\n\n- hola — interjection\n\n## Grammar\n\n- ser vs estar\n"
+    )
+    assert result["vocabulary"] == ["hola — interjection"]
+    assert result["grammar"] == ["ser vs estar"]
+
+
+def test_deeper_heading_stays_inside_content_subsection() -> None:
+    result = _parse_tutorial_markdown(
+        "## Content\n\n### Topic\n\nAlpha.\n\n#### Detail\n\nBeta.\n"
+    )
+    assert result["content"] == [
+        {"heading": "Topic", "body": "Alpha.\n\n#### Detail\n\nBeta."}
+    ]
+
+
+def test_deeper_heading_stays_inside_exercise() -> None:
+    result = _parse_tutorial_markdown(
+        "## Exercises\n\n### Exercise 1: Fill\n\nQuestion?\n\n"
+        "#### Answer Key\n\nAnswer: x\n"
+    )
+    assert len(result["exercises"]) == 1
+    description = result["exercises"][0]["description"]
+    assert "Answer Key" in description
+    assert "Answer: x" in description
+
+
+def test_prerequisites_line_is_parsed() -> None:
+    result = _parse_tutorial_markdown(
+        "# T\nPrerequisites: none\n\n## Content\n\n### X\n\nY.\n"
+    )
+    assert result["prerequisites"] == "none"
+
+
+def test_further_reading_accepts_plain_lines() -> None:
+    result = _parse_tutorial_markdown("## Further Reading\n\nA plain reference line\n")
+    assert result["further_reading"] == ["A plain reference line"]
+
+
+@pytest.mark.parametrize("rule", ["---", "***"])
+def test_further_reading_ignores_horizontal_rules(rule: str) -> None:
+    result = _parse_tutorial_markdown(f"## Further Reading\n\n{rule}\n")
+    assert result["further_reading"] == []

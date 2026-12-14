@@ -476,3 +476,176 @@ def test_unusable_log_line_reports_saved_path(
     assert "tutorial-unusable-" in message
     assert "saved=" in message
     assert len(list((home / ".autoinfo" / "logs").glob("tutorial-unusable-*.md"))) == 1
+
+
+# ---------------------------------------------------------------------------
+# Issue #1111: truncation-aware retry and sections[] normalization
+# ---------------------------------------------------------------------------
+
+_LONG_PARAGRAPH = "p" * 80
+
+_USABLE_MARKDOWN = """# Tutorial
+
+## Learning Objectives
+- Explain the pipeline
+
+## Content
+### Part 1
+Body text for part one.
+
+## Summary
+Wrap up in one sentence.
+"""
+
+
+def _tutorial_response(content: str, finish_reason: str = "stop") -> object:
+    from unittest.mock import MagicMock
+
+    response = MagicMock()
+    response.choices = [MagicMock()]
+    response.choices[0].message.content = content
+    response.choices[0].finish_reason = finish_reason
+    return response
+
+
+class TestSectionShapeNormalization:
+    @pytest.mark.parametrize(
+        "section",
+        [
+            {"heading": "H", "paragraphs": [_LONG_PARAGRAPH, _LONG_PARAGRAPH]},
+            {"heading": "H", "content": [_LONG_PARAGRAPH, _LONG_PARAGRAPH]},
+            {"title": "H", "text": _LONG_PARAGRAPH},
+        ],
+        ids=["paragraphs", "content-list", "title-text"],
+    )
+    def test_every_section_shape_becomes_heading_body(
+        self, section: dict[str, object]
+    ) -> None:
+        from autoinfo.output.tutorial import _normalize_tutorial_sections
+
+        normalized = _normalize_tutorial_sections([section])
+        assert normalized[0]["heading"] == "H"
+        assert normalized[0]["body"]
+
+    def test_paragraphs_are_joined_with_blank_lines(self) -> None:
+        from autoinfo.output.tutorial import _normalize_tutorial_sections
+
+        assert _normalize_tutorial_sections(
+            [{"heading": "H", "paragraphs": ["a", "b"]}]
+        ) == [{"heading": "H", "body": "a\n\nb"}]
+
+    def test_top_level_string_list_becomes_overview(self) -> None:
+        from autoinfo.output.tutorial import _normalize_tutorial_sections
+
+        assert _normalize_tutorial_sections(["a", "b"]) == [
+            {"heading": "Overview", "body": "a\n\nb"}
+        ]
+
+    def test_json_answer_is_usable_through_parse_markdown(self) -> None:
+        import json
+
+        payload = {
+            "title": "t",
+            "learning_objectives": ["a"],
+            "sections": [{"heading": "H", "paragraphs": [_LONG_PARAGRAPH, _LONG_PARAGRAPH]}],
+            "summary": "s",
+        }
+        assert _tutorial_has_content(_parse_tutorial_markdown(json.dumps(payload)))
+
+
+class TestTruncatedJsonSalvage:
+    def test_salvage_keeps_last_complete_element(self) -> None:
+        from autoinfo.output.tutorial import _salvage_truncated_json
+
+        truncated = (
+            '{"title":"t","learning_objectives":["a"],'
+            '"sections":[{"heading":"H","paragraphs":["half sent'
+        )
+        salvaged = _salvage_truncated_json(truncated)
+        assert salvaged["learning_objectives"] == ["a"]
+        assert salvaged["sections"] == [{"heading": "H"}]
+
+    def test_salvage_closes_a_structurally_truncated_object(self) -> None:
+        from autoinfo.output.tutorial import _salvage_truncated_json
+
+        assert _salvage_truncated_json('{"a": 1, "b": [2, 3]') == {"a": 1, "b": [2, 3]}
+
+    def test_salvage_returns_empty_for_non_json(self) -> None:
+        from autoinfo.output.tutorial import _salvage_truncated_json
+
+        assert _salvage_truncated_json("just prose, no braces") == {}
+
+    def test_parse_markdown_salvages_truncated_json(self) -> None:
+        truncated = '{"title":"t","learning_objectives":["a"],"summary":"s"'
+        result = _parse_tutorial_markdown(truncated)
+        assert result["objectives"] == ["a"]
+        assert result["summary"] == "s"
+
+
+class TestTruncationRetry:
+    @staticmethod
+    def _patches(responses: list[object]) -> tuple[object, object]:
+        from unittest.mock import patch
+
+        return (
+            patch("autoinfo.output.get_config_path", return_value=None),
+            patch("autoinfo.output.call_with_fallback", side_effect=responses),
+        )
+
+    def test_length_finish_reason_spends_one_short_markdown_retry(self) -> None:
+        from autoinfo.output import _call_llm_for_tutorial
+
+        config_patch, call_patch = self._patches(
+            [
+                _tutorial_response('{"title": "t", "sections": [', "length"),
+                _tutorial_response(_USABLE_MARKDOWN),
+            ]
+        )
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 2
+        retry_kwargs = calls.call_args_list[1].kwargs
+        assert "Return ONLY markdown, no JSON" in retry_kwargs["messages"][1]["content"]
+        assert retry_kwargs["json_mode"] is False
+        assert _tutorial_has_content(result)
+
+    def test_length_then_unusable_records_truncated_tier(self) -> None:
+        from autoinfo.output import (
+            _call_llm_for_tutorial,
+            _kb_fallback_reason,
+            llm_provenance,
+            mark_kb_fallback,
+            reset_llm_provenance,
+        )
+
+        reset_llm_provenance()
+        try:
+            config_patch, call_patch = self._patches(
+                [
+                    _tutorial_response('{"title": "t"', "length"),
+                    _tutorial_response("still prose"),
+                ]
+            )
+            with config_patch, call_patch:
+                _call_llm_for_tutorial("prompt")
+            mark_kb_fallback(_kb_fallback_reason("tutorial_llm_unusable"))
+            assert llm_provenance()["kb_fallback_reasons"] == [
+                "tutorial_llm_unusable:truncated"
+            ]
+        finally:
+            reset_llm_provenance()
+
+    def test_truncated_json_is_salvaged_without_a_retry(self) -> None:
+        from autoinfo.output import _call_llm_for_tutorial
+
+        truncated = (
+            '{"title":"t","learning_objectives":["a"],'
+            '"sections":[{"heading":"H","body":"B"}],"summary":"s"'
+        )
+        config_patch, call_patch = self._patches([_tutorial_response(truncated)])
+        with config_patch, call_patch as calls:
+            result = _call_llm_for_tutorial("prompt")
+
+        assert calls.call_count == 1
+        assert _tutorial_has_content(result)

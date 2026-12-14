@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.11](https://github.com/1StepMore/AutoInfo/compare/v1.39.10...v1.39.11) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 拆信封先于归一化 + 缺 Summary 不再判空壳（[#1114](https://github.com/1StepMore/AutoInfo/issues/1114)） ([#1117](https://github.com/1StepMore/AutoInfo/issues/1117)) ([d3de38e](https://github.com/1StepMore/AutoInfo/commit/d3de38e6e16909199f4cb604437b27c5d1861df4))
+
 ## [1.39.10](https://github.com/1StepMore/AutoInfo/compare/v1.39.9...v1.39.10) (2026-12-14)
 
 

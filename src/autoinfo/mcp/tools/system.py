@@ -31,7 +31,7 @@ def build_tools() -> list[Tool]:
         ),
         Tool(
             name="get_tool_count",
-            description="Return the number of registered MCP tools. Reads the live _full_tool_list() so the count always matches the declared surface. Use to sanity-check a server's tool inventory after configuration changes.",
+            description="Return MCP tool counts for this server. tools_count is the number of tools visible to the calling identity (matches list_tools()), tools_total is the full registered surface, and tools_hidden is the director-gated remainder (tools_total - tools_count). Use to sanity-check a server's tool inventory after configuration changes.",
             inputSchema={"type": "object", "properties": {}},
         ),
         Tool(
@@ -185,23 +185,32 @@ def _handle_health_check() -> dict[str, Any]:
     (``get_prometheus_metrics``, ``get_feeds``) carry the metadata block
     instead.
     """
-    from autoinfo.mcp.server import _TOOL_DISPATCH
+    from autoinfo.mcp.server import _visible_tool_count
 
     return success_response(
         {
             "status": "ok",
             "version": __version__,
-            "tools_count": len(_TOOL_DISPATCH),
+            "tools_count": _visible_tool_count(),
         }
     )
 
 
 def _handle_get_tool_count() -> dict[str, Any]:
-    """Return the number of registered MCP tools."""
-    from autoinfo.mcp.server import _TOOL_DISPATCH
+    """Return MCP tool counts for the current caller.
 
+    ``tools_count`` is what the caller can actually see via
+    ``list_tools()``; ``tools_total`` is the full registered surface and
+    ``tools_hidden`` is the director-gated remainder.
+    """
+    from autoinfo.mcp.server import _TOOL_DISPATCH, _visible_tool_count
+
+    visible = _visible_tool_count()
+    total = len(_TOOL_DISPATCH)
     return {
-        "tools_count": len(_TOOL_DISPATCH),
+        "tools_count": visible,
+        "tools_total": total,
+        "tools_hidden": total - visible,
     }
 
 

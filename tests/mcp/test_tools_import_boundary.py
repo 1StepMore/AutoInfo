@@ -29,13 +29,15 @@ from tests.mcp._source_corpus import MCP_DIR
 
 TOOLS_DIR = MCP_DIR / "tools"
 CONTEXT_PY = MCP_DIR / "context.py"
-# The plan allows exactly two escape hatches from a tools module back into the
+# The plan allows exactly three escape hatches from a tools module back into the
 # hub, keyed by the imported symbol (not the enclosing function):
-#   misc.py   -> call_tool      (validation scenarios re-enter the dispatcher)
-#   system.py -> _TOOL_DISPATCH (health/tool-count read the live registry)
+#   misc.py   -> call_tool           (validation scenarios re-enter the dispatcher)
+#   system.py -> _TOOL_DISPATCH     (health/tool-count read the live registry)
+#   system.py -> _visible_tool_count (health/tool-count read the caller-visible surface)
 FUNCTION_BODY_IMPORT_ALLOWLIST = {
     ("misc.py", "call_tool"),
     ("system.py", "_TOOL_DISPATCH"),
+    ("system.py", "_visible_tool_count"),
 }
 
 # Always bound by the import system in any module, so never an unresolved read.

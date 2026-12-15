@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.13](https://github.com/1StepMore/AutoInfo/compare/v1.39.12...v1.39.13) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** align tool counts with caller-visible discovery ([#1089](https://github.com/1StepMore/AutoInfo/issues/1089)) ([#1122](https://github.com/1StepMore/AutoInfo/issues/1122)) ([56ce20e](https://github.com/1StepMore/AutoInfo/commit/56ce20eadd42ece91fb0b9c0aed7e490fc8f0a23))
+
 ## [1.39.12](https://github.com/1StepMore/AutoInfo/compare/v1.39.11...v1.39.12) (2026-12-14)
 
 

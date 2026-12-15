@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.14](https://github.com/1StepMore/AutoInfo/compare/v1.39.13...v1.39.14) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** declare generate_report target_audience enum ([#1124](https://github.com/1StepMore/AutoInfo/issues/1124)) ([9572e19](https://github.com/1StepMore/AutoInfo/commit/9572e19581a5d7cf00b0e5d2e0596d78d55ebd7d)), refs [#1090](https://github.com/1StepMore/AutoInfo/issues/1090)
+
 ## [1.39.13](https://github.com/1StepMore/AutoInfo/compare/v1.39.12...v1.39.13) (2026-12-15)
 
 

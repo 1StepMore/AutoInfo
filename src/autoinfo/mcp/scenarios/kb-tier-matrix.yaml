@@ -154,6 +154,13 @@ steps:
   # The draft entry id is deterministic from domain + title slugging
   # ({{domain}}-draft-kb-tier-matrix-{{domain}}-draft) — referenced statically
   # by the promote step below.
+  #
+  # The summary must be an assertion the seeded raw content actually supports
+  # (#1130): promote_kb_draft re-checks it with G4 (summary vs draft body), and
+  # a meta-description of the scenario itself ("compiled by ... validation
+  # scenario") has no factual intersection with the raw text, so the judge
+  # flakes per domain.  Restating the raw facts (with {{domain}}) gives G4 a
+  # deterministic basis for every demo domain.
   - name: "create_kb_draft for {{domain}} writes 02-Draft"
     tool: create_kb_draft
     kind: mcp
@@ -161,7 +168,10 @@ steps:
       raw_ids:
         - "{{raw_id}}"
       title: "KB Tier Matrix {{domain}} Draft"
-      summary: "Draft compiled by the kb-tier-matrix validation scenario."
+      summary: >-
+        KB tier matrix raw source content for the {{domain}} demo domain,
+        reproducing the 01-Raw to 02-Draft to 03-Wiki write path for every
+        demo domain.
       tags:
         - "validation"
         - "kb-tier-matrix"

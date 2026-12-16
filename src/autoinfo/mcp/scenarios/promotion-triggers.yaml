@@ -71,17 +71,21 @@ steps:
                                                "G3-RelevanceScoring": g3})
       print("SEED_VAN_RAW " + raw.entry_id + " " + raw.tier)
       '
+    capture:
+      van_raw_id: 're:SEED_VAN_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_VAN_RAW medical-research-general-t9-trigger-vanished-entry 01-Raw"]
+      stdout_has: ["SEED_VAN_RAW medical-research-", "01-Raw"]
 
   - name: "create_kb_draft from first Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-trigger-vanished-entry
+        - "{{van_raw_id}}"
       title: "T9 Trigger Vanished Draft"
+    capture:
+      van_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -93,9 +97,9 @@ steps:
       python3 -c '
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-general-t9-trigger-vanished-entry")
+      meta = store.index.get_entry("{{van_raw_id}}")
       assert meta is not None, "seeded raw missing"
-      res = store.delete_entry("medical-research-general-t9-trigger-vanished-entry", actor="director")
+      res = store.delete_entry("{{van_raw_id}}", actor="director")
       print("PURGED_RAW " + str(res.get("deleted")))
       assert res.get("deleted") is True, res
       '
@@ -107,7 +111,7 @@ steps:
   - name: "promote refuses draft whose source is unresolvable (fail-fast)"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-trigger-vanished-draft
+      entry_id: "{{van_draft_id}}"
     expect:
       success: false
       error_code: "ValidationError"
@@ -120,10 +124,10 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-trigger-vanished-draft")
+      meta = store.index.get_entry("{{van_draft_id}}")
       assert meta is not None and meta.get("tier") == "02-Draft", meta
       print("VANISHED_TIER " + meta.get("tier", ""))
-      marker = pathlib.Path("knowledge/_failed/medical-research/medical-research-draft-t9-trigger-vanished-draft.md")
+      marker = pathlib.Path("knowledge/_failed/medical-research/{{van_draft_id}}.md")
       print("VANISHED_MARKER " + str(marker.is_file()))
       assert marker.is_file(), "expected _failed marker"
       '
@@ -159,17 +163,21 @@ steps:
                                                "G3-RelevanceScoring": g3})
       print("SEED_ELIG_RAW " + raw.entry_id + " " + raw.tier)
       '
+    capture:
+      elig_raw_id: 're:SEED_ELIG_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_ELIG_RAW medical-research-general-t9-trigger-eligible-entry 01-Raw"]
+      stdout_has: ["SEED_ELIG_RAW medical-research-", "01-Raw"]
 
   - name: "create_kb_draft from second Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-trigger-eligible-entry
+        - "{{elig_raw_id}}"
       title: "T9 Trigger Eligible Draft"
+    capture:
+      elig_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -177,7 +185,7 @@ steps:
   - name: "agent promote trigger promotes eligible draft"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-trigger-eligible-draft
+      entry_id: "{{elig_draft_id}}"
     expect:
       success: true
       data_has: ["status", "draft_id", "new_path"]
@@ -185,7 +193,7 @@ steps:
   - name: "re-promotion of the same entry is refused (idempotency)"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-trigger-eligible-draft
+      entry_id: "{{elig_draft_id}}"
     expect:
       success: false
       error_code: "ValidationError"
@@ -217,17 +225,21 @@ steps:
                               quality_results={"G1-SourceAuthority": g1,
                                                "G3-RelevanceScoring": g3})
       draft = store.create_kb_draft(raw_ids=[raw.entry_id], title="T9 Trigger Low Draft")
+      print("SEED_LOW_RAW " + raw.entry_id)
       print("SEED_LOW_DRAFT " + draft.entry_id + " " + draft.tier)
       '
+    capture:
+      low_raw_id: 're:SEED_LOW_RAW (\S+)'
+      low_draft_id: 're:SEED_LOW_DRAFT (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_LOW_DRAFT medical-research-draft-t9-trigger-low-draft 02-Draft"]
+      stdout_has: ["SEED_LOW_DRAFT medical-research-draft-", "02-Draft"]
 
   - name: "agent promote of below-threshold draft is refused"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-trigger-low-draft
+      entry_id: "{{low_draft_id}}"
     expect:
       success: false
       error_code: "ValidationError"
@@ -236,7 +248,7 @@ steps:
   - name: "director force_promote bypasses the admission gate"
     tool: force_promote
     arguments:
-      draft_id: medical-research-draft-t9-trigger-low-draft
+      draft_id: "{{low_draft_id}}"
       actor: director
     expect:
       success: true
@@ -286,12 +298,18 @@ steps:
           raise SystemExit(1)
       except PromotionRejected:
           pass
+      print("SEED_SWEEP_RAW " + raw_elig.entry_id + " " + raw_rej.entry_id)
       print("SEED_SWEEP " + draft_elig.entry_id + " " + draft_rej.entry_id)
       '
+    capture:
+      sweep_elig_raw_id: 're:SEED_SWEEP_RAW (\S+)'
+      sweep_rej_raw_id: 're:SEED_SWEEP_RAW \S+ (\S+)'
+      sweep_elig_draft_id: 're:SEED_SWEEP (\S+)'
+      sweep_rej_draft_id: 're:SEED_SWEEP \S+ (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_SWEEP t9-sweep-draft-t9-sweep-eligible-draft t9-sweep-draft-t9-sweep-rejected-draft"]
+      stdout_has: ["SEED_SWEEP t9-sweep-draft-"]
 
   - name: "promote_pending sweep promotes eligible, skips failed-marker draft"
     tool: promote_pending
@@ -308,13 +326,13 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      elig = store.index.get_entry("t9-sweep-draft-t9-sweep-eligible-draft")
+      elig = store.index.get_entry("{{sweep_elig_draft_id}}")
       assert elig is not None and elig.get("tier") == "03-Wiki", elig
       print("SWEEP_ELIGIBLE " + elig.get("tier", ""))
-      rej = store.index.get_entry("t9-sweep-draft-t9-sweep-rejected-draft")
+      rej = store.index.get_entry("{{sweep_rej_draft_id}}")
       assert rej is not None and rej.get("tier") == "02-Draft", rej
       print("SWEEP_REJECTED " + rej.get("tier", ""))
-      marker = pathlib.Path("knowledge/_failed/t9-sweep/t9-sweep-draft-t9-sweep-rejected-draft.md")
+      marker = pathlib.Path("knowledge/_failed/t9-sweep/{{sweep_rej_draft_id}}.md")
       print("SWEEP_MARKER " + str(marker.is_file()))
       assert marker.is_file(), "previously rejected draft must keep its marker"
       print("SWEEP_OK")
@@ -332,15 +350,15 @@ steps:
       from autoinfo.output import _filter_entries_by_content_preference
       # Real promoted state: eligible draft is 03-Wiki, vanished draft is 02-Draft.
       entries = [
-          {"entry_id": "medical-research-draft-t9-trigger-vanished-draft",
+          {"entry_id": "{{van_draft_id}}",
            "tier": "02-Draft", "relevance_score": 85.0},
-          {"entry_id": "medical-research-draft-t9-trigger-eligible-draft",
+          {"entry_id": "{{elig_draft_id}}",
            "tier": "03-Wiki", "relevance_score": 85.0},
       ]
       out = _filter_entries_by_content_preference(entries, "processed_only")
       ids = [e["entry_id"] for e in out]
       print("PRODUCT_ORDER " + ",".join(ids))
-      assert ids[0] == "medical-research-draft-t9-trigger-eligible-draft", (
+      assert ids[0] == "{{elig_draft_id}}", (
           "wiki (curated) must be consumed first: " + str(ids))
       assert out[0].get("source_tier") == "curated", out
       assert out[1].get("source_tier") == "fresh", out
@@ -349,7 +367,7 @@ steps:
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["PRODUCT_ORDER medical-research-draft-t9-trigger-eligible-draft,medical-research-draft-t9-trigger-vanished-draft", "PRODUCT_CURATED_FIRST_OK"]
+      stdout_has: ["PRODUCT_ORDER medical-research-draft-", "PRODUCT_CURATED_FIRST_OK"]
 
 # Always-run best-effort cleanup (never affects scenario status).  Director-
 # routed per T5 (03-Wiki append-only for non-directors).
@@ -361,15 +379,15 @@ cleanup_steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9-trigger-eligible-draft",
-             "medical-research-draft-t9-trigger-vanished-draft",
-             "medical-research-draft-t9-trigger-low-draft",
-             "medical-research-general-t9-trigger-eligible-entry",
-             "medical-research-general-t9-trigger-low-entry",
-             "t9-sweep-draft-t9-sweep-eligible-draft",
-             "t9-sweep-draft-t9-sweep-rejected-draft",
-             "t9-sweep-general-t9-sweep-eligible-entry",
-             "t9-sweep-general-t9-sweep-rejected-entry"]
+      ids = ["{{elig_draft_id}}",
+             "{{van_draft_id}}",
+             "{{low_draft_id}}",
+             "{{elig_raw_id}}",
+             "{{low_raw_id}}",
+             "{{sweep_elig_draft_id}}",
+             "{{sweep_rej_draft_id}}",
+             "{{sweep_elig_raw_id}}",
+             "{{sweep_rej_raw_id}}"]
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)
@@ -377,6 +395,15 @@ cleanup_steps:
               continue
           res = store.delete_entry(eid, actor="director")  # T5: director path
           removed.append(eid + ":" + str(res))
+      for did in ("{{van_draft_id}}", "{{low_draft_id}}"):
+          marker = pathlib.Path("knowledge/_failed/medical-research") / (did + ".md")
+          if marker.is_file():
+              marker.unlink()
+              removed.append(str(marker))
+      sweep_marker = pathlib.Path("knowledge/_failed/t9-sweep") / ("{{sweep_rej_draft_id}}" + ".md")
+      if sweep_marker.is_file():
+          sweep_marker.unlink()
+          removed.append(str(sweep_marker))
       for p in list(pathlib.Path("knowledge/_failed").rglob("*t9-trigger-*")):
           p.unlink(missing_ok=True)
           removed.append(str(p))

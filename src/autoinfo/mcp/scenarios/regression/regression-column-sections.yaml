@@ -45,13 +45,13 @@ steps:
            "source_url": "https://pubmed.ncbi.nlm.nih.gov/12345678/",
            "source_type": "api", "source_platform": "pubmed",
            "relevance_score": 92.0, "tags": json.dumps(["IVF", "embryo"]),
-           "tier": "01-Raw", "collected_at": "2026-07-15T10:00:00Z"},
+           "language": "en", "tier": "01-Raw", "collected_at": "2026-07-15T10:00:00Z"},
           {"entry_id": "e2", "title": "AI-driven embryo selection: a systematic review",
            "summary": "AI models show promise but lack prospective validation.",
            "source_url": "https://pubmed.ncbi.nlm.nih.gov/87654321/",
            "source_type": "api", "source_platform": "pubmed",
            "relevance_score": 85.0, "tags": json.dumps(["AI", "IVF"]),
-           "tier": "01-Raw", "collected_at": "2026-07-16T10:00:00Z"},
+           "language": "en", "tier": "01-Raw", "collected_at": "2026-07-16T10:00:00Z"},
       ]
       SYNTH = {
           "executive_summary": "This week column covers IVF time-lapse imaging and AI embryo selection.",
@@ -114,7 +114,7 @@ steps:
            "source_url": f"https://pubmed.ncbi.nlm.nih.gov/{10000000 + i}/",
            "source_type": "api", "source_platform": "pubmed",
            "relevance_score": 90.0 - i, "tags": json.dumps(["IVF", "embryo"]),
-           "tier": "01-Raw", "collected_at": "2026-07-15T10:00:00Z"}
+           "language": "en", "tier": "01-Raw", "collected_at": "2026-07-15T10:00:00Z"}
           for i in range(1, 11)
       ]
       SYNTH = {

@@ -87,11 +87,13 @@ steps:
               entry = store.store_entry(Item(id=f"med-{i}", source_name="pubmed", source_type="api",
                   source_url=f"https://example.com/ivf-{i}", title=title,
                   content=f"{title}. Relevant IVF content for the briefing.",
+                  language="en",
                   collected_at=iso(2), domain="medical-research", topic_tags=["IVF"]))
               created_ids.add(entry.entry_id)
           store.store_entry(Item(id="ai-0", source_name="arxiv", source_type="api",
               source_url="https://example.com/market", title="LLM market trends",
               content="Large language models dominate AI investment.",
+              language="en",
               collected_at=iso(3), domain="ai-commercial", topic_tags=["LLM"]))
 
           fake = FakeKB(store)
@@ -191,11 +193,13 @@ steps:
               source_url="https://example.com/ivf-0",
               title="Time-lapse imaging improves IVF outcomes",
               content="Time-lapse embryo imaging improves embryo selection in IVF cycles.",
+              language="en",
               collected_at=iso(1), domain="medical-research", topic_tags=["IVF"]))
           store.store_entry(Item(id="med-1", source_name="pubmed", source_type="api",
               source_url="https://example.com/ivf-1",
               title="AI embryo selection systematic review",
               content="AI models show promise but lack prospective validation in IVF.",
+              language="en",
               collected_at=iso(2), domain="medical-research", topic_tags=["IVF"]))
 
           fake = FakeKB(store)

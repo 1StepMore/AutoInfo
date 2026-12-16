@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.16](https://github.com/1StepMore/AutoInfo/compare/v1.39.15...v1.39.16) (2026-12-16)
+
+
+### Bug Fixes
+
+* **validation:** capture step outputs for scenario ids ([#1126](https://github.com/1StepMore/AutoInfo/issues/1126) family A) ([#1129](https://github.com/1StepMore/AutoInfo/issues/1129)) ([3730120](https://github.com/1StepMore/AutoInfo/commit/37301202231600ecf66eac42642c4e9c7ba1584b))
+
 ## [1.39.15](https://github.com/1StepMore/AutoInfo/compare/v1.39.14...v1.39.15) (2026-12-16)
 
 

@@ -1369,6 +1369,49 @@ def _validate_artifact_patterns(value: Any, file_name: str, where: str) -> None:
         )
 
 
+_CAPTURE_EXPR_PREFIXES = ("re", "json")
+
+
+def _validate_capture_spec(capture: Any, file_name: str, where: str) -> None:
+    """Validate a step's optional ``capture`` mapping (#1126).
+
+    ``capture`` maps a variable name to an expression ``re:<pattern>`` (search
+    the step's text output) or ``json:<dotted.path>`` (read a value out of an
+    mcp step's structured return).  Rejecting malformed specs at load time
+    keeps a typo from becoming a silent no-op at run time.
+    """
+    if not isinstance(capture, dict) or not capture:
+        raise ValueError(
+            f"Scenario file {file_name}, {where}: 'capture' must be a non-empty "
+            f"mapping of variable name to 're:<pattern>' / 'json:<path>', got {capture!r}"
+        )
+    for var_name, expr in capture.items():
+        if not isinstance(var_name, str) or not var_name:
+            raise ValueError(
+                f"Scenario file {file_name}, {where}: capture variable names must "
+                f"be non-empty strings, got {var_name!r}"
+            )
+        if not isinstance(expr, str) or ":" not in expr:
+            raise ValueError(
+                f"Scenario file {file_name}, {where}: capture '{var_name}' must be "
+                f"'re:<pattern>' or 'json:<dotted.path>', got {expr!r}"
+            )
+        prefix, _, payload = expr.partition(":")
+        if prefix not in _CAPTURE_EXPR_PREFIXES or not payload:
+            raise ValueError(
+                f"Scenario file {file_name}, {where}: capture '{var_name}' must be "
+                f"'re:<pattern>' or 'json:<dotted.path>', got {expr!r}"
+            )
+        if prefix == "re":
+            try:
+                re.compile(payload)
+            except re.error as exc:
+                raise ValueError(
+                    f"Scenario file {file_name}, {where}: capture '{var_name}' has "
+                    f"an invalid regex {payload!r}: {exc}"
+                ) from exc
+
+
 def _validate_steps(
     steps: list[Any],
     file_name: str,
@@ -1485,6 +1528,12 @@ def _validate_steps(
                     f"'collect_artifacts' under '{container_name}' is an "
                     "unknown placement — declare it directly on the step."
                 )
+
+        # Issue #1126: optional step-level ``capture`` (step output -> variable
+        # for later steps).  Shape is validated here; semantics live in
+        # ``_execute_scenario`` / ``_apply_captures``.
+        if "capture" in step:
+            _validate_capture_spec(step["capture"], file_name, f"{step_label}[{i}]")
 
         # Issue #138: per-step recovery steps.  Same shape as ``steps`` —
         # executed only when the primary step fails (assertion mismatch,
@@ -2040,6 +2089,7 @@ async def _execute_step_with_recovery(
     trace_id: str,
     step_id: str | None = None,
     identity: _StepIdentityAllocator | None = None,
+    captured: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute a step and, on failure, its ``recovery_steps`` (issue #138).
 
@@ -2063,8 +2113,15 @@ async def _execute_step_with_recovery(
     recovery and return unchanged.
     """
     start = time.monotonic()
-    sr = await _execute_step_timed(
-        step_def, dispatch, timeout, step_index, trace_id, step_id=step_id
+    variables: dict[str, str] = captured if captured is not None else {}
+    sr = await _execute_capturing_step(
+        step_def,
+        dispatch,
+        timeout,
+        step_index,
+        trace_id,
+        step_id=step_id,
+        variables=variables,
     )
     if sr["status"] != "failed":
         return sr
@@ -2077,7 +2134,15 @@ async def _execute_step_with_recovery(
         rec_index = identity.next_index() if identity is not None else step_index
         rec_id = f"{base_id}.recovery.{k}"
         recovery_results.append(
-            await _execute_step_timed(rdef, dispatch, timeout, rec_index, trace_id, step_id=rec_id)
+            await _execute_capturing_step(
+                rdef,
+                dispatch,
+                timeout,
+                rec_index,
+                trace_id,
+                step_id=rec_id,
+                variables=variables,
+            )
         )
     recovered = any(r["status"] == "passed" for r in recovery_results)
     sr = dict(sr)
@@ -2367,21 +2432,218 @@ def _substitute_domain(value: Any, domain: str) -> Any:
     return value
 
 
+# ---------------------------------------------------------------------------
+# Step-output capture (#1126 family A)
+# ---------------------------------------------------------------------------
+
+_CAPTURE_REF_RE = re.compile(r"\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}")
+
+
+class _UndefinedCaptureVariableError(ValueError):
+    """A step references a ``{{var}}`` that no earlier step captured."""
+
+    def __init__(self, name: str, step_name: str | None = None) -> None:
+        self.variable = name
+        where = f" in step '{step_name}'" if step_name else ""
+        super().__init__(f"undefined capture variable '{name}' referenced{where}")
+
+
+class _CaptureError(ValueError):
+    """A ``capture`` expression did not match the step's output."""
+
+
+def _substitute_captured(
+    value: Any,
+    variables: dict[str, str],
+    step_name: str | None = None,
+) -> Any:
+    """Deep-substitute captured ``{{var}}`` references with their values.
+
+    ``{{domain}}`` is reserved for the matrix expansion (``_substitute_domain``)
+    and is deliberately left untouched here so non-matrix scenarios keep their
+    historic behaviour.  Any other unknown reference raises
+    :class:`_UndefinedCaptureVariableError` naming the variable instead of being
+    silently left in place.
+    """
+
+    def _replace(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name == "domain":
+            return match.group(0)
+        if name not in variables:
+            raise _UndefinedCaptureVariableError(name, step_name)
+        return variables[name]
+
+    if isinstance(value, str):
+        return _CAPTURE_REF_RE.sub(_replace, value)
+    if isinstance(value, dict):
+        return {
+            k: _substitute_captured(v, variables, step_name=step_name) for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_substitute_captured(v, variables, step_name=step_name) for v in value]
+    return value
+
+
+def _resolve_step_capture_refs(
+    step_def: dict[str, Any],
+    variables: dict[str, str],
+) -> dict[str, Any]:
+    """Return a copy of *step_def* with captured refs resolved.
+
+    Substitution covers mcp ``arguments`` (every string in the nested
+    dict/list) and cli ``command``.  A recovery step is resolved when it is
+    actually executed (``_execute_capturing_step``), not eagerly here — an
+    unexecuted recovery step must not turn a passing primary step into a
+    failure just because it references a variable a later step will capture.
+    """
+    resolved = copy.deepcopy(step_def)
+    name = resolved.get("name")
+    kind = resolved.get("kind", "mcp")
+    if kind == "mcp" and "arguments" in resolved:
+        resolved["arguments"] = _substitute_captured(
+            resolved["arguments"], variables, step_name=name
+        )
+    elif kind == "cli" and "command" in resolved:
+        resolved["command"] = _substitute_captured(resolved["command"], variables, step_name=name)
+    return resolved
+
+
+def _capture_text(step_def: dict[str, Any], sr: dict[str, Any]) -> str:
+    """The text a ``re:`` capture searches: cli merged output or serialized mcp return."""
+    env = sr.get("detail")
+    if step_def.get("kind", "mcp") == "cli" and isinstance(env, dict):
+        data = env.get("data")
+        if isinstance(data, dict):
+            return f"{data.get('stdout') or ''}\n{data.get('stderr') or ''}"
+    return json.dumps(env, ensure_ascii=False, default=str)
+
+
+def _json_path_value(root: Any, dotted: str) -> Any:
+    """Walk *dotted* (``data.entry_id``) through dicts / list indices."""
+    current = root
+    for part in dotted.split("."):
+        if isinstance(current, dict) and part in current:
+            current = current[part]
+        elif isinstance(current, list) and part.isdigit() and int(part) < len(current):
+            current = current[int(part)]
+        else:
+            raise KeyError(dotted)
+    return current
+
+
+def _apply_captures(
+    capture: dict[str, str],
+    step_def: dict[str, Any],
+    sr: dict[str, Any],
+    variables: dict[str, str],
+) -> None:
+    """Evaluate *capture* against a passed step and store the values.
+
+    All expressions are evaluated into a temporary mapping first: a later
+    expression failing must not leave earlier variables half-captured.
+    """
+    step_name = sr.get("name") or step_def.get("name")
+    pending: dict[str, str] = {}
+    text = _capture_text(step_def, sr)
+    for var_name, expr in capture.items():
+        prefix, _, payload = expr.partition(":")
+        if prefix == "re":
+            match = re.search(payload, text)
+            if match is None:
+                raise _CaptureError(
+                    f"capture '{var_name}' pattern not found (step '{step_name}')"
+                )
+            value = match.group(1) if match.groups() else match.group(0)
+        elif prefix == "json":
+            try:
+                value = _json_path_value(sr.get("detail"), payload)
+            except KeyError:
+                raise _CaptureError(
+                    f"capture '{var_name}' json path '{payload}' not found "
+                    f"(step '{step_name}')"
+                ) from None
+        else:  # pragma: no cover - load-time validation rejects this
+            raise _CaptureError(
+                f"capture '{var_name}' has unknown expression prefix '{prefix}'"
+            )
+        pending[var_name] = str(value)
+    variables.update(pending)
+
+
+async def _execute_capturing_step(
+    step_def: dict[str, Any],
+    dispatch: Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]] | None,
+    timeout: float,
+    step_index: int,
+    trace_id: str,
+    step_id: str | None,
+    variables: dict[str, str],
+) -> dict[str, Any]:
+    """Execute one step, resolving captured refs and applying its ``capture``.
+
+    An undefined ``{{var}}`` reference fails the step before execution; a
+    ``capture`` expression that does not match the (passed) step's output
+    turns the step into a failure carrying the capture error.
+    """
+    try:
+        resolved = _resolve_step_capture_refs(step_def, variables)
+    except _UndefinedCaptureVariableError as exc:
+        return _decorate_step_result(
+            {
+                "name": step_def["name"],
+                "tool": step_def.get("tool")
+                or step_def.get("command")
+                or step_def.get("url", step_def.get("kind", "mcp")),
+                "status": "failed",
+                "detail": str(exc),
+            },
+            step_def,
+            step_index,
+            trace_id,
+            0.0,
+            step_id=step_id,
+        )
+    sr = await _execute_step_timed(
+        resolved,
+        dispatch,
+        timeout,
+        step_index,
+        trace_id,
+        step_id=step_id,
+    )
+    capture = step_def.get("capture")
+    if capture and sr.get("status") == "passed":
+        try:
+            _apply_captures(capture, step_def, sr, variables)
+        except _CaptureError as exc:
+            sr = dict(sr)
+            sr["status"] = "failed"
+            sr["detail"] = str(exc)
+    return sr
+
+
 def _scenario_for_domain(scenario: dict[str, Any], domain: str) -> dict[str, Any]:
     """Deep-copy *scenario* with ``{{domain}}`` substituted in mcp step args.
 
     Substitution applies to ``kind: mcp`` steps only — ``kind: cli`` and
     ``kind: http`` steps ignore it (their ``command`` / ``url`` fields are
-    never rewritten).  Covers the main ``steps`` plus ``cleanup_steps`` and
-    per-step ``recovery_steps``.  ``expect`` blocks are left untouched:
-    assertions assert on behaviour, not on the substituted value.
+    never rewritten).  ``capture`` expressions are substituted for every kind
+    (a capture pattern may name the matrix domain, #1126).  Covers the main
+    ``steps`` plus ``cleanup_steps`` and per-step ``recovery_steps``.
+    ``expect`` blocks are left untouched: assertions assert on behaviour,
+    not on the substituted value.
     """
     scenario_d = copy.deepcopy(scenario)
     steps = [*scenario_d.get("steps", []), *scenario_d.get("cleanup_steps", [])]
     for step in steps:
+        if "capture" in step:
+            step["capture"] = _substitute_domain(step["capture"], domain)
         if step.get("kind", "mcp") == "mcp" and "arguments" in step:
             step["arguments"] = _substitute_domain(step["arguments"], domain)
         for rdef in step.get("recovery_steps", []) or []:
+            if "capture" in rdef:
+                rdef["capture"] = _substitute_domain(rdef["capture"], domain)
             if rdef.get("kind", "mcp") == "mcp" and "arguments" in rdef:
                 rdef["arguments"] = _substitute_domain(rdef["arguments"], domain)
     return scenario_d
@@ -2719,6 +2981,10 @@ async def _execute_scenario(
     # recovery/cleanup steps draw from this allocator so no two steps of the
     # run share a ``step_index``.
     identity = _StepIdentityAllocator(len(scenario["steps"]))
+    # #1126: capture variables are scoped to this scenario execution.  A
+    # matrix run calls ``_execute_scenario`` once per domain, so each sub-run
+    # gets an isolated namespace (no cross-domain bleed).
+    captured: dict[str, str] = {}
 
     for step_idx, step_def in selected:
         sr = await _execute_step_with_recovery(
@@ -2729,6 +2995,7 @@ async def _execute_scenario(
             trace_id,
             step_id=str(step_idx),
             identity=identity,
+            captured=captured,
         )
         _count_step_result(sr, counts)
         step_results.append(sr)
@@ -2829,6 +3096,7 @@ async def _execute_scenario(
                 trace_id,
                 step_id=f"cleanup.{cleanup_no}",
                 identity=identity,
+                captured=captured,
             )
             _count_step_result(sr, cleanup_counts)
             cleanup_results.append(sr)

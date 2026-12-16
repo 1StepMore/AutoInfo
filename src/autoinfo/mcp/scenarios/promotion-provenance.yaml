@@ -47,17 +47,21 @@ steps:
                                                "G3-RelevanceScoring": g3})
       print("SEED_RAW " + raw.entry_id + " " + raw.tier)
       '
+    capture:
+      raw_id: 're:SEED_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_RAW medical-research-general-t9-provenance-entry 01-Raw"]
+      stdout_has: ["SEED_RAW medical-research-", "01-Raw"]
 
   - name: "create_kb_draft from seeded Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-provenance-entry
+        - "{{raw_id}}"
       title: "T9 Provenance Draft"
+    capture:
+      draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -65,7 +69,7 @@ steps:
   - name: "promote_kb_draft promotes the draft"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-provenance-draft
+      entry_id: "{{draft_id}}"
     expect:
       success: true
       data_has: ["status", "draft_id", "new_path"]
@@ -77,7 +81,7 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-provenance-draft")
+      meta = store.index.get_entry("{{draft_id}}")
       if meta is None or meta.get("tier") != "03-Wiki":
           print("PROV_TIER wrong: " + str(meta))
           raise SystemExit(1)
@@ -101,7 +105,7 @@ steps:
   - name: "get_kb_entry reads the promoted entry back"
     tool: get_kb_entry
     arguments:
-      entry_id: medical-research-draft-t9-provenance-draft
+      entry_id: "{{draft_id}}"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -109,7 +113,7 @@ steps:
   - name: "re-promotion of an already-promoted entry is refused"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-provenance-draft
+      entry_id: "{{draft_id}}"
     expect:
       success: false
       error_code: "ValidationError"
@@ -124,8 +128,8 @@ cleanup_steps:
       python3 -c '
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9-provenance-draft",
-             "medical-research-general-t9-provenance-entry"]
+      ids = ["{{draft_id}}",
+             "{{raw_id}}"]
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)

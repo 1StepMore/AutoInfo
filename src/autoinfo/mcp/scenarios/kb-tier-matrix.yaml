@@ -129,23 +129,25 @@ steps:
           assert entry is not None and entry.tier == "01-Raw", d
           print("SEED_RAW " + entry.entry_id + " " + entry.tier)
       '
+    capture:
+      raw_id: 're:SEED_RAW ({{domain}}-\S+) 01-Raw'
     expect:
       success: true
       exit_code: 0
       stdout_has:
-        - "SEED_RAW medical-research-general-kb-tier-matrix-medical-research-raw 01-Raw"
-        - "SEED_RAW ai-commercial-general-kb-tier-matrix-ai-commercial-raw 01-Raw"
-        - "SEED_RAW financial-intelligence-general-kb-tier-matrix-financial-intelligence-raw 01-Raw"
-        - "SEED_RAW tech-ai-developer-general-kb-tier-matrix-tech-ai-developer-raw 01-Raw"
-        - "SEED_RAW language-learning-general-kb-tier-matrix-language-learning-raw 01-Raw"
-        - "SEED_RAW online-video-general-kb-tier-matrix-online-video-raw 01-Raw"
-        - "SEED_RAW financial-news-general-kb-tier-matrix-financial-news-raw 01-Raw"
-        - "SEED_RAW online-education-general-kb-tier-matrix-online-education-raw 01-Raw"
-        - "SEED_RAW legal-compliance-general-kb-tier-matrix-legal-compliance-raw 01-Raw"
-        - "SEED_RAW general-news-general-kb-tier-matrix-general-news-raw 01-Raw"
-        - "SEED_RAW gaming-general-kb-tier-matrix-gaming-raw 01-Raw"
-        - "SEED_RAW b2b-general-kb-tier-matrix-b2b-raw 01-Raw"
-        - "SEED_RAW retail-general-kb-tier-matrix-retail-raw 01-Raw"
+        - "SEED_RAW medical-research-"
+        - "SEED_RAW ai-commercial-"
+        - "SEED_RAW financial-intelligence-"
+        - "SEED_RAW tech-ai-developer-"
+        - "SEED_RAW language-learning-"
+        - "SEED_RAW online-video-"
+        - "SEED_RAW financial-news-"
+        - "SEED_RAW online-education-"
+        - "SEED_RAW legal-compliance-"
+        - "SEED_RAW general-news-"
+        - "SEED_RAW gaming-"
+        - "SEED_RAW b2b-"
+        - "SEED_RAW retail-"
 
   # ---- 02-Draft (agent-writable tier) ---------------------------------------
   # create_kb_draft compiles the seeded 01-Raw entry into a 02-Draft file.
@@ -157,12 +159,14 @@ steps:
     kind: mcp
     arguments:
       raw_ids:
-        - "{{domain}}-general-kb-tier-matrix-{{domain}}-raw"
+        - "{{raw_id}}"
       title: "KB Tier Matrix {{domain}} Draft"
       summary: "Draft compiled by the kb-tier-matrix validation scenario."
       tags:
         - "validation"
         - "kb-tier-matrix"
+    capture:
+      draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -175,7 +179,7 @@ steps:
     tool: promote_kb_draft
     kind: mcp
     arguments:
-      entry_id: "{{domain}}-draft-kb-tier-matrix-{{domain}}-draft"
+      entry_id: "{{draft_id}}"
     expect:
       success: true
       data_has: ["status", "draft_id", "new_path"]
@@ -199,19 +203,18 @@ cleanup_steps:
                  "general-news", "gaming", "b2b", "retail"]
       store = KBStore()
       removed = []
+      for eid in ("{{draft_id}}", "{{raw_id}}"):
+          meta = store.index.get_entry(eid)
+          if meta is None:
+              continue
+          res = store.delete_entry(eid, actor="director")  # T5: director path
+          removed.append(eid + ":" + str(res))
+      _did = "{{draft_id}}"
+      _marker = Path("knowledge/_failed") / _did.split("-draft-")[0] / (_did + ".md")
+      if _marker.is_file():
+          _marker.unlink()
+          removed.append(str(_marker))
       for d in domains:
-          raw_id = d + "-general-kb-tier-matrix-" + d + "-raw"
-          wiki_id = d + "-draft-kb-tier-matrix-" + d + "-draft"
-          marker = "https://kb-tier-matrix.autoinfo.dev/" + d + "/raw"
-          for eid in (wiki_id, raw_id):
-              meta = store.index.get_entry(eid)
-              if meta is None:
-                  continue
-              if str(meta.get("source_url", "")) != marker:
-                  print("REFUSE " + eid)
-                  continue
-              res = store.delete_entry(eid, actor="director")  # T5: director path
-              removed.append(eid + ":" + str(res))
           for p in list(Path("knowledge/_failed/" + d).glob("*kb-tier-matrix-*")):
               p.unlink(missing_ok=True)
               removed.append(str(p))

@@ -62,17 +62,21 @@ steps:
       print("SEED_LOW_RAW " + entry.entry_id + " " + entry.tier)
       assert entry.tier == "01-Raw"
       '
+    capture:
+      low_raw_id: 're:SEED_LOW_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_LOW_RAW", "medical-research-general-t9-admission-low-score-entry"]
+      stdout_has: ["SEED_LOW_RAW", "medical-research-"]
 
   - name: "create_kb_draft from low-score Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-admission-low-score-entry
+        - "{{low_raw_id}}"
       title: "T9 Admission Low Score Draft"
+    capture:
+      low_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -80,10 +84,10 @@ steps:
   - name: "promote_kb_draft rejects below-threshold draft (error envelope)"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-admission-low-score-draft
+      entry_id: "{{low_draft_id}}"
     expect:
       success: false
-      error_code: "InternalError"
+      error_code: "ValidationError"
       error_actionable: true
 
   - name: "typed rejection reasons + _failed marker + draft preserved"
@@ -94,7 +98,7 @@ steps:
       from autoinfo.kb import KBStore, PromotionRejected
       store = KBStore()
       try:
-          store.promote_kb_draft(draft_id="medical-research-draft-t9-admission-low-score-draft")
+          store.promote_kb_draft(draft_id="{{low_draft_id}}")
           print("ADMISSION_ALLOWED unexpected")
           raise SystemExit(1)
       except PromotionRejected as exc:
@@ -102,10 +106,10 @@ steps:
           print("ADMISSION_REASONS " + ",".join(sorted(reasons)))
           assert "source-score-below-threshold" in reasons, reasons
           assert "relevance-below-threshold" in reasons, reasons
-      meta = store.index.get_entry("medical-research-draft-t9-admission-low-score-draft")
+      meta = store.index.get_entry("{{low_draft_id}}")
       assert meta is not None and meta.get("tier") == "02-Draft", meta
       print("DRAFT_TIER " + meta.get("tier", ""))
-      marker = pathlib.Path("knowledge/_failed/medical-research/medical-research-draft-t9-admission-low-score-draft.md")
+      marker = pathlib.Path("knowledge/_failed/medical-research/{{low_draft_id}}.md")
       print("FAILED_MARKER " + str(marker.is_file()))
       assert marker.is_file(), "expected _failed marker"
       wiki_paths = list(pathlib.Path("knowledge/medical-research/03-Wiki").rglob("*t9-admission-low-score-draft*"))
@@ -145,17 +149,21 @@ steps:
       print("SEED_HI_RAW " + entry.entry_id + " " + entry.tier)
       assert entry.tier == "01-Raw"
       '
+    capture:
+      hi_raw_id: 're:SEED_HI_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_HI_RAW", "medical-research-general-t9-admission-high-score-entry"]
+      stdout_has: ["SEED_HI_RAW", "medical-research-"]
 
   - name: "create_kb_draft from above-threshold Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-admission-high-score-entry
+        - "{{hi_raw_id}}"
       title: "T9 Admission High Score Draft"
+    capture:
+      hi_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -163,7 +171,7 @@ steps:
   - name: "promote_kb_draft admits above-threshold draft"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-admission-high-score-draft
+      entry_id: "{{hi_draft_id}}"
     expect:
       success: true
       data_has: ["status", "draft_id", "new_path"]
@@ -174,7 +182,7 @@ steps:
       python3 -c '
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-admission-high-score-draft")
+      meta = store.index.get_entry("{{hi_draft_id}}")
       if meta is None or meta.get("tier") != "03-Wiki":
           print("ADMITTED_WIKI missing or wrong tier: " + str(meta))
           raise SystemExit(1)
@@ -195,10 +203,10 @@ cleanup_steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9-admission-low-score-draft",
-             "medical-research-draft-t9-admission-high-score-draft",
-             "medical-research-general-t9-admission-low-score-entry",
-             "medical-research-general-t9-admission-high-score-entry"]
+      ids = ["{{low_draft_id}}",
+             "{{hi_draft_id}}",
+             "{{low_raw_id}}",
+             "{{hi_raw_id}}"]
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)
@@ -206,6 +214,11 @@ cleanup_steps:
               continue
           res = store.delete_entry(eid, actor="director")  # T5: director path
           removed.append(eid + ":" + str(res))
+      for did in ("{{low_draft_id}}", "{{hi_draft_id}}"):
+          marker = pathlib.Path("knowledge/_failed/medical-research") / (did + ".md")
+          if marker.is_file():
+              marker.unlink()
+              removed.append(str(marker))
       for p in list(pathlib.Path("knowledge/_failed/medical-research").glob("*t9-admission-*")):
           p.unlink(missing_ok=True)
           removed.append(str(p))

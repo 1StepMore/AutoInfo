@@ -54,13 +54,13 @@ steps:
            "summary": "Time-lapse imaging improves live birth rates in IVF.",
            "source_url": "https://example.com/ivf-1", "source_type": "api",
            "source_platform": "pubmed", "relevance_score": 92.0,
-           "tags": json.dumps(["IVF", "embryo"]), "tier": "01-Raw",
+           "tags": json.dumps(["IVF", "embryo"]), "language": "en", "tier": "01-Raw",
            "collected_at": "2026-07-15T10:00:00Z"},
           {"entry_id": "e2", "title": "AI embryo selection: a systematic review",
            "summary": "AI models show promise but lack prospective validation.",
            "source_url": "https://example.com/ivf-2", "source_type": "api",
            "source_platform": "pubmed", "relevance_score": 85.0,
-           "tags": json.dumps(["AI", "IVF"]), "tier": "01-Raw",
+           "tags": json.dumps(["AI", "IVF"]), "language": "en", "tier": "01-Raw",
            "collected_at": "2026-07-16T10:00:00Z"},
       ]
       SYNTH = {
@@ -151,13 +151,13 @@ steps:
            "summary": "Time-lapse imaging improves live birth rates in IVF.",
            "source_url": "https://example.com/ivf-1", "source_type": "api",
            "source_platform": "pubmed", "relevance_score": 92.0,
-           "tags": json.dumps(["IVF", "embryo"]), "tier": "01-Raw",
+           "tags": json.dumps(["IVF", "embryo"]), "language": "en", "tier": "01-Raw",
            "collected_at": "2026-07-15T10:00:00Z"},
           {"entry_id": "e2", "title": "AI embryo selection: a systematic review",
            "summary": "AI models show promise but lack prospective validation.",
            "source_url": "https://example.com/ivf-2", "source_type": "api",
            "source_platform": "pubmed", "relevance_score": 85.0,
-           "tags": json.dumps(["AI", "IVF"]), "tier": "01-Raw",
+           "tags": json.dumps(["AI", "IVF"]), "language": "en", "tier": "01-Raw",
            "collected_at": "2026-07-16T10:00:00Z"},
       ]
       SYNTH = {

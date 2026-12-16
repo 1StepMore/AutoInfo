@@ -72,17 +72,8 @@ from autoinfo.mcp.validation import load_scenarios, run_scenario
 #   (b) the scenario asserts a wall-clock threshold that a shared runner
 #       cannot reproduce, so it measures runner load rather than the code.
 KNOWN_RED_BASELINE: dict[str, str] = {
-    # -- (a) hardcoded-date time-bomb: entry now exceeds freshness -----------
-    "fault-injection": (
-        "time-bomb: the seeded entry's collected_at 2026-08-01 is now older "
-        "than the ai-commercial freshness threshold, so generate_digest raises "
-        "StaleSourceError before the injected fault path runs"
-    ),
-    "regression-magazine-editorial": (
-        "time-bomb: the seeded entries' collected_at 2026-07-29 is now older "
-        "than the general-news freshness threshold, so generate_digest raises "
-        "StaleSourceError"
-    ),
+    # Currently empty: the two (a)-class time-bomb fixtures (fault-injection,
+    # regression-magazine-editorial) were refreshed with dynamic dates in #1126.
     # perf-concurrency used to live here (machine-dependent ratio). Its
     # criterion is now core-aware: CONCURRENCY = min(10, cpu_count) with a 2.0
     # threshold (1.6 at two cores), so it passes on 2-4 core runners and is a

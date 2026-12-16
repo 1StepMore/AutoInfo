@@ -34,6 +34,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, shutil, tempfile
+      from datetime import datetime, timedelta, timezone
       from pathlib import Path
       from unittest.mock import MagicMock, patch
       from autoinfo.output import PRODUCT_TEMPLATES, generate_digest
@@ -44,13 +45,15 @@ steps:
            "source_url": "https://www.theatlantic.com/tech/archive/2026/07/ai-newsrooms/",
            "source_type": "rss", "source_platform": "the-atlantic",
            "relevance_score": 91.0, "tags": json.dumps(["AI", "journalism"]),
-           "tier": "01-Raw", "collected_at": "2026-07-29T10:00:00Z"},
+           "language": "en", "tier": "01-Raw",
+           "collected_at": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()},
           {"entry_id": "e2", "title": "Why Wired Readers Trust Slow Journalism",
            "summary": "Long-form reporting builds trust in an age of speed.",
            "source_url": "https://www.wired.com/story/slow-journalism-trust/",
            "source_type": "rss", "source_platform": "wired",
            "relevance_score": 84.0, "tags": json.dumps(["journalism", "trust"]),
-           "tier": "01-Raw", "collected_at": "2026-07-29T11:00:00Z"},
+           "language": "en", "tier": "01-Raw",
+           "collected_at": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()},
       ]
       SYNTH = {
           "executive_summary": "Magazine coverage spans AI in newsrooms and slow journalism.",
@@ -100,6 +103,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, shutil, tempfile
+      from datetime import datetime, timedelta, timezone
       from pathlib import Path
       from unittest.mock import MagicMock, patch
       from autoinfo.output import PRODUCT_TEMPLATES, generate_digest
@@ -110,7 +114,8 @@ steps:
            "source_url": "https://www.theatlantic.com/tech/archive/2026/07/ai-newsrooms/",
            "source_type": "rss", "source_platform": "the-atlantic",
            "relevance_score": 91.0, "tags": json.dumps(["AI", "journalism"]),
-           "tier": "01-Raw", "collected_at": "2026-07-29T10:00:00Z"},
+           "language": "en", "tier": "01-Raw",
+           "collected_at": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()},
       ]
       SYNTH = {
           "executive_summary": "Magazine coverage spans AI in newsrooms.",

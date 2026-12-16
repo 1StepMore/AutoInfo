@@ -45,6 +45,7 @@ steps:
           "source_platform": "producthunt",
           "domain": "b2b",
           "relevance_score": 80.0,
+          "language": "en",
           "tier": "01-Raw",
           "collected_at": "2026-08-25T10:00:00Z",
       }
@@ -57,6 +58,7 @@ steps:
           "source_platform": "producthunt",
           "domain": "b2b",
           "relevance_score": 90.0,
+          "language": "en",
           "tier": "01-Raw",
           "collected_at": "2026-08-25T10:00:00Z",
       }

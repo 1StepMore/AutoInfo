@@ -29,6 +29,8 @@ steps:
     arguments:
       domain: medical-research
       gate: G0-TestScratch
+      allow_hard_downgrade: true
+      reason: "validation scratch gate: G0-TestScratch is a temporary test gate, safe to downgrade"
       config:
         category: soft
         action: flag

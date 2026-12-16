@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.15](https://github.com/1StepMore/AutoInfo/compare/v1.39.14...v1.39.15) (2026-12-16)
+
+
+### Bug Fixes
+
+* **scenarios:** refresh stale validation fixtures for [#1126](https://github.com/1StepMore/AutoInfo/issues/1126) (language / dates / hard-gate downgrade) ([#1127](https://github.com/1StepMore/AutoInfo/issues/1127)) ([1278c76](https://github.com/1StepMore/AutoInfo/commit/1278c7687e31c56c51becad2dddbf14293e8d2a3))
+
 ## [1.39.14](https://github.com/1StepMore/AutoInfo/compare/v1.39.13...v1.39.14) (2026-12-15)
 
 

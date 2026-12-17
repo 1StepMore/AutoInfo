@@ -254,6 +254,84 @@ class TestRenderVideoScaffoldIntegration:
 
 
 # ---------------------------------------------------------------------------
+# #1147 — source attribution must not be appended to the video JSON blob
+# ---------------------------------------------------------------------------
+
+
+class TestVideoAttributionNotAppended:
+    """#1147: video renders a JSON blob, not prose.
+
+    When the domain has used sources, ``generate_report`` used to append the
+    attribution footer (which contains an em-dash, U+2014) to the blob.  The
+    blob then stopped parsing as JSON and ``_persist_output`` fell through to
+    ``base64.b64decode`` → ``ValueError``.
+    """
+
+    def test_used_sources_keep_video_json_blob_parseable(self) -> None:
+        from autoinfo.config import SourceConfig
+        from autoinfo.output import generate_report
+        from tests._freshness import fresh_iso
+
+        entry = {
+            "entry_id": "e-1147",
+            "title": "Video entry",
+            "summary": "Summary for the video.",
+            "source_url": "https://example.com/article",
+            "source_type": "rss",
+            "source_platform": "example",
+            "language": "en",
+            "relevance_score": 90.0,
+            "tags": "[]",
+            "tier": "01-Raw",
+            "collected_at": fresh_iso(1),
+        }
+        blob = json.dumps(
+            {
+                "status": "ok",
+                "output_type": "video",
+                "video_path": "/tmp/report.mp4",
+                "format": "mp4",
+            },
+            indent=2,
+        )
+        source = SourceConfig(name="Example Source", url=entry["source_url"])
+
+        with (
+            patch("autoinfo.output.KBStore") as kb_cls,
+            patch(
+                "autoinfo.output._group_by_theme",
+                return_value=[{"theme": "Theme", "description": "Desc", "entries": [entry]}],
+            ),
+            patch(
+                "autoinfo.output._generate_executive_summary",
+                return_value={
+                    "executive_summary": "Summary.",
+                    "key_findings": [],
+                    "recommendations": [],
+                },
+            ),
+            patch("autoinfo.output._call_llm_for_report_synthesis", return_value=""),
+            patch("autoinfo.output._render_video_scaffold", return_value=blob),
+            patch(
+                "autoinfo.output._get_domain_source_configs",
+                return_value=[source],
+            ),
+        ):
+            kb = MagicMock()
+            kb.list_entries.return_value = [entry]
+            kb_cls.return_value = kb
+            rendered = generate_report(
+                domain="medical-research", period="weekly", format="video"
+            )
+
+        parsed = json.loads(rendered)
+        assert parsed["video_path"] == "/tmp/report.mp4"
+        # The attribution footer must not be glued to the JSON payload.
+        assert "Source:" not in rendered
+        assert "Example Source" not in rendered
+
+
+# ---------------------------------------------------------------------------
 # Real-render smoke tests (skipped when env unavailable)
 # ---------------------------------------------------------------------------
 

@@ -102,9 +102,10 @@ def test_kb_promote_steps_and_cleanup() -> None:
     assert isinstance(cleanup, list) and len(cleanup) >= 1
     cleanup_cmd = cleanup[0]["command"]
     # Cleanup must purge the promoted 03-Wiki entry AND the original 01-Raw
-    # entries (promotion keeps the draft's entry_id in 03-Wiki).
-    assert "medical-research-general-t9-kbp-pass-entry" in cleanup_cmd
-    assert "medical-research-draft-t9-kbp-pass-draft" in cleanup_cmd
+    # entries (promotion keeps the draft's entry_id in 03-Wiki) via the ids
+    # captured at run time (#1134: #695 ids are date+fingerprint, not slugs).
+    for var in ("pass_raw_id", "pass_draft_id", "reject_raw_id", "reject_draft_id"):
+        assert f"{{{{{var}}}}}" in cleanup_cmd
     # T5 alignment: deletes run through the director path (03-Wiki is
     # append-only; non-director deletes are refused).
     assert 'actor="director"' in cleanup_cmd

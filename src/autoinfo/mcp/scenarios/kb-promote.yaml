@@ -71,17 +71,21 @@ steps:
       print("SEED_PASS_RAW " + entry.entry_id + " " + entry.tier)
       assert entry.tier == "01-Raw"
       '
+    capture:
+      pass_raw_id: 're:SEED_PASS_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_PASS_RAW", "medical-research-general-t9-kbp-pass-entry", "01-Raw"]
+      stdout_has: ["SEED_PASS_RAW", "medical-research-", "01-Raw"]
 
   - name: "create_kb_draft creates Draft from pass Raw (carries scores)"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-kbp-pass-entry
+        - "{{pass_raw_id}}"
       title: "T9 KBP Pass Draft"
+    capture:
+      pass_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -89,7 +93,7 @@ steps:
   - name: "promote_kb_draft admits eligible draft to 03-Wiki"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-kbp-pass-draft
+      entry_id: "{{pass_draft_id}}"
     expect:
       success: true
       data_has: ["status", "draft_id", "new_path"]
@@ -101,7 +105,7 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-kbp-pass-draft")
+      meta = store.index.get_entry("{{pass_draft_id}}")
       if meta is None:
           print("WIKI_ENTRY missing")
           raise SystemExit(1)
@@ -140,17 +144,21 @@ steps:
       print("SEED_REJECT_RAW " + entry.entry_id + " " + entry.tier)
       assert entry.tier == "01-Raw"
       '
+    capture:
+      reject_raw_id: 're:SEED_REJECT_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_REJECT_RAW", "medical-research-general-t9-kbp-reject-entry", "01-Raw"]
+      stdout_has: ["SEED_REJECT_RAW", "medical-research-", "01-Raw"]
 
   - name: "create_kb_draft creates Draft from provenance-less Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9-kbp-reject-entry
+        - "{{reject_raw_id}}"
       title: "T9 KBP Reject Draft"
+    capture:
+      reject_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -158,10 +166,10 @@ steps:
   - name: "promote_kb_draft rejects draft whose source lacks source_url"
     tool: promote_kb_draft
     arguments:
-      entry_id: medical-research-draft-t9-kbp-reject-draft
+      entry_id: "{{reject_draft_id}}"
     expect:
       success: false
-      error_code: "InternalError"
+      error_code: "ValidationError"
       error_actionable: true
 
   - name: "verify rejection: draft stays 02-Draft, no 03 row, _failed marker"
@@ -171,16 +179,18 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-kbp-reject-draft")
+      draft_id = "{{reject_draft_id}}"
+      meta = store.index.get_entry(draft_id)
       if meta is None:
           print("REJECT_ENTRY missing")
           raise SystemExit(1)
       print("REJECT_TIER " + meta.get("tier", ""))
       assert meta.get("tier") == "02-Draft", meta.get("tier")
-      wiki_paths = list(pathlib.Path("knowledge/medical-research/03-Wiki").rglob("*t9-kbp-reject-draft*"))
+      fp = draft_id.rsplit("-", 1)[-1]
+      wiki_paths = list(pathlib.Path("knowledge/medical-research/03-Wiki").rglob("*" + fp + "*"))
       print("NO_WIKI_ROW " + str(len(wiki_paths) == 0))
       assert len(wiki_paths) == 0, wiki_paths
-      marker = pathlib.Path("knowledge/_failed/medical-research/medical-research-draft-t9-kbp-reject-draft.md")
+      marker = pathlib.Path("knowledge/_failed/medical-research") / (draft_id + ".md")
       print("FAILED_MARKER " + str(marker.is_file()))
       assert marker.is_file(), "expected _failed marker"
       '
@@ -207,14 +217,14 @@ cleanup_steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9-kbp-pass-draft",
-             "medical-research-draft-t9-kbp-reject-draft",
-             "medical-research-general-t9-kbp-pass-entry",
-             "medical-research-general-t9-kbp-reject-entry"]
-      urls = {"medical-research-draft-t9-kbp-pass-draft": "https://kb-promote.autoinfo.dev/pass-entry",
-              "medical-research-draft-t9-kbp-reject-draft": "",
-              "medical-research-general-t9-kbp-pass-entry": "https://kb-promote.autoinfo.dev/pass-entry",
-              "medical-research-general-t9-kbp-reject-entry": ""}
+      ids = ["{{pass_draft_id}}",
+             "{{reject_draft_id}}",
+             "{{pass_raw_id}}",
+             "{{reject_raw_id}}"]
+      urls = {"{{pass_raw_id}}": "https://kb-promote.autoinfo.dev/pass-entry",
+              "{{reject_raw_id}}": "",
+              "{{pass_draft_id}}": "draft://medical-research/{{pass_draft_id}}",
+              "{{reject_draft_id}}": "draft://medical-research/{{reject_draft_id}}"}
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)
@@ -228,18 +238,16 @@ cleanup_steps:
           # entries too.  Purges index + FTS5 + disk file.
           res = store.delete_entry(eid, actor="director")
           removed.append(eid + ":" + str(res))
-      for p in list(pathlib.Path("knowledge/_failed/medical-research").glob("*t9-kbp-*")):
-          p.unlink(missing_ok=True)
-          removed.append(str(p))
-      for p in list(pathlib.Path("knowledge/medical-research/01-Raw/general").glob("*t9-kbp-*")):
-          p.unlink(missing_ok=True)
-          removed.append(str(p))
-      for p in list(pathlib.Path("knowledge/medical-research/02-Draft").rglob("*t9-kbp-*")):
-          p.unlink(missing_ok=True)
-          removed.append(str(p))
-      for p in list(pathlib.Path("knowledge/medical-research/03-Wiki").rglob("*t9-kbp-*")):
-          p.unlink(missing_ok=True)
-          removed.append(str(p))
+      # Orphan sweep: #695 file names keep the fingerprint suffix of the
+      # entry id (<date>-<slug>-<fp>.md), so derive the glob from each
+      # captured id instead of a stale title slug.
+      for eid in ids:
+          fp = eid.rsplit("-", 1)[-1]
+          for root in ("knowledge/_failed/medical-research", "knowledge/medical-research"):
+              for p in list(pathlib.Path(root).rglob("*" + fp + "*")):
+                  if p.is_file():
+                      p.unlink(missing_ok=True)
+                      removed.append(str(p))
       print("CLEANED " + str(removed))
       '
     expect:

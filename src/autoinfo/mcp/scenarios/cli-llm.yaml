@@ -8,6 +8,11 @@ pyramid_layer: component
 pipeline_stage: A2
 user_level: B2.4
 requires_env: ["AUTOINFO_LLM_API_KEY"]
+# First real run (key configured) hit the runner's 180s fallback on the
+# `process --batch-size 0` step (180.0s timeout, validation-runs/
+# 2026-12-17_091505_711132).  LLM-backed processing needs a bigger cap; the
+# product itself did not fail.  Issue #1136.
+timeout: 600
 steps:
   - name: "process medical-research"
     kind: cli

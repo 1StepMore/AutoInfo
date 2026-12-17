@@ -742,7 +742,7 @@ async def _invoke_tool(
         result = await handler(**arguments)
     else:
         raise RuntimeError(f"unknown dispatch mode {mode!r} for tool {name!r}")
-    return result
+    return cast(dict[str, Any] | list[dict[str, Any]], result)
 
 
 @app.call_tool()  # type: ignore[untyped-decorator]

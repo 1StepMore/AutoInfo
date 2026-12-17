@@ -126,7 +126,7 @@ class RedditHandler(BaseHandler):
             raise
 
         token_data = resp.json()
-        self._access_token = token_data.get("access_token", "")
+        self._access_token = str(token_data.get("access_token", "") or "")
         expires_in = token_data.get("expires_in", 3600)
         self._token_expiry = time.time() + expires_in
 

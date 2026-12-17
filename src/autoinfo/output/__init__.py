@@ -3701,11 +3701,13 @@ def generate_digest(
                         pass
                 else:
                     # Text formats get a plain attribution footer. Binary
-                    # formats (audio/epub/audiobook) carry base64 payloads —
-                    # appending text would corrupt the base64 and make
-                    # b64decode fail with "string argument should contain
-                    # only ASCII characters" (F46 regression, 2026-08-11).
-                    if format not in ("audio", "epub", "audiobook"):
+                    # formats (audio/epub/audiobook) carry base64 payloads and
+                    # video carries a JSON blob (video_path metadata) —
+                    # appending text would corrupt the payload: b64decode
+                    # fails with "string argument should contain only ASCII
+                    # characters" and the video blob stops parsing as JSON
+                    # (#1147, F46 regression 2026-08-11).
+                    if format not in ("audio", "epub", "audiobook", "video"):
                         rendered = rendered.rstrip() + "\n\n" + attribution
 
     # --- Record consumption event (CD-018) -----------------------------------
@@ -3734,7 +3736,8 @@ def generate_digest(
             )
 
     # --- CJK leak hard-check (issue #181) -----------------------------------
-    if format not in ("audio", "epub", "audiobook"):
+    # Binary payloads and the video JSON blob are not prose to scan.
+    if format not in ("audio", "epub", "audiobook", "video"):
         _warn_cjk_leak(digest_title_domain, "digest", rendered)
 
     # --- Delivery gates (D1-D3) ---------------------------------------------
@@ -4628,11 +4631,13 @@ def generate_report(
                         pass
                 else:
                     # Text formats get a plain attribution footer. Binary
-                    # formats (audio/epub/audiobook) carry base64 payloads —
-                    # appending text would corrupt the base64 and make
-                    # b64decode fail with "string argument should contain
-                    # only ASCII characters" (F46 regression, 2026-08-11).
-                    if format not in ("audio", "epub", "audiobook"):
+                    # formats (audio/epub/audiobook) carry base64 payloads and
+                    # video carries a JSON blob (video_path metadata) —
+                    # appending text would corrupt the payload: b64decode
+                    # fails with "string argument should contain only ASCII
+                    # characters" and the video blob stops parsing as JSON
+                    # (#1147, F46 regression 2026-08-11).
+                    if format not in ("audio", "epub", "audiobook", "video"):
                         rendered = rendered.rstrip() + "\n\n" + attribution
 
     # --- Record consumption event (CD-018) -----------------------------------
@@ -4660,7 +4665,8 @@ def generate_report(
             )
 
     # --- CJK leak hard-check (issue #181) -----------------------------------
-    if format not in ("audio", "epub", "audiobook"):
+    # Binary payloads and the video JSON blob are not prose to scan.
+    if format not in ("audio", "epub", "audiobook", "video"):
         _warn_cjk_leak(report_title_domain, "report", rendered)
 
     # -- Delivery gates (D1-D3) ---------------------------------------------

@@ -360,3 +360,83 @@ class TestReportColumnPersistNaming:
         assert "persisted_path" in result["data"]
         file = _unique_output_file(outputs_dir, "medical-research", "report-video-*.mp4")
         assert file.read_bytes() == b"real-mp4-bytes"
+
+
+# ---------------------------------------------------------------------------
+# Test 7 — video attribution must not corrupt the persisted JSON blob (#1147)
+# ---------------------------------------------------------------------------
+# regression: generate_report(format='video') renders a JSON metadata blob.
+# With used sources, the attribution footer (containing an em-dash) was
+# appended to that blob; _persist_output then failed json.loads and fell
+# through to base64.b64decode → ValueError → ValidationError.
+
+
+class TestVideoAttributionPersist:
+    @patch("autoinfo.mcp.context.logger")
+    def test_video_with_used_sources_persists_mp4_without_value_error(
+        self,
+        mock_logger: MagicMock,
+        outputs_dir: Path,
+        kb_store_with_entries: KBFixture,
+        tmp_path: Path,
+    ) -> None:
+        """#1147: a video blob with attribution stays JSON and persists as .mp4."""
+        from autoinfo.config import SourceConfig
+        from tests._freshness import fresh_iso
+
+        entry = {
+            "entry_id": "e-1147",
+            "title": "Video entry",
+            "summary": "Summary for the video.",
+            "source_url": "https://example.com/article",
+            "source_type": "rss",
+            "source_platform": "example",
+            "language": "en",
+            "relevance_score": 90.0,
+            "tags": "[]",
+            "tier": "01-Raw",
+            "collected_at": fresh_iso(1),
+        }
+        mp4 = tmp_path / "report_1147.mp4"
+        mp4.write_bytes(b"real-mp4-bytes")
+        blob = json.dumps(
+            {
+                "status": "ok",
+                "output_type": "video",
+                "video_path": str(mp4),
+                "format": "mp4",
+            },
+            indent=2,
+        )
+        with (
+            patch("autoinfo.output.KBStore") as kb_cls,
+            patch(
+                "autoinfo.output._group_by_theme",
+                return_value=[{"theme": "Theme", "description": "Desc", "entries": [entry]}],
+            ),
+            patch(
+                "autoinfo.output._generate_executive_summary",
+                return_value={
+                    "executive_summary": "Summary.",
+                    "key_findings": [],
+                    "recommendations": [],
+                },
+            ),
+            patch("autoinfo.output._call_llm_for_report_synthesis", return_value=""),
+            patch("autoinfo.output._render_video_scaffold", return_value=blob),
+            patch(
+                "autoinfo.output._get_domain_source_configs",
+                return_value=[SourceConfig(name="Example Source", url=entry["source_url"])],
+            ),
+        ):
+            kb = MagicMock()
+            kb.list_entries.return_value = [entry]
+            kb_cls.return_value = kb
+            result = _handle_generate_report(
+                domain="medical-research", format="video", persist=True
+            )
+
+        assert result["success"] is True, result
+        assert "persisted_path" in result["data"]
+        file = _unique_output_file(outputs_dir, "medical-research", "report-video-*.mp4")
+        assert file.read_bytes() == b"real-mp4-bytes"

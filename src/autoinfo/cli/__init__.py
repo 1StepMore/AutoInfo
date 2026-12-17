@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Sequence
+from importlib.metadata import version as _dist_version
 from typing import Any
 
 import typer
@@ -130,15 +131,44 @@ app = typer.Typer(
 )
 
 
+def _installed_version() -> str:
+    """Installed distribution version (never the source VERSION file)."""
+    return _dist_version("autoinfo")
+
+
+def _print_version() -> None:
+    typer.echo(f"autoinfo {_installed_version()}")
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        _print_version()
+        raise typer.Exit()
+
+
 @app.callback()
 def main(
     ctx: typer.Context,
     json: bool = typer.Option(False, "--json", help="Enable JSON output"),
+    version: bool = typer.Option(
+        False,
+        "--version",
+        is_eager=True,
+        expose_value=False,
+        callback=_version_callback,
+        help="Show the installed autoinfo version and exit",
+    ),
 ) -> None:
     """AutoInfo CLI — collect, process, and manage your information."""
     load_user_env()
     ctx.obj = {"json": json}
     set_global_json(json)
+
+
+@app.command(name="version", help="Show the installed autoinfo version")
+def version() -> None:
+    """Print ``autoinfo <version>`` and exit."""
+    _print_version()
 
 
 # Register subcommand modules as top-level commands

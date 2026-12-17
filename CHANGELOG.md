@@ -2,6 +2,16 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.18](https://github.com/1StepMore/AutoInfo/compare/v1.39.17...v1.39.18) (2026-12-17)
+
+
+### Bug Fixes
+
+* **scenarios:** capture [#695](https://github.com/1StepMore/AutoInfo/issues/695) KB entry ids in kb-extraction/kb-promote ([#1134](https://github.com/1StepMore/AutoInfo/issues/1134)) ([#1144](https://github.com/1StepMore/AutoInfo/issues/1144)) ([1b4c17a](https://github.com/1StepMore/AutoInfo/commit/1b4c17adec8ed157836ac8f8eef00d1ca96b0f5d))
+* **scenarios:** patch product judge at its real call site ([#1137](https://github.com/1StepMore/AutoInfo/issues/1137)) ([#1141](https://github.com/1StepMore/AutoInfo/issues/1141)) ([3fa8a40](https://github.com/1StepMore/AutoInfo/commit/3fa8a4063b92edee73f78433375b275c5589d618))
+* **scenarios:** raise timeout budgets for cli-llm and output-digest-report ([#1136](https://github.com/1StepMore/AutoInfo/issues/1136)) ([#1143](https://github.com/1StepMore/AutoInfo/issues/1143)) ([ae39ffa](https://github.com/1StepMore/AutoInfo/commit/ae39ffa81e1a779bec121ec042bad85f9f2c4a72))
+* **validation:** 修 _no_year_hallucination/_no_financial_dilution 对正当未来事件年份与美元金额的误报 ([#1093](https://github.com/1StepMore/AutoInfo/issues/1093)) ([#1094](https://github.com/1StepMore/AutoInfo/issues/1094)) ([21305fa](https://github.com/1StepMore/AutoInfo/commit/21305faa97bbe0e970ef0b1c4b117df0f5acff62))
+
 ## [1.39.17](https://github.com/1StepMore/AutoInfo/compare/v1.39.16...v1.39.17) (2026-12-17)
 
 

@@ -27,7 +27,12 @@ collect_artifacts:
   - "outputs/**/*.json"
   - "outputs/**/*.html"
   - "outputs/**/*.mp3"
-timeout: 600
+# 600s was measured insufficient: the generate_cross_domain_report step
+# (medical-research + tech-ai-developer, monthly, json) timed out at 600.1s
+# in all 4 matrix runs on 2026-12-17.  Cross-domain reports are long chains;
+# raised like the other long-chain scenarios (output-video 1200, produce-video
+# / produce-subtitle 2700).  Issue #1136.
+timeout: 1800
 steps:
   - name: "generate_digest json format"
     tool: generate_digest

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.0](https://github.com/1StepMore/AutoInfo/compare/v1.39.18...v1.40.0) (2026-12-17)
+
+
+### Features
+
+* **cli:** add --version flag and version subcommand ([#1085](https://github.com/1StepMore/AutoInfo/issues/1085)) ([#1145](https://github.com/1StepMore/AutoInfo/issues/1145)) ([94e04d2](https://github.com/1StepMore/AutoInfo/commit/94e04d26a497599f729f22119058f451d42ded8f))
+
 ## [1.39.18](https://github.com/1StepMore/AutoInfo/compare/v1.39.17...v1.39.18) (2026-12-17)
 
 

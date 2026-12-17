@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.1](https://github.com/1StepMore/AutoInfo/compare/v1.40.0...v1.40.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **output:** keep video JSON blob intact when appending source attribution ([#1147](https://github.com/1StepMore/AutoInfo/issues/1147)) ([#1148](https://github.com/1StepMore/AutoInfo/issues/1148)) ([fb8748c](https://github.com/1StepMore/AutoInfo/commit/fb8748c0eb4043d680d6cec9583b4f8186a978ed))
+
 ## [1.40.0](https://github.com/1StepMore/AutoInfo/compare/v1.39.18...v1.40.0) (2026-12-17)
 
 

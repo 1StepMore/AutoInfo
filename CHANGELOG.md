@@ -2,6 +2,14 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.39.17](https://github.com/1StepMore/AutoInfo/compare/v1.39.16...v1.39.17) (2026-12-17)
+
+
+### Bug Fixes
+
+* **scenarios:** make kb-tier-matrix draft summary restate raw facts ([#1130](https://github.com/1StepMore/AutoInfo/issues/1130)) ([#1132](https://github.com/1StepMore/AutoInfo/issues/1132)) ([5065c60](https://github.com/1StepMore/AutoInfo/commit/5065c600494b381e3d596a1a296450840594f208))
+* silence mypy 2.5.0 no-any-return in collectors/server ([#1138](https://github.com/1StepMore/AutoInfo/issues/1138)) ([#1140](https://github.com/1StepMore/AutoInfo/issues/1140)) ([0a32644](https://github.com/1StepMore/AutoInfo/commit/0a32644a4e10f99204481293c8f215e799376041))
+
 ## [1.39.16](https://github.com/1StepMore/AutoInfo/compare/v1.39.15...v1.39.16) (2026-12-16)
 
 

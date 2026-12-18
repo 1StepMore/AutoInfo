@@ -306,6 +306,36 @@ _GROUPINGS: list[dict[str, Any]] = [
 ]
 
 
+def _generate_report_agent(
+    entries: list[dict[str, Any]],
+    groupings: list[dict[str, Any]] | None = None,
+) -> str:
+    """Run ``generate_report(format="agent")`` with the standard hermetic patches."""
+    from autoinfo.output import generate_report
+
+    with patch("autoinfo.output.KBStore") as mock_kb_cls:
+        mock_kb_cls.return_value = _mock_kb_store(entries)
+        with patch(
+            "autoinfo.output._group_by_theme",
+            return_value=_GROUPINGS if groupings is None else groupings,
+        ):
+            with patch(
+                "autoinfo.output._generate_executive_summary",
+                return_value="Executive summary for the report.",
+            ):
+                with patch(
+                    "autoinfo.llm.LLMExtractor",
+                    return_value=MagicMock(),
+                ):
+                    result = generate_report(
+                        domain="medical-research",
+                        format="agent",
+                        period="monthly",
+                    )
+    assert isinstance(result, str)
+    return result
+
+
 def _mock_kb_store(entries: list[dict[str, Any]]) -> MagicMock:
     """Build a MagicMock KBStore that returns the given entries."""
     mock = MagicMock()
@@ -478,6 +508,49 @@ class TestReportAgentSchema:
         data = json.loads(result)
         _assert_cjk_survives(data, "量子コンピューティングの最新動向")
         _assert_utf8_safety(data)
+
+    def test_report_agent_entries_carry_uuid_and_collected_at(
+        self, cjk_and_english_entries: list[dict[str, Any]]
+    ) -> None:
+        """#1081: every report agent entry has a non-empty uuid + collected_at."""
+        data = json.loads(_generate_report_agent(cjk_and_english_entries))
+
+        assert data["entries"]
+        for entry in data["entries"]:
+            assert entry["uuid"], f"empty uuid on report agent entry: {entry}"
+            assert entry["collected_at"], f"empty collected_at on report agent entry: {entry}"
+        # The digest contract is entry uuid == KB entry_id; the report path
+        # must carry the same identity it was generated from.
+        assert {e["uuid"] for e in data["entries"]} == {"cjk-001", "eng-001"}
+
+    def test_report_agent_entry_uuid_is_deterministic(
+        self, cjk_and_english_entries: list[dict[str, Any]]
+    ) -> None:
+        """#1081: two runs over the same input reproduce the same uuids."""
+        first = json.loads(_generate_report_agent(cjk_and_english_entries))
+        second = json.loads(_generate_report_agent(cjk_and_english_entries))
+
+        assert [(e["uuid"], e["source_url"]) for e in first["entries"]] == [
+            (e["uuid"], e["source_url"]) for e in second["entries"]
+        ]
+
+    def test_report_agent_entry_uuid_distinguishes_source_urls(self) -> None:
+        """#1081: entries without a KB id still get distinct stable uuids."""
+        entries = [
+            {**_ENGLISH_ENTRY, "entry_id": ""},
+            {**_CJK_ENTRY, "entry_id": ""},
+        ]
+        groupings = [{"theme": "Mixed", "description": "", "entries": entries}]
+
+        data = json.loads(_generate_report_agent(entries, groupings))
+        again = json.loads(_generate_report_agent(entries, groupings))
+
+        uuids = [e["uuid"] for e in data["entries"]]
+        assert len(uuids) == 2
+        assert all(uuids), f"uuid fallback produced an empty value: {uuids}"
+        assert len(set(uuids)) == len(uuids), f"uuid collision across URLs: {uuids}"
+        assert all(u.startswith("medical-research-") for u in uuids)
+        assert uuids == [e["uuid"] for e in again["entries"]]
 
 
 # ===========================================================================

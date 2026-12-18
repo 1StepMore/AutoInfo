@@ -11,8 +11,8 @@ metadata dict path (``entries.custom_fields`` SQLite column, surfaced by
 
 Linkage:
 - digest path: agent entries carry the real ``entry_id`` → link by entry_id;
-- report path: report agent entries hardcode ``entry_id: ""`` → fall back to
-  ``source_url`` matching.
+- report path (#1081): report agent entries also carry the KB ``entry_id``
+  → link by entry_id; ``source_url`` is only the fallback when it is absent.
 
 Backward compatibility: default digest/report (no product fields) persist
 nothing.
@@ -207,15 +207,13 @@ class TestDigestPersistsProductAnalysis:
 
 
 # ===========================================================================
-# Report path — link via source_url fallback (entry_id hardcoded "")
+# Report path — link via entry_id (#1081)
 # ===========================================================================
 
 
 class TestReportPersistsProductAnalysis:
-    def test_premium_briefing_persists_via_source_url_fallback(
-        self, store: KBStore
-    ) -> None:
-        """Report agent entries hardcode ``entry_id: ""`` → source_url fallback."""
+    def test_premium_briefing_persists_via_entry_id(self, store: KBStore) -> None:
+        """Report agent entries carry the KB ``entry_id`` (#1081) → link by id."""
         from autoinfo.output import generate_report
 
         groupings: list[dict[str, Any]] = [
@@ -226,31 +224,73 @@ class TestReportPersistsProductAnalysis:
             }
         ]
 
-        with patch("autoinfo.output.KBStore", return_value=store):
-            with patch("autoinfo.output._group_by_theme", return_value=groupings):
-                with patch(
-                    "autoinfo.output._generate_executive_summary",
-                    return_value=_PREMIUM_SYNTHESIS,
-                ):
+        with patch.object(store, "get_entry_by_source_url", return_value=None) as url_lookup:
+            with patch("autoinfo.output.KBStore", return_value=store):
+                with patch("autoinfo.output._group_by_theme", return_value=groupings):
                     with patch(
-                        "autoinfo.llm.LLMExtractor",
-                        return_value=MagicMock(),
+                        "autoinfo.output._generate_executive_summary",
+                        return_value=_PREMIUM_SYNTHESIS,
                     ):
-                        result = generate_report(
-                            domain="medical-research",
-                            format="agent",
-                            period="monthly",
-                            product_template=_registry_template("premium-briefing"),
-                        )
+                        with patch(
+                            "autoinfo.llm.LLMExtractor",
+                            return_value=MagicMock(),
+                        ):
+                            result = generate_report(
+                                domain="medical-research",
+                                format="agent",
+                                period="monthly",
+                                product_template=_registry_template("premium-briefing"),
+                            )
 
         assert isinstance(result, str)
-        # The report-path agent entries carry entry_id "" — the persistence
-        # must have found the KB entries by source_url.
+        # The report path must not need the URL fallback any more: every
+        # agent entry carries a real entry_id.
+        assert not url_lookup.called
         for entry_id in ("medical-research-ivf-entry-1", "medical-research-ivf-entry-2"):
             pa = _product_analysis(store, entry_id)
             assert pa["implications"] == _PREMIUM_SYNTHESIS["implications"]
             assert pa["risks"] == _PREMIUM_SYNTHESIS["risks"]
             assert pa["action_required"] == _PREMIUM_SYNTHESIS["action_required"]
+
+
+class TestEntryIdMatching:
+    """Direct assertions on ``_persist_product_analysis_to_kb`` linkage."""
+
+    def test_entry_id_wins_over_conflicting_source_url(self, store: KBStore) -> None:
+        """entry_id is authoritative; the URL must not redirect the write."""
+        from autoinfo.output import _persist_product_analysis_to_kb
+
+        entry_id = "medical-research-ivf-entry-1"
+        other_entry_url = "https://pubmed.ncbi.nlm.nih.gov/87654321/"
+
+        _persist_product_analysis_to_kb(
+            store,
+            [{"entry_id": entry_id, "source_url": other_entry_url}],
+            {"implications": ["matched by id"]},
+        )
+
+        assert _product_analysis(store, entry_id)["implications"] == ["matched by id"]
+        other = store.get_entry("medical-research-ivf-entry-2")
+        assert other is not None
+        assert "product_analysis" not in json.loads(other.get("custom_fields") or "{}")
+
+    def test_source_url_fallback_when_entry_id_missing(self, store: KBStore) -> None:
+        """An entry with no id still links through its source_url."""
+        from autoinfo.output import _persist_product_analysis_to_kb
+
+        _persist_product_analysis_to_kb(
+            store,
+            [
+                {
+                    "entry_id": "",
+                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/87654321/",
+                }
+            ],
+            {"implications": ["matched by url"]},
+        )
+
+        pa = _product_analysis(store, "medical-research-ivf-entry-2")
+        assert pa["implications"] == ["matched by url"]
 
 
 # ===========================================================================

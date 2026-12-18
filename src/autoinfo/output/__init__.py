@@ -4367,6 +4367,11 @@ def generate_report(
             content=g.get("description", ""),
             items=[
                 {
+                    # #1081: keep the KB identity (and its collected date)
+                    # on the item so the agent surface can emit a real
+                    # entry uuid instead of an empty string.
+                    "entry_id": e.get("entry_id", ""),
+                    "collected_at": e.get("collected_at", "") or e.get("date", ""),
                     "title": e.get("title", ""),
                     "summary": e.get("summary", ""),
                     "source_url": e.get("source_url", ""),
@@ -4496,7 +4501,7 @@ def generate_report(
                         # pre-#323 entries (source_platform='rss') so the agent
                         # payload never carries the generic "rss" label.
                         "source_platform": _derive_source_label(item, item.get("domain", domain)),
-                        "collected_at": item.get("date", ""),
+                        "collected_at": item.get("collected_at", "") or item.get("date", ""),
                         "relevance_score": item.get("relevance_score", 0),
                         "tags": [],
                     }
@@ -4521,8 +4526,8 @@ def generate_report(
         }
         rendered = _render_agent_json(agent_entries, agent_context)
         # Persist the per-product analysis fields to the linked KB entries
-        # (todo 24). Report-path agent entries hardcode entry_id "" — the
-        # helper falls back to source_url matching.
+        # (todo 24). Report-path agent entries carry the KB entry_id
+        # (#1081); source_url is only the fallback when it is absent.
         _persist_product_analysis_to_kb(
             kb_store,
             agent_entries,
@@ -5427,9 +5432,10 @@ def _persist_product_analysis_to_kb(
     (``KBStore.update_entry_metadata`` → ``entries.custom_fields`` SQLite
     column → surfaced by ``KBStore.get_entry`` / MCP ``get_kb_entry``).
 
-    Linkage: entries are matched by ``entry_id`` when present (digest path);
-    otherwise by ``source_url`` (report-path agent entries hardcode
-    ``entry_id: ""``).
+    Linkage: entries are matched by ``entry_id`` when present (digest path
+    and, since #1081, the report path too); ``source_url`` is only the
+    fallback for entries that genuinely carry no id.  Matching by id avoids
+    the same-URL-multiple-levels overwrite that URL-only linkage caused.
 
     Backward compatible: when no product field is populated (default
     digest/report), nothing is persisted. Failures are logged and never

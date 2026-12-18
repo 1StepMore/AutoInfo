@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.5](https://github.com/1StepMore/AutoInfo/compare/v1.40.4...v1.40.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* **validation:** scope data-lifecycle-e2e cleanup and guard clean_cache collections ([#1139](https://github.com/1StepMore/AutoInfo/issues/1139)) ([#1153](https://github.com/1StepMore/AutoInfo/issues/1153)) ([b79cd11](https://github.com/1StepMore/AutoInfo/commit/b79cd11cd611ede2d3804007ebe0aa1a480fe566))
+
 ## [1.40.4](https://github.com/1StepMore/AutoInfo/compare/v1.40.3...v1.40.4) (2026-12-18)
 
 

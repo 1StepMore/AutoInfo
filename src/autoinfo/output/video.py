@@ -408,15 +408,38 @@ def _split_narration_into_scenes(
     return scenes
 
 
+def _escape_scene_content(value: Any) -> str:
+    """HTML-escape scene content and encode Jinja delimiters as entities.
+
+    Jinja's stock ``e`` filter escapes ``& < > " '`` but leaves ``{``/``}``
+    untouched.  LLM-written content legitimately contains template-looking
+    syntax (e.g. a quoted ``${{phoneNumber-id}}`` placeholder, or a Jinja
+    snippet in a developer digest); left literal, the render audit would
+    mistake it for an unrendered template (#1135).  Encoding the braces keeps
+    the audit meaningful — only tokens surviving from the template layer are
+    left to find — while browsers still display ``{``/``}`` after decoding
+    the entities.
+    """
+    from markupsafe import escape
+
+    escaped = str(escape(value))
+    return escaped.replace("{", "&#123;").replace("}", "&#125;")
+
+
 def _jinja_env() -> Any:
     """Build the Jinja environment shared by file and inline rendering."""
     from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-    return Environment(
+    env = Environment(
         loader=FileSystemLoader(os.path.join(_ASSETS_DIR, "templates")),
         undefined=StrictUndefined,
         autoescape=False,
     )
+    # ``| e`` is the content-insertion filter in the layout templates; make it
+    # brace-safe so content cannot masquerade as unrendered template source.
+    env.filters["e"] = _escape_scene_content
+    env.filters["escape"] = _escape_scene_content
+    return env
 
 
 def _render_jinja(template_name: str, **ctx: Any) -> str:
@@ -435,6 +458,65 @@ _HTML_TAG = re.compile(r"<[^>]+>")
 _WHITESPACE = re.compile(r"\s+")
 
 UNRESOLVED_TEMPLATE_TOKENS = ("{{", "{%", "}}", "%}")
+_TOKEN_PATTERN = re.compile(r"\{\{|\{%|\}\}|%\}")
+
+
+def _content_strings(content: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return ``(field, value)`` for every content string inserted into a scene."""
+    fields: list[tuple[str, str]] = []
+    for name in ("heading", "body", "body_left", "body_right"):
+        value = content.get(name)
+        if isinstance(value, str) and value:
+            fields.append((name, value))
+    for name in ("cards", "steps"):
+        for i, value in enumerate(content.get(name) or []):
+            if isinstance(value, str) and value:
+                fields.append((f"{name}[{i}]", value))
+    for i, stat in enumerate(content.get("stats") or []):
+        if isinstance(stat, dict):
+            for sub in ("value", "label"):
+                value = stat.get(sub)
+                if isinstance(value, str) and value:
+                    fields.append((f"stats[{i}].{sub}", value))
+    return fields
+
+
+def _attribute_token_source(html: str, index: int, token: str, content: dict[str, Any]) -> str:
+    """Name the field/template expression a stray token most likely came from."""
+    # 1. Raw content leaked through an insertion that forgot ``| e``.
+    for field, value in _content_strings(content):
+        if token in value:
+            return f"content:{field}"
+    # 2. A Jinja expression/block that was never rendered.
+    tail = html[index:]
+    for pattern, prefix in (
+        (r"\{\{\s*([A-Za-z_][\w.]*)", "template:"),
+        (r"\{%\s*([A-Za-z_][\w]*)", "template:"),
+    ):
+        match = re.match(pattern, tail)
+        if match:
+            return f"{prefix}{match.group(1)}"
+    # 3. Closing delimiter: attribute through its nearest opening delimiter.
+    if token in ("}}", "%}"):
+        opener = "{{" if token == "}}" else "{%"
+        start = html.rfind(opener, 0, index + len(token))
+        if start >= 0:
+            return _attribute_token_source(html, start, opener, content)
+    return "template"
+
+
+def _describe_unresolved_token(html: str, content: dict[str, Any]) -> str:
+    """Describe the first stray template token: token, 30-char context, source."""
+    match = _TOKEN_PATTERN.search(html)
+    if match is None:
+        return ""
+    token = match.group()
+    index = match.start()
+    context = _WHITESPACE.sub(
+        " ", html[max(0, index - 30) : min(len(html), match.end() + 30)]
+    ).strip()
+    source = _attribute_token_source(html, index, token, content)
+    return f"token {token!r} from {source} at offset {index}: …{context}…"
 
 
 def _audit_rendered_html(html: str) -> tuple[int, int]:
@@ -489,7 +571,8 @@ def _write_scene_composition(
     unresolved, text_chars = _audit_rendered_html(html)
     if unresolved:
         raise RuntimeError(
-            f"unrendered template tokens in compositions: {unresolved} (scene {index})"
+            f"unrendered template tokens in compositions: {unresolved} (scene {index}); "
+            f"{_describe_unresolved_token(html, ctx)}"
         )
     path = os.path.join(compositions_dir, f"{index:02d}-scene.html")
     with open(path, "w", encoding="utf-8") as f:

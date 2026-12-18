@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from html import unescape
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -321,7 +322,7 @@ class TestRenderAudit:
         compositions = os.path.join(str(tmp_path), "compositions")
         os.makedirs(compositions)
         scene = {"duration": 2.0, "heading": "Heading", "body": "Body"}
-        with pytest.raises(RuntimeError, match="unrendered template tokens"):
+        with pytest.raises(RuntimeError, match="unrendered template tokens") as exc_info:
             _write_scene_composition(
                 compositions,
                 1,
@@ -330,6 +331,76 @@ class TestRenderAudit:
                 select_theme(VideoConfig()),
                 layout_html="{{ heading }}",
             )
+        message = str(exc_info.value)
+        assert "token '{{'" in message
+        assert "{{ heading }}" in message
+        assert "template:heading" in message
+
+    def test_content_with_template_syntax_is_not_flagged(self, tmp_path: str) -> None:
+        """Content carrying Jinja-looking syntax is data, not a render defect (#1135).
+
+        Reproduces the ``tech-ai-developer`` failure: an entry title/summary
+        quoting ``${{phoneNumber-id}}`` must not be counted as four
+        unrendered template tokens.
+        """
+        compositions = os.path.join(str(tmp_path), "compositions")
+        os.makedirs(compositions)
+        scene = {
+            "duration": 8.0,
+            "heading": (
+                "Error 100 in WhatsApp Graph API: \"Unsupported post request. "
+                "Object with ID '${{phoneNumber-id}}' does not exist\""
+            ),
+            "body": (
+                "referenced object ID (shown as the unresolved placeholder "
+                "'${{phoneNumber-id}}') does not exist."
+            ),
+        }
+        record = _write_scene_composition(
+            compositions,
+            5,
+            scene,
+            _LAYOUT_ORDER[4],
+            select_theme(VideoConfig()),
+        )
+        assert record["unresolved_template_tokens"] == 0
+        with open(os.path.join(compositions, "05-scene.html"), encoding="utf-8") as f:
+            html = f.read()
+        assert "{{" not in html
+        assert "}}" not in html
+        assert "&#123;&#123;phoneNumber-id&#125;&#125;" in html
+        assert scene["heading"] in unescape(html)
+        assert scene["body"] in unescape(html)
+
+    @pytest.mark.parametrize("layout_name", _LAYOUT_ORDER)
+    def test_template_syntax_in_content_is_escaped(
+        self, tmp_path: str, layout_name: str
+    ) -> None:
+        """Every layout treats ``{{ ... }}`` / ``{% ... %}`` content as text."""
+        compositions = os.path.join(str(tmp_path), "compositions")
+        os.makedirs(compositions)
+        scene = {
+            "duration": 4.0,
+            "heading": "Use {{ user.name }} here",
+            "body": "Block {% if x %}yes{% endif %}",
+        }
+        index = _LAYOUT_ORDER.index(layout_name) + 1
+        record = _write_scene_composition(
+            compositions,
+            index,
+            scene,
+            layout_name,
+            select_theme(VideoConfig()),
+        )
+        assert record["unresolved_template_tokens"] == 0
+        with open(
+            os.path.join(compositions, f"{index:02d}-scene.html"), encoding="utf-8"
+        ) as f:
+            html = f.read()
+        assert "{{" not in html
+        assert "{%" not in html
+        assert scene["heading"] in unescape(html)
+        assert scene["body"] in unescape(html)
 
 
 class TestLayoutInnerTemplateRendering:

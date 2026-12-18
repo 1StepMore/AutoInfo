@@ -54,7 +54,7 @@ def build_tools() -> list[Tool]:
                     },
                     "confirm": {
                         "type": "boolean",
-                        "description": "Required. Must be True when everything=True — this deletes the entire knowledge/ directory and database",
+                        "description": "Required. Must be True when collections=True or everything=True — these delete cached data (everything also removes the entire knowledge/ directory and database)",
                     },
                     "actor": {
                         "type": "string",
@@ -370,12 +370,19 @@ def _handle_clean_cache(
     dict
         ``{items_removed, dry_run, targets}``.
     """
-    if everything and not confirm and not dry_run:
-        return error_response(
-            code=ErrorCode.CONFIRMATION_REQUIRED,
-            message="clean_cache(everything=True) requires confirm=true — this deletes the entire knowledge/ directory and database",
-            actionable=True,
-        )
+    if not confirm and not dry_run:
+        if everything:
+            return error_response(
+                code=ErrorCode.CONFIRMATION_REQUIRED,
+                message="clean_cache(everything=True) requires confirm=true — this deletes the entire knowledge/ directory and database",
+                actionable=True,
+            )
+        if collections:
+            return error_response(
+                code=ErrorCode.CONFIRMATION_REQUIRED,
+                message="clean_cache(collections=True) requires confirm=true — this deletes every cached item under collections/",
+                actionable=True,
+            )
     import shutil
 
     targets: list[str] = []

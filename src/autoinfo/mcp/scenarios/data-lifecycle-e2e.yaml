@@ -10,12 +10,14 @@
 # asserts the cache is written, runs a real process_collection, asserts a KB
 # entry exists, then runs extract_fields against the produced entry.
 #
-# SAFETY: cleanup_steps remove the cached collection items this scenario
-# created so a shared project is not polluted. The KB entries are intentionally
-# retained (collect_artifacts captures them before cleanup; delivery packages
-# them into the 03-KB tier bucket — fixes #125/#128). The scenario is
-# self-contained: it needs medical-research configured (requires_domain) and an
-# LLM key (requires_env).
+# SAFETY: cleanup_steps remove only the cached collection files this scenario
+# created.  A pre-run snapshot (validation-runs/) records what already existed;
+# cleanup deletes just the paths absent from it, restores pre-existing
+# _runs.json logs, and never touches another domain (#1139).  The KB entries are
+# intentionally retained (collect_artifacts captures them before cleanup;
+# delivery packages them into the 03-KB tier bucket — fixes #125/#128). The
+# scenario is self-contained: it needs medical-research configured
+# (requires_domain) and an LLM key (requires_env).
 name: data-lifecycle-e2e
 description: "Real production loop: collect (no dry-run) -> cache -> process -> KB write -> LLM extraction"
 category: happy_path
@@ -32,6 +34,40 @@ collect_artifacts:
   - "collections/tech-ai-developer/**/*.json"
   - "knowledge/tech-ai-developer/01-Raw/**/*.md"
 steps:
+  - name: "snapshot existing collections for the domains this scenario touches"
+    kind: cli
+    command: |-
+      python3 -c '
+      import json
+      import pathlib
+
+      root = pathlib.Path("collections")
+      domains = ("medical-research", "tech-ai-developer")
+      files = []
+      dirs = []
+      runs = {}
+      for domain in domains:
+          base = root / domain
+          if not base.is_dir():
+              continue
+          dirs.append(str(base))
+          for p in sorted(base.rglob("*")):
+              if p.is_dir():
+                  dirs.append(str(p))
+              elif p.is_file():
+                  files.append(str(p))
+                  if p.name == "_runs.json":
+                      runs[str(p)] = p.read_text(encoding="utf-8")
+      out = pathlib.Path("validation-runs/data-lifecycle-e2e-collections-before.json")
+      out.parent.mkdir(parents=True, exist_ok=True)
+      out.write_text(json.dumps({"files": files, "dirs": dirs, "runs": runs}), encoding="utf-8")
+      print("SNAPSHOT " + str(out) + " files=" + str(len(files)))
+      '
+    expect:
+      success: true
+      exit_code: 0
+      stdout_has: ["SNAPSHOT"]
+
   - name: "collect_sources REAL run for medical-research (limit 2, no dry_run)"
     tool: collect_sources
     arguments:
@@ -85,10 +121,53 @@ steps:
       error_code: "NotFound"
 
 cleanup_steps:
-  - name: "clean_cache removes scenario-created cached items"
-    tool: clean_cache
-    arguments:
-      collections: true
-      dry_run: false
+  - name: "remove only the collection files this scenario created"
+    kind: cli
+    command: |-
+      python3 -c '
+      import json
+      import pathlib
+
+      root = pathlib.Path("collections")
+      snap_path = pathlib.Path("validation-runs/data-lifecycle-e2e-collections-before.json")
+      if not snap_path.is_file():
+          print("NO_SNAPSHOT: nothing removed (refusing to guess what this scenario created)")
+          raise SystemExit(0)
+      snap = json.loads(snap_path.read_text(encoding="utf-8"))
+      before_files = set(snap.get("files", []))
+      before_dirs = set(snap.get("dirs", []))
+      before_runs = snap.get("runs", {})
+      domains = ("medical-research", "tech-ai-developer")
+      removed = []
+      for domain in domains:
+          base = root / domain
+          if not base.is_dir():
+              continue
+          for p in sorted(base.rglob("*")):
+              if p.is_file() and str(p) not in before_files:
+                  p.unlink(missing_ok=True)
+                  removed.append(str(p))
+      for path_str, content in before_runs.items():
+          path = pathlib.Path(path_str)
+          if path.is_file() and path.read_text(encoding="utf-8") != content:
+              path.write_text(content, encoding="utf-8")
+              removed.append("restored:" + path_str)
+      for domain in domains:
+          base = root / domain
+          if not base.is_dir():
+              continue
+          candidates = [base, *[p for p in base.rglob("*") if p.is_dir()]]
+          for d in sorted(candidates, key=lambda p: len(p.parts), reverse=True):
+              if str(d) in before_dirs:
+                  continue
+              try:
+                  d.rmdir()
+              except OSError:
+                  pass
+      snap_path.unlink(missing_ok=True)
+      print("CLEANED " + str(len(removed)))
+      '
     expect:
       success: true
+      exit_code: 0
+      stdout_has: ["CLEANED"]

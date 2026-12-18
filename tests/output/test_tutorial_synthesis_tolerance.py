@@ -401,6 +401,20 @@ def _redirect_home(monkeypatch: pytest.MonkeyPatch, home: object) -> None:
     monkeypatch.setenv("USERPROFILE", str(home))
 
 
+@pytest.fixture(autouse=True)
+def _isolated_home(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Issue #1118: never write synthesis diagnostics to the real home.
+
+    ``_call_llm_for_tutorial`` persists every unusable answer under
+    ``Path.home() / ".autoinfo" / "logs"``.  Without this redirect the test
+    fixtures crowd out the newest-5 real diagnostic files, so every test in
+    this module runs with HOME/USERPROFILE pointed at a throwaway directory.
+    """
+    _redirect_home(monkeypatch, tmp_path)
+
+
 def test_unusable_output_is_persisted(
     tmp_path: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -635,6 +649,28 @@ class TestTruncationRetry:
             ]
         finally:
             reset_llm_provenance()
+
+    def test_unusable_answer_persists_under_isolated_home(
+        self, tmp_path: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Issue #1118: diagnostics land in the test home, never the real one."""
+        from pathlib import Path
+
+        from autoinfo.output import _call_llm_for_tutorial
+
+        home = Path(str(tmp_path))
+        assert Path.home() == home
+        config_patch, call_patch = self._patches(
+            [
+                _tutorial_response('{"title": "t"', "length"),
+                _tutorial_response("still prose"),
+            ]
+        )
+        with config_patch, call_patch:
+            _call_llm_for_tutorial("prompt")
+
+        saved = list((home / ".autoinfo" / "logs").glob("tutorial-unusable-*.md"))
+        assert saved, "unusable answer must be persisted under the test home"
 
     def test_truncated_json_is_salvaged_without_a_retry(self) -> None:
         from autoinfo.output import _call_llm_for_tutorial

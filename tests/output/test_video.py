@@ -19,6 +19,9 @@ from autoinfo.output.video import (
     _LAYOUT_ORDER,
     LAYOUTS,
     VideoConfig,
+    _attribute_token_source,
+    _content_strings,
+    _describe_unresolved_token,
     _pick_layouts,
     _split_narration_into_scenes,
     _write_scene_composition,
@@ -401,6 +404,93 @@ class TestRenderAudit:
         assert "{%" not in html
         assert scene["heading"] in unescape(html)
         assert scene["body"] in unescape(html)
+
+
+class TestTemplateTokenAttribution:
+    """Stray-token diagnostics name the content field or template expression (#1135)."""
+
+    def test_content_strings_enumerates_scene_fields(self) -> None:
+        """List fields expand to indexed names; empty/non-string values are skipped."""
+        content = {
+            "heading": "Heading",
+            "body": "",
+            "cards": ["card one", "", 7],
+            "steps": ["step one"],
+            "stats": [
+                {"value": "42", "label": "Answer"},
+                {"value": "", "label": None},
+                "not-a-stat",
+            ],
+        }
+        assert _content_strings(content) == [
+            ("heading", "Heading"),
+            ("cards[0]", "card one"),
+            ("steps[0]", "step one"),
+            ("stats[0].value", "42"),
+            ("stats[0].label", "Answer"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("content", "token", "field"),
+        [
+            ({"heading": "title {{ x }}"}, "{{", "heading"),
+            ({"body": "body {% if x %}"}, "{%", "body"),
+            ({"cards": ["plain", "card }}"]}, "}}", "cards[1]"),
+            ({"steps": ["step %}"]}, "%}", "steps[0]"),
+            ({"stats": [{"value": "{{ v }}", "label": "label"}]}, "{{", "stats[0].value"),
+            ({"stats": [{"value": "value", "label": "%} label"}]}, "%}", "stats[0].label"),
+        ],
+    )
+    def test_attribute_token_to_content_field(
+        self, content: dict[str, object], token: str, field: str
+    ) -> None:
+        """A token present verbatim in content names that field first."""
+        assert _attribute_token_source(token, 0, token, content) == f"content:{field}"
+
+    def test_attribute_open_expression_to_template(self) -> None:
+        """An opening expression is attributed to its Jinja variable."""
+        html = "<p>{{ user.name }}</p>"
+        assert _attribute_token_source(html, html.index("{{"), "{{", {}) == "template:user.name"
+
+    def test_attribute_open_block_to_template(self) -> None:
+        """An opening block is attributed to its Jinja statement keyword."""
+        html = "<p>{% if flag %}</p>"
+        assert _attribute_token_source(html, html.index("{%"), "{%", {}) == "template:if"
+
+    @pytest.mark.parametrize(
+        ("html", "closer", "expected"),
+        [
+            ("<p>{{ user.name }}</p>", "}}", "template:user.name"),
+            ("<p>{% if flag %}</p>", "%}", "template:if"),
+        ],
+    )
+    def test_attribute_closing_token_to_nearest_opener(
+        self, html: str, closer: str, expected: str
+    ) -> None:
+        """A closing delimiter is attributed through its nearest opener."""
+        assert _attribute_token_source(html, html.index(closer), closer, {}) == expected
+
+    @pytest.mark.parametrize("token", ["}}", "%}"])
+    def test_attribute_closing_token_without_opener(self, token: str) -> None:
+        """A closing delimiter with no opener left stays generic."""
+        html = f"<p>stray {token}</p>"
+        assert _attribute_token_source(html, html.index(token), token, {}) == "template"
+
+    def test_describe_unresolved_token_empty_when_clean(self) -> None:
+        """Clean HTML has nothing to describe."""
+        assert _describe_unresolved_token("<p>plain rendered html</p>", {}) == ""
+
+    def test_describe_unresolved_token_reports_context_and_source(self) -> None:
+        """The description carries token, attribution, offset, and context."""
+        html = "<p>hello {{ user.name }}</p>"
+        message = _describe_unresolved_token(html, {})
+        assert message.startswith("token '{{' from template:user.name at offset ")
+        assert "hello {{ user.name }}" in message
+
+    def test_describe_unresolved_token_names_content_field(self) -> None:
+        """Content-sourced tokens are reported with their field name."""
+        message = _describe_unresolved_token("{{ raw }}", {"heading": "{{ raw }}"})
+        assert message == "token '{{' from content:heading at offset 0: …{{ raw }}…"
 
 
 class TestLayoutInnerTemplateRendering:

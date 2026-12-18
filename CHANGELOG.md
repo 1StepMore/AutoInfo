@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.2](https://github.com/1StepMore/AutoInfo/compare/v1.40.1...v1.40.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **init:** refuse overwriting existing config + stale gap.json guard ([#1069](https://github.com/1StepMore/AutoInfo/issues/1069)) ([#1150](https://github.com/1StepMore/AutoInfo/issues/1150)) ([311d881](https://github.com/1StepMore/AutoInfo/commit/311d881c6ee0887f32b2f9e62bfdec031ae42a4b))
+
 ## [1.40.1](https://github.com/1StepMore/AutoInfo/compare/v1.40.0...v1.40.1) (2026-12-17)
 
 

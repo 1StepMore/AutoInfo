@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from autoinfo.output import (
     _STRICT_JSON_SUFFIX,
     _call_llm_for_digest,
@@ -34,6 +36,18 @@ def _response(content: str) -> MagicMock:
 
 def _patch_call(side_effect: list[Any]) -> Any:
     return patch("autoinfo.output.call_with_fallback", side_effect=side_effect)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_home(tmp_path: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue #1118: unusable tutorial answers persist under ``Path.home()``.
+
+    Redirect HOME/USERPROFILE so this module never writes into the real
+    ``~/.autoinfo/logs`` (where the newest-5 real diagnostics would be
+    crowded out by test fixtures).
+    """
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
 
 def test_markdown_then_json_triggers_exactly_one_strict_retry() -> None:

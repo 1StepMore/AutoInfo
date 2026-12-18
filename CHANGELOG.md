@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.7](https://github.com/1StepMore/AutoInfo/compare/v1.40.6...v1.40.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* **validation:** restore [#1095](https://github.com/1StepMore/AutoInfo/issues/1095) fault-injection fixtures to the [#309](https://github.com/1StepMore/AutoInfo/issues/309) language schema ([#1160](https://github.com/1StepMore/AutoInfo/issues/1160)) ([56a067e](https://github.com/1StepMore/AutoInfo/commit/56a067e86770250cd84ba96c2caa22715cdb16c9))
+
 ## [1.40.6](https://github.com/1StepMore/AutoInfo/compare/v1.40.5...v1.40.6) (2026-12-18)
 
 

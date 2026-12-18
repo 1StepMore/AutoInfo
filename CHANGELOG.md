@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.3](https://github.com/1StepMore/AutoInfo/compare/v1.40.2...v1.40.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **test:** isolate HOME in tutorial synthesis tests ([#1118](https://github.com/1StepMore/AutoInfo/issues/1118)) ([#1151](https://github.com/1StepMore/AutoInfo/issues/1151)) ([5a89d83](https://github.com/1StepMore/AutoInfo/commit/5a89d83fb8119e282852ea1d1ce905fc7e91f714))
+
 ## [1.40.2](https://github.com/1StepMore/AutoInfo/compare/v1.40.1...v1.40.2) (2026-12-18)
 
 

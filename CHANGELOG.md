@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.8](https://github.com/1StepMore/AutoInfo/compare/v1.40.7...v1.40.8) (2026-12-18)
+
+
+### Bug Fixes
+
+* **output:** give report:agent entries real uuid + collected_at ([#1081](https://github.com/1StepMore/AutoInfo/issues/1081)) ([#1162](https://github.com/1StepMore/AutoInfo/issues/1162)) ([7b4520d](https://github.com/1StepMore/AutoInfo/commit/7b4520de27959b08420ba365ab62359a245bd60f))
+
 ## [1.40.7](https://github.com/1StepMore/AutoInfo/compare/v1.40.6...v1.40.7) (2026-12-18)
 
 

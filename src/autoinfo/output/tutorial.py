@@ -6,6 +6,7 @@ import json
 import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -264,7 +265,7 @@ def generate_tutorial(
             gloss_language=gloss_language,
         )
 
-    llm_result = _call_llm_for_tutorial(prompt)
+    llm_result = _normalize_tutorial_keys(_call_llm_for_tutorial(prompt))
 
     # -- Deterministic completeness (markdown path) --------------------------
     # DeepSeek-V4-Flash does not reliably emit the tutorial schema as
@@ -282,7 +283,7 @@ def generate_tutorial(
         if not _tutorial_has_content(llm_result):
             import autoinfo.output as _hub  # noqa: PLC0415
 
-            _hub.mark_kb_fallback("tutorial_llm_unusable")
+            _hub.mark_kb_fallback(_hub._kb_fallback_reason("tutorial_llm_unusable"))
             logger.warning(
                 "Tutorial LLM output unusable for domain '%s' (missing "
                 "objectives/content); falling back to KB-derived tutorial",
@@ -474,6 +475,60 @@ def _render_tutorial_agent_json(
     return json.dumps(output, indent=2, ensure_ascii=False, default=str)
 
 
+# Issue #1101: the parse-failure retry must keep the same format contract as
+# the first answer.  The tutorial prompt family is Markdown, so the retry asks
+# for the Markdown outline more firmly -- never JSON (a JSON suffix on a
+# Markdown request is contradictory and the model refuses it).
+_STRICT_TUTORIAL_MARKDOWN_SUFFIX = (
+    "Your previous answer could not be used. Return ONLY the tutorial in Markdown.\n"
+    "Use exactly these section headings, each on its own line, nothing before the first one:\n"
+    "## Learning Objectives\n"
+    "## Content\n"
+    "## Exercises\n"
+    "## Summary\n"
+    "## Further Reading\n"
+    "Do not wrap the answer in JSON, do not add any preamble, do not explain."
+)
+
+# Issue #1111: a length-truncated answer cannot be parsed (the JSON/markdown is
+# cut mid-structure), so the single retry asks for a deliberately SHORTER
+# Markdown tutorial instead of repeating the same oversized request.
+_SHORT_TUTORIAL_MARKDOWN_SUFFIX = (
+    "Return ONLY markdown, no JSON. Keep each bullet to one short sentence, at most 3 objectives, "
+    "at most 4 content subsections, at most 2 paragraphs each, and a one-paragraph summary. "
+    "Total under 1200 words."
+)
+
+#: Provenance tier recorded when both the truncation retry and the salvage
+#: parse failed (``tutorial_llm_unusable:truncated``).
+_PARSE_FAILURE_TIER_TRUNCATED = "truncated"
+
+#: Maximum tail-trimming attempts when salvaging a truncated JSON answer.
+_TRUNCATED_SALVAGE_ATTEMPTS = 20
+
+
+def _tutorial_result_richness(result: dict[str, Any]) -> int:
+    """Count populated schema fields (issue #1076).
+
+    Used only to pick the best partial answer when neither the first reply
+    nor the strict retry produced a complete tutorial: the deterministic
+    completeness fill should start from whatever real content we got rather
+    than from nothing.
+    """
+    scalar = ("title", "duration", "prerequisites", "summary")
+    lists = (
+        "objectives",
+        "content",
+        "exercises",
+        "further_reading",
+        "vocabulary",
+        "grammar",
+    )
+    return sum(1 for k in scalar if str(result.get(k) or "").strip()) + sum(
+        1 for k in lists if result.get(k)
+    )
+
+
 def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     """Call LiteLLM to generate structured tutorial content.
 
@@ -481,7 +536,9 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     """
     from autoinfo.output import (
         Config,
+        _call_with_json_mode,
         _parse_json_response,
+        _record_parse_failure_tier,
         call_with_fallback,
         get_config_path,
         get_prompt,
@@ -500,32 +557,144 @@ def _call_llm_for_tutorial(prompt: str) -> dict[str, Any]:
     model = config.llm.resolve_model()
     full_model = model
 
-    try:
-        response = call_with_fallback(
-            model=full_model,
-            messages=[
+    def _request(user_prompt: str, *, json_mode: bool = True) -> tuple[str, str | None]:
+        request_kwargs: dict[str, Any] = {
+            "model": full_model,
+            "messages": [
                 {
                     "role": "system",
                     "content": get_prompt("tutorial_system"),
                 },
-                {"role": "user", "content": prompt},
+                {"role": "user", "content": user_prompt},
             ],
-            json_mode=config.llm.json_mode and not config.llm.reasoning_model,
-            max_tokens=8000,
-            temperature=0.1,
-            api_key=config.llm.api_key or None,
-            base_url=config.llm.base_url or None,
+            "max_tokens": 8000,
+            "temperature": 0.1,
+            "api_key": config.llm.api_key or None,
+            "base_url": config.llm.base_url or None,
+            "reasoning_model": config.llm.reasoning_model,
+        }
+        response = (
+            _call_with_json_mode(**request_kwargs)
+            if json_mode
+            else call_with_fallback(json_mode=False, **request_kwargs)
         )
+        choice = response.choices[0]
+        finish_reason = getattr(choice, "finish_reason", None)
+        return (
+            choice.message.content or "",
+            finish_reason if isinstance(finish_reason, str) else None,
+        )
+
+    try:
+        content, finish_reason = _request(prompt)
     except Exception as exc:
         logger.error("Tutorial generation failed: %s", exc)
         return {}
-    content: str = response.choices[0].message.content or ""
     if not content:
         return {}
-    parsed = _parse_json_response(content)
+
+    # Issue #1111 (1a): a length-truncated answer is cut mid-structure, so
+    # parsing it again is wasted work.  Spend the single retry on a shorter
+    # Markdown prompt instead.
+    if finish_reason == "length":
+        logger.warning("Tutorial answer was truncated (finish_reason=length); retrying shorter")
+        try:
+            retry_content, _ = _request(
+                f"{prompt}\n\n{_SHORT_TUTORIAL_MARKDOWN_SUFFIX}", json_mode=False
+            )
+        except Exception as exc:
+            logger.warning("Tutorial short Markdown retry failed: %s", exc)
+            retry_content = ""
+        retried = (
+            _normalize_tutorial_keys(_parse_json_response(retry_content))
+            if retry_content
+            else {}
+        )
+        retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
+        for candidate in (retry_markdown, retried):
+            if candidate and _tutorial_has_content(candidate):
+                return candidate
+        if retry_content:
+            _log_unparseable_tutorial(retry_content, usable=False)
+        _record_parse_failure_tier(_PARSE_FAILURE_TIER_TRUNCATED)
+        return max((retried, retry_markdown), key=_tutorial_result_richness)
+
+    raw_parsed = _parse_json_response(content)
+    # Issue #1114: unwrap a JSON envelope from the RAW answer before key
+    # normalization.  Normalization turns ``{"content": "<markdown>"}`` into a
+    # section list, after which the envelope is no longer recognizable.
+    unwrapped = _unwrap_tutorial_payload(raw_parsed)
+    envelope_markdown = _parse_tutorial_markdown(unwrapped) if unwrapped else {}
+    if envelope_markdown and _tutorial_has_content(envelope_markdown):
+        return envelope_markdown
+    parsed = _normalize_tutorial_keys(raw_parsed)
     if parsed:
-        return parsed
-    return _parse_tutorial_markdown(content)
+        if _tutorial_has_content(parsed):
+            return parsed
+        # Issue #1107: a JSON envelope (``{"markdown": "…"}``) is not a
+        # tutorial schema; keep whichever answer carries more real content.
+        if envelope_markdown and _tutorial_result_richness(
+            envelope_markdown
+        ) > _tutorial_result_richness(parsed):
+            parsed = envelope_markdown
+        # Issue #1113: a parsed answer with no tutorial content (e.g. a
+        # one-line meta comment wrapped as JSON) is not a usable tutorial.
+        # Keep it as a candidate and fall through to the single strict
+        # Markdown retry below instead of returning it.
+
+    # Issue #1111 (1b): a JSON answer cut off mid-object is completed from its
+    # last complete element instead of being thrown away.  When the salvage
+    # yields a usable tutorial it is a success; otherwise it stays available as
+    # the richest partial result for the deterministic fill.
+    salvaged = _normalize_tutorial_keys(_salvage_truncated_json(content))
+    if salvaged and _tutorial_has_content(salvaged):
+        return salvaged
+
+    # The Markdown prompt family legitimately answers in Markdown, so a
+    # usable Markdown tutorial is a success, not a parse failure: accept it
+    # before spending a retry (issue #1076).
+    markdown = _parse_tutorial_markdown(content)
+    if _tutorial_has_content(markdown):
+        return markdown
+    _log_unparseable_tutorial(content, usable=False)
+
+    # Issue #1076: parse-failure retry tier — independent of the
+    # transient/timeout retry inside call_with_fallback and of retry_policy
+    # (auth is never retried).  The model answered, but with prose/markdown
+    # that the tutorial schema could not use; ask exactly once more, keeping
+    # the Markdown contract (issue #1101).
+    try:
+        retry_content, _ = _request(
+            f"{prompt}\n\n{_STRICT_TUTORIAL_MARKDOWN_SUFFIX}", json_mode=False
+        )
+    except Exception as exc:
+        logger.warning("Tutorial strict Markdown retry failed: %s", exc)
+        return max((markdown, parsed), key=_tutorial_result_richness)
+
+    retry_raw = _parse_json_response(retry_content) if retry_content else {}
+    # Issue #1114: same ordering as the first answer -- unwrap the envelope
+    # before normalization can hide it.
+    retry_unwrapped = _unwrap_tutorial_payload(retry_raw)
+    retry_envelope = _parse_tutorial_markdown(retry_unwrapped) if retry_unwrapped else {}
+    retried = _normalize_tutorial_keys(retry_raw)
+    retry_markdown = _parse_tutorial_markdown(retry_content) if retry_content else {}
+    for candidate in (retry_envelope, retried, retry_markdown):
+        if candidate and _tutorial_has_content(candidate):
+            return candidate
+    _log_unparseable_tutorial(retry_content, usable=False)
+
+    from autoinfo.llm import looks_truncated_json as _looks_truncated_json
+
+    if _looks_truncated_json(content):
+        _record_parse_failure_tier(_PARSE_FAILURE_TIER_TRUNCATED)
+    else:
+        _record_parse_failure_tier()
+    # Neither reply was complete.  Keep the richest partial result so the
+    # deterministic completeness fill starts from real content.
+    return max(
+        (markdown, retried, retry_markdown, salvaged, parsed),
+        key=_tutorial_result_richness,
+    )
 
 
 def _build_tutorial_json_prompt(
@@ -726,6 +895,277 @@ def _build_tutorial_markdown_prompt(
     return prompt
 
 
+# Issue #1098: the model emits the same tutorial sections with different
+# heading shapes.  Accept every ATX level (``#``-``######``) and a full-line
+# bold heading, and normalize trailing colon/period punctuation (ASCII/CJK).
+# Same rules as the report-side ``_heading_text`` (#1082), kept local because
+# the two products parse different section schemas.
+_ATX_HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")
+_BOLD_HEADING_RE = re.compile(r"^\*\*([^*]+)\*\*$")
+_HEADING_SCAN_PATTERN = r"^#{1,6}\s+.+|^\*\*[^*]+\*\*$"
+
+
+def _heading_text(line: str) -> str | None:
+    """Return the normalized section name carried by a heading *line*.
+
+    Accepts ATX headings at any level (``#`` through ``######``) and a
+    full-line bold heading (``**Executive Summary**``).  Trailing colon or
+    period punctuation (ASCII or CJK) is stripped so ``## Learning Objectives:``
+    matches the same section as ``## Learning Objectives`` (issue #1098).
+    """
+    candidate = line.rstrip(":：.。 ")
+    match = _ATX_HEADING_RE.match(candidate) or _BOLD_HEADING_RE.match(candidate)
+    if match is None:
+        return None
+    return match.group(1).strip().rstrip(":：.。 ").strip().lower()
+
+
+def _atx_heading_level(line: str) -> int:
+    """ATX level (1-6) of *line*, or 0 when it is not an ATX heading."""
+    if _ATX_HEADING_RE.match(line) is None:
+        return 0
+    return len(line) - len(line.lstrip("#"))
+
+
+def _canon(text: str) -> str:
+    """Lower-case *text* and keep ASCII letters only (issue #1104).
+
+    ``## Core Content``, ``## core-content`` and ``## Core_content`` all
+    normalize to ``corecontent`` so section names can be matched by family
+    instead of by exact enumeration.
+    """
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+# Issue #1104: the model's section vocabulary is open (``## Core Content``,
+# ``## Lesson``, ``## Takeaways``, ``## Practice`` …), so a heading belongs to
+# the first semantic family it contains instead of matching an exact name.
+# More specific aliases come before broader ones (``furtherreading`` before
+# ``reading``, ``corecontent`` before ``content``) and broad families come
+# last, so ``## Further Reading`` can never be classified as content.
+_TUTORIAL_SECTION_FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("objectives", ("objective", "goal", "learningoutcome")),
+    ("further_reading", ("furtherreading", "reading", "resource", "reference")),
+    ("summary", ("summary", "wrapup", "conclusion", "takeaway")),
+    ("exercises", ("exercise", "practice", "activity", "quiz")),
+    ("vocabulary", ("vocabulary", "wordlist")),
+    ("grammar", ("grammar",)),
+    ("content", ("corecontent", "content", "lesson", "material", "body")),
+)
+
+
+def _tutorial_section_family(heading: str) -> str | None:
+    """Return the semantic family of a markdown section *heading*.
+
+    ``None`` means the heading is unrecognized; callers keep the currently
+    open section instead of dropping the body that follows (issue #1104).
+    """
+    canon = _canon(heading)
+    if not canon:
+        return None
+    for family, aliases in _TUTORIAL_SECTION_FAMILIES:
+        if any(alias in canon for alias in aliases):
+            return family
+    return None
+
+
+# Issue #1107: the model occasionally answers the markdown tutorial prompt
+# with a JSON envelope whose single prose field carries the whole tutorial
+# (``{"markdown": "## Learning Objectives\n…"}``).  Key names are compared in
+# normalized form (case/separators ignored) and only a long (or already
+# markdown-shaped) string counts as a body, so an ordinary tutorial JSON object
+# is never mistaken for an envelope.
+_TUTORIAL_PAYLOAD_KEYS = frozenset(
+    {"markdown", "tutorial", "tutorialmarkdown", "content", "body", "text", "response"}
+)
+_TUTORIAL_PAYLOAD_MIN_CHARS = 200
+
+
+def _looks_like_markdown(text: str) -> bool:
+    """True when *text* carries markdown structure (a heading on its own line)."""
+    return "\n" in text and re.search(_HEADING_SCAN_PATTERN, text, re.M) is not None
+
+
+def _unwrap_tutorial_payload(raw: str | dict[str, Any]) -> str:
+    """Return the markdown hidden inside a JSON envelope, or ``""``.
+
+    Issue #1107: a JSON answer whose only real payload is one long prose field
+    is not a tutorial schema, and parsing it as markdown loses every section.
+    Accepts either the raw answer string or an already-decoded mapping; when
+    several body-carrying fields qualify, the longest one wins.  A body field
+    counts when it is long (>= 200 chars) or already shaped like markdown, so a
+    short but complete tutorial is still unwrapped.  ``""`` means "no envelope"
+    and callers keep the original input.
+    """
+    payload: Any = raw
+    if isinstance(raw, str):
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            return ""
+    if not isinstance(payload, dict):
+        return ""
+    candidates = [
+        value
+        for key, value in payload.items()
+        if isinstance(value, str)
+        and re.sub(r"[^a-z]", "", str(key).lower()) in _TUTORIAL_PAYLOAD_KEYS
+        and (
+            len(value) >= _TUTORIAL_PAYLOAD_MIN_CHARS
+            or _looks_like_markdown(value)
+        )
+    ]
+    return max(candidates, key=len) if candidates else ""
+
+
+def _json_prefix_state(text: str) -> tuple[bool, list[str]]:
+    """Return ``(in_string, open_bracket_stack)`` after scanning *text*.
+
+    Only bracket structure outside strings is tracked; an escaped character
+    never opens or closes anything (issue #1111).
+    """
+    in_string = False
+    escaped = False
+    stack: list[str] = []
+    for ch in text:
+        if escaped:
+            escaped = False
+            continue
+        if in_string:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "{[":
+            stack.append(ch)
+        elif ch in "}]" and stack:
+            stack.pop()
+    return in_string, stack
+
+
+def _json_cut_candidates(text: str) -> list[int]:
+    """Indices just past a structural delimiter (``,`` ``]`` ``}``) outside strings.
+
+    A prefix ending at one of these points contains only complete elements, so
+    appending the missing closers can turn it into valid JSON (issue #1111).
+    """
+    candidates: list[int] = []
+    in_string = False
+    escaped = False
+    for index, ch in enumerate(text):
+        if escaped:
+            escaped = False
+            continue
+        if in_string:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in ",]}":
+            candidates.append(index + 1)
+    return candidates
+
+
+def _close_json_prefix(prefix: str) -> str | None:
+    """Close an unterminated JSON *prefix* by appending the missing brackets.
+
+    Returns ``None`` when the prefix ends inside a string (an incomplete value
+    is discarded by the caller instead of being quoted shut) or when nothing
+    structural is left (issue #1111).
+    """
+    text = prefix.rstrip()
+    in_string, _stack = _json_prefix_state(text)
+    if in_string:
+        return None
+    while text and text[-1] in ",:":
+        text = text[:-1].rstrip()
+    if not text:
+        return None
+    in_string, stack = _json_prefix_state(text)
+    if in_string:
+        return None
+    closers = "".join("]" if opener == "[" else "}" for opener in reversed(stack))
+    return text + closers
+
+
+def _salvage_truncated_json(content: str) -> dict[str, Any]:
+    """Recover the complete part of a JSON answer cut off mid-stream (#1111).
+
+    Tries the answer as-is first (only the closers are missing), then trims the
+    tail one complete element at a time -- at most
+    :data:`_TRUNCATED_SALVAGE_ATTEMPTS` attempts -- until the prefix parses.
+    Returns ``{}`` when no prefix parses.
+    """
+    if not content:
+        return {}
+    start = content.find("{")
+    if start == -1:
+        return {}
+    text = content[start:].rstrip()
+    candidates = list(dict.fromkeys([len(text), *reversed(_json_cut_candidates(text))]))
+    for cut in candidates[:_TRUNCATED_SALVAGE_ATTEMPTS]:
+        candidate = _close_json_prefix(text[:cut])
+        if candidate is None:
+            continue
+        try:
+            parsed = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(parsed, dict) and parsed:
+            return parsed
+    return {}
+
+
+def _parse_tutorial_json_mapping(content: str) -> dict[str, Any]:
+    """Return the tutorial mapping carried by a JSON answer, or ``{}``.
+
+    A complete object goes through :func:`json.loads`; a truncated one is
+    salvaged from its last complete element (issue #1111).
+    """
+    text = content.strip()
+    if not text.startswith("{"):
+        return {}
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        parsed = None
+    if isinstance(parsed, dict):
+        return parsed
+    return _salvage_truncated_json(text)
+
+
+def _as_list(value: Any) -> list[Any]:
+    """Coerce a schema field to a list without splitting a string into chars."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
+
+
+def _tutorial_schema_from_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
+    """Project a (possibly natural-keyed) JSON tutorial onto the parse schema."""
+    normalized = _normalize_tutorial_keys(mapping)
+    return {
+        "title": str(normalized.get("title") or ""),
+        "duration": str(normalized.get("duration") or ""),
+        "prerequisites": str(normalized.get("prerequisites") or ""),
+        "objectives": _as_list(normalized.get("objectives")),
+        "content": _normalize_tutorial_sections(normalized.get("content")),
+        "exercises": _as_list(normalized.get("exercises")),
+        "summary": str(normalized.get("summary") or ""),
+        "further_reading": _as_list(normalized.get("further_reading")),
+        "vocabulary": _as_list(normalized.get("vocabulary")),
+        "grammar": _as_list(normalized.get("grammar")),
+    }
+
+
 def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """Parse a markdown tutorial response into the tutorial context schema.
 
@@ -738,6 +1178,15 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     """
     if not content:
         return {}
+    unwrapped = _unwrap_tutorial_payload(content)
+    if unwrapped:
+        content = unwrapped
+    else:
+        # Issue #1111: a JSON answer (complete or truncated) is projected onto
+        # the same schema instead of being parsed as markdown prose.
+        json_mapping = _parse_tutorial_json_mapping(content)
+        if json_mapping:
+            return _tutorial_schema_from_mapping(json_mapping)
     result: dict[str, Any] = {
         "title": "",
         "duration": "",
@@ -758,11 +1207,14 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
 
     def flush_content() -> None:
         nonlocal content_heading, content_body
-        if content_heading:
+        body = "\n\n".join(line.strip() for line in content_body).strip()
+        if content_heading or body:
             result["content"].append(
                 {
-                    "heading": content_heading,
-                    "body": "\n\n".join(line.strip() for line in content_body).strip(),
+                    # Issue #1098: bare prose under "## Content" (no ###
+                    # subsection) is still content, never a dropped paragraph.
+                    "heading": content_heading or "Overview",
+                    "body": body,
                 }
             )
             content_heading = ""
@@ -799,52 +1251,96 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
             key, _, value = stripped.partition(":")
             result[key.strip().lower()] = value.strip()
             continue
-        if stripped.startswith("## "):
+
+        # Issue #1098: normalize every heading shape the model may emit
+        # (ATX h1-h6, full-line bold, trailing colon/period) before deciding
+        # whether it opens a section or a nested subsection.
+        heading = _heading_text(stripped)
+        level = _atx_heading_level(stripped)
+
+        if current_section == "content" and level == 3:
+            flush_content()
+            content_heading = stripped.lstrip("#").strip()
+            content_body = []
+            continue
+        if current_section == "content" and level >= 4:
+            # Deeper headings stay inside the current content subsection
+            # (the pre-#1098 parser appended them to its body).
+            if content_heading and stripped:
+                content_body.append(stripped)
+            continue
+        if current_section == "exercises":
+            if level >= 3:
+                if level == 3:
+                    flush_exercise()
+                    exercise_heading = stripped.lstrip("#").strip()
+                    exercise_title = (
+                        re.sub(
+                            r"^Exercise\s*(\d+)?\s*[:.)-]?\s*",
+                            "",
+                            exercise_heading,
+                            flags=re.IGNORECASE,
+                        ).strip()
+                        or exercise_heading
+                    )
+                    exercise_body = []
+                elif exercise_title:
+                    # ``#### Answer Key`` and deeper are exercise body, not a
+                    # new top-level section.
+                    exercise_body.append(stripped)
+                continue
+            if is_bullet(stripped):
+                flush_exercise()
+                item = bullet_text(stripped)
+                if item:
+                    result["exercises"].append({"title": item, "description": ""})
+                continue
+            if exercise_title and stripped and heading is None:
+                exercise_body.append(stripped)
+                continue
+        if heading is not None:
+            family = _tutorial_section_family(heading)
+            if family is None:
+                # Issue #1104: an unrecognized heading must never swallow the
+                # prose that follows it.  Keep writing into the section that is
+                # already open (content is the safest default when none is).
+                if current_section == "content":
+                    if stripped:
+                        if not content_heading:
+                            content_heading = "Overview"
+                        content_body.append(stripped)
+                elif current_section == "exercises":
+                    if exercise_title:
+                        exercise_body.append(stripped)
+                elif not current_section:
+                    current_section = "content"
+                    if stripped:
+                        content_heading = "Overview"
+                        content_body.append(stripped)
+                continue
             flush_content()
             flush_exercise()
-            current_section = stripped.lstrip("#").strip()
+            current_section = family
             continue
-        if current_section in ("Learning Objectives", "Learning Goals"):
+        if current_section == "objectives":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
                     result["objectives"].append(item)
             continue
-        if current_section == "Content":
-            if stripped.startswith("### "):
-                flush_content()
-                content_heading = stripped.lstrip("#").strip()
-                content_body = []
-            elif content_heading and stripped:
+        if current_section == "content":
+            if stripped:
+                if not content_heading:
+                    # Bare prose directly under "## Content": keep it as an
+                    # "Overview" section instead of dropping it.
+                    content_heading = "Overview"
                 content_body.append(stripped)
             continue
-        if current_section in ("Exercises", "Practice", "Practice Exercises"):
-            if stripped.startswith("### "):
-                flush_exercise()
-                heading = stripped.lstrip("#").strip()
-                exercise_title = (
-                    re.sub(
-                        r"^Exercise\s*(\d+)?\s*[:.)-]?\s*",
-                        "",
-                        heading,
-                        flags=re.IGNORECASE,
-                    ).strip()
-                    or heading
-                )
-                exercise_body = []
-            elif is_bullet(stripped):
-                flush_exercise()
-                item = bullet_text(stripped)
-                if item:
-                    result["exercises"].append({"title": item, "description": ""})
-            elif exercise_title and stripped:
-                exercise_body.append(stripped)
-            continue
-        if current_section in ("Summary", "Conclusion", "Wrap-Up"):
+        if current_section == "summary":
             if stripped:
                 result["summary"] = (result["summary"] + " " + stripped).strip()
             continue
-        if current_section in ("Further Reading", "References", "Resources"):
+        if current_section == "further_reading":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
@@ -852,13 +1348,13 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
             elif stripped and not line.startswith(("---", "***")):
                 result["further_reading"].append(stripped)
             continue
-        if current_section in ("Vocabulary", "Key Vocabulary", "Word List"):
+        if current_section == "vocabulary":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
                     result["vocabulary"].append(item)
             continue
-        if current_section in ("Grammar", "Grammar Points", "Grammar Notes"):
+        if current_section == "grammar":
             if is_bullet(stripped):
                 item = bullet_text(stripped)
                 if item:
@@ -869,13 +1365,196 @@ def _parse_tutorial_markdown(content: str) -> dict[str, Any]:
     return result
 
 
+# Issue #1098: the model sometimes answers with natural key names instead of
+# the canonical tutorial schema (``learning_objectives``, ``learningObjectives``,
+# ``Learning-Objectives``, ``learning objectives`` …).  Keys are compared in a
+# normalized form instead of being enumerated as aliases: lower-case, then drop
+# every non-alphanumeric character.  Backfill only when the canonical key is
+# missing/empty; an existing canonical value is never overwritten.
+_TUTORIAL_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "title": ("title", "tutorialtitle", "lessontitle"),
+    "objectives": (
+        "objectives",
+        "learningobjectives",
+        "learninggoals",
+        "learningoutcomes",
+        "objectiveslist",
+        "goals",
+    ),
+    "content": ("content", "sections", "contentsections", "body", "lessons"),
+    "summary": ("summary", "learningsummary", "wrapup", "conclusion"),
+    "exercises": ("exercises", "practice", "activities"),
+    "further_reading": ("furtherreading", "references", "sources"),
+}
+
+
+def _canonical_tutorial_key(key: str) -> str:
+    """Case/separator-insensitive form of a tutorial schema *key*.
+
+    ``learning_objectives``, ``learningObjectives``, ``Learning-Objectives``
+    and ``learning objectives`` all normalize to ``learningobjectives``
+    (issue #1098).
+    """
+    return re.sub(r"[^a-z0-9]", "", key.lower())
+
+
+def _normalize_tutorial_sections(value: Any) -> list[dict[str, str]]:
+    """Normalize every ``content``/``sections`` shape to ``{heading, body}``.
+
+    Accepted item shapes: ``{heading, paragraphs: [...]}``,
+    ``{heading, body}``, ``{heading, content}`` (string or list) and
+    ``{title, text}``.  A list of strings becomes a single ``Overview``
+    section and a bare string is treated as one section body (issue #1111).
+    """
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    if value and all(isinstance(item, str) for item in value):
+        joined = "\n\n".join(item.strip() for item in value if item.strip())
+        return [{"heading": "Overview", "body": joined}] if joined else []
+    sections: list[dict[str, str]] = []
+    for item in value:
+        if isinstance(item, str):
+            if item.strip():
+                sections.append({"heading": "Overview", "body": item.strip()})
+            continue
+        if not isinstance(item, dict):
+            continue
+        heading = item.get("heading") or item.get("title") or ""
+        body: Any = item.get("body")
+        if body is None:
+            body = item.get("paragraphs")
+        if body is None:
+            body = item.get("content")
+        if body is None:
+            body = item.get("text")
+        if isinstance(body, list):
+            body = "\n\n".join(
+                str(paragraph).strip() for paragraph in body if str(paragraph).strip()
+            )
+        sections.append(
+            {
+                "heading": str(heading or "Overview").strip(),
+                "body": str(body or "").strip(),
+            }
+        )
+    return sections
+
+
+def _normalize_tutorial_keys(result: dict[str, Any]) -> dict[str, Any]:
+    """Return *result* with natural key names backfilled to canonical names.
+
+    Keys are matched through :func:`_canonical_tutorial_key`, so casing and
+    separators (underscore, hyphen, spaces) do not matter.  The input mapping
+    is not mutated and unknown keys are preserved.  A canonical key that
+    already carries a value wins over every alias; when several aliases are
+    present the first non-empty one in declared order is used (issue #1098).
+    """
+    normalized = dict(result)
+    by_canonical: dict[str, Any] = {}
+    for key, value in result.items():
+        canonical = _canonical_tutorial_key(str(key))
+        if canonical not in by_canonical or not by_canonical[canonical]:
+            by_canonical[canonical] = value
+    for canonical, aliases in _TUTORIAL_KEY_ALIASES.items():
+        if normalized.get(canonical):
+            continue
+        for alias in aliases:
+            value = by_canonical.get(alias)
+            if value:
+                normalized[canonical] = value
+                break
+    # Issue #1111: the model emits sections as {heading, paragraphs},
+    # {heading, content}, {title, text} … -- normalize every shape to the
+    # {heading, body} contract the renderer and completeness fill expect.
+    if normalized.get("content"):
+        normalized["content"] = _normalize_tutorial_sections(normalized["content"])
+    return normalized
+
+
+#: Issue #1114: a content body shorter than this is a shell unless the answer
+#: carries the full legacy objectives + content + summary trio.
+_TUTORIAL_MIN_CONTENT_CHARS = 500
+
+
 def _tutorial_has_content(result: dict[str, Any]) -> bool:
-    """True when a tutorial LLM result carries real objectives, content and
-    a summary — a shell missing any of the three is not a usable tutorial."""
-    return (
-        bool(result.get("objectives"))
-        and bool(result.get("content"))
-        and bool((result.get("summary") or "").strip())
+    """True when a tutorial LLM result is more than a shell.
+
+    The legacy complete shape (objectives + content + summary) is always
+    accepted.  Issue #1114: a substantial tutorial that omits one heading --
+    e.g. a complete 10 KB tutorial with no ``## Summary`` -- is not a shell
+    either, so a content body of at least 500 characters plus one structural
+    section (objectives / summary / exercises) also counts.  ``{"content":
+    "todo"}`` and an empty content list stay unusable.
+    """
+    normalized = _normalize_tutorial_keys(result)
+    sections = normalized.get("content") or []
+    objectives = bool(normalized.get("objectives"))
+    summary = bool((normalized.get("summary") or "").strip())
+    exercises = bool(normalized.get("exercises"))
+    if objectives and sections and summary:
+        return True
+    body_chars = sum(
+        len(section.get("body") or "")
+        for section in sections
+        if isinstance(section, dict)
+    )
+    return body_chars >= _TUTORIAL_MIN_CONTENT_CHARS and (
+        objectives or summary or exercises
+    )
+
+
+# Issue #1107: keep the newest unusable answers on disk, drop the rest.
+_UNUSABLE_TUTORIAL_KEEP = 5
+
+
+def _persist_unusable_tutorial(raw: str) -> str | None:
+    """Write an unusable synthesis answer under ``~/.autoinfo/logs``.
+
+    Diagnosing a fallback used to require burning another LLM call because the
+    warning kept only 300 characters.  The full answer is persisted instead,
+    only the newest :data:`_UNUSABLE_TUTORIAL_KEEP` files are kept, and the
+    path is returned for the log line.  Any failure returns ``None`` and is
+    never allowed to affect generation (issue #1107).
+    """
+    try:
+        log_dir = Path.home() / ".autoinfo" / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = log_dir / f"tutorial-unusable-{timestamp}.md"
+        path.write_text(raw, encoding="utf-8")
+        existing = sorted(
+            log_dir.glob("tutorial-unusable-*.md"),
+            key=lambda item: item.stat().st_mtime,
+            reverse=True,
+        )
+        for stale in existing[_UNUSABLE_TUTORIAL_KEEP:]:
+            stale.unlink(missing_ok=True)
+        return str(path)
+    except OSError:
+        logger.debug("Could not persist unusable tutorial output", exc_info=True)
+        return None
+
+
+def _log_unparseable_tutorial(raw: str, *, usable: bool) -> None:
+    """Issue #1098: keep an unusable synthesis answer diagnosable.
+
+    Mirrors the #1082 report-side warning: the log payload is bounded (300
+    chars of the answer, at most 10 headings), never the whole response.
+    Issue #1107: the full answer is also persisted and its path logged, so a
+    later investigation never has to re-run the model.
+    """
+    if not raw.strip() or usable:
+        return
+    saved = _persist_unusable_tutorial(raw)
+    logger.warning(
+        "Tutorial synthesis returned no parseable structure "
+        "(len(raw)=%d, raw[:300]=%r, headings=%r, saved=%s)",
+        len(raw),
+        raw[:300],
+        re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10],
+        saved or "<not saved>",
     )
 
 
@@ -976,6 +1655,10 @@ def _ensure_tutorial_complete(
     so a domain that HAS entries always produces a complete tutorial.
     """
     from autoinfo.output.entries import _domain_display_name as _domain_display_name
+
+    # Issue #1098: accept natural key names (learning_objectives/sections/…)
+    # before deciding which sections still need a KB-derived fill.
+    llm_result = _normalize_tutorial_keys(llm_result)
 
     objectives, content, exercises, further_reading = _entry_derived_sections(
         entries,

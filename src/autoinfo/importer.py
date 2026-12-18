@@ -42,6 +42,23 @@ MANDATORY_FIELDS_MD = frozenset({"source_url", "source_type", "source_platform"}
 MANDATORY_FIELDS_JSON = frozenset({"title", "source_url", "content"})
 REQUIRED_COLUMNS_CSV = frozenset({"title", "source_url", "content"})
 
+# Record fields consumed by explicit ``_build_entry`` keyword parameters.
+# They must never be forwarded through ``**extra`` as well: passing the same
+# keyword twice raises ``TypeError: got multiple values`` (issue #1088).
+_EXPLICIT_ENTRY_FIELDS = frozenset(
+    {
+        "domain",
+        "title",
+        "content",
+        "source_url",
+        "source_type",
+        "source_platform",
+        "collected_at",
+        "language",
+        "tags",
+    }
+)
+
 YAML_DELIMITER = "---"
 
 # ---------------------------------------------------------------------------
@@ -110,6 +127,19 @@ def _build_entry(
         topic_tags=tags or [],
         quality_tier=1,
         raw_data=extra,
+    )
+
+
+def _rejected_entry_error(label: str) -> str:
+    """Explain a ``KBStore.store_entry()`` rejection (``None``) + what to do.
+
+    The KB store rejects an entry when its content is below the minimum
+    (issue #182); keep the product wording so agents can match on it.
+    """
+    return (
+        f"{label} Entry rejected by KB store: content too short "
+        f"(minimum {MIN_KB_CONTENT_CHARS} characters) or unparseable. "
+        f"Provide at least {MIN_KB_CONTENT_CHARS} characters of content and retry."
     )
 
 
@@ -189,7 +219,7 @@ def import_markdown(domain: str, data: str) -> dict[str, Any]:
             **{
                 k: v
                 for k, v in frontmatter.items()
-                if k not in MANDATORY_FIELDS_MD and k not in ("title", "language", "tags", "domain")
+                if k not in _EXPLICIT_ENTRY_FIELDS
             },
         )
 
@@ -298,15 +328,17 @@ def import_json(domain: str, data: str) -> dict[str, Any]:
                 **{
                     k: v
                     for k, v in entry_data.items()
-                    if k not in MANDATORY_FIELDS_JSON and k not in ("language", "tags")
+                    if k not in _EXPLICIT_ENTRY_FIELDS
                 },
             )
 
             store = KBStore(min_content_chars=MIN_KB_CONTENT_CHARS)
             entry = store.store_entry(item=item, tier="01-Raw")
             if entry is None:
-                # Issue #182: rejected (content too short) — count as failed
+                # Issue #182/#1088: rejected (content too short) — count as
+                # failed AND record the reason so ``errors`` is never empty.
                 failed += 1
+                errors.append(_rejected_entry_error(f"[{idx}]"))
                 continue
             imported += 1
         except Exception as exc:
@@ -394,8 +426,10 @@ def import_csv(domain: str, data: str) -> dict[str, Any]:
             store = KBStore(min_content_chars=MIN_KB_CONTENT_CHARS)
             entry = store.store_entry(item=item, tier="01-Raw")
             if entry is None:
-                # Issue #182: rejected (content too short) — count as failed
+                # Issue #182/#1088: rejected (content too short) — count as
+                # failed AND record the reason so ``errors`` is never empty.
                 failed += 1
+                errors.append(_rejected_entry_error(f"[Row {row_idx}]"))
                 continue
             imported += 1
         except Exception as exc:

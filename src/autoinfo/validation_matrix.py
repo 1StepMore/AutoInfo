@@ -488,8 +488,14 @@ _SET_TO_RE = re.compile(r"\bset\s+to\b", re.IGNORECASE)
 # a state/transition beginning at a future year is forward-looking.
 _FROM_YEAR_RE = re.compile(r"\bfrom\s+(?:the\s+)?(?:18|19|20)\d{2}\b")
 # "plan for 2027" / "strategy for the 2027 season" / "centering on economic
-# issues for 2027" — planning/positioning toward a future year.
-_FOR_YEAR_RE = re.compile(r"\bfor\s+(?:the\s+)?(?:18|19|20)\d{2}\b")
+# issues for 2027" / "a concert ... for November 12, 2027" — planning/
+# positioning toward a future year or a scheduled future date.
+_FOR_YEAR_RE = re.compile(
+    r"\bfor\s+(?:the\s+)?(?:(?:January|February|March|April|May|June|July|"
+    r"August|September|October|November|December)\s+"
+    r"(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?)?(?:18|19|20)\d{2}\b",
+    re.IGNORECASE,
+)
 # #351 V5 + #41 — a FUTURE year is also legitimate when it stands as part of a
 # title / list / guide / ranking / survey / publication / event NAME ("The
 # Princeton Review's 2027 Best Colleges guide", "The 2027 Best Colleges guide",
@@ -512,13 +518,18 @@ _NAMED_YEAR_RE = re.compile(
     r"championship|championships|conference|convention|summit|expo)\b",
     re.IGNORECASE,
 )
-# A future-year election noun phrase ("2027 French presidential election",
-# "2028 election", "for the 2028 election cycle") — the election is a named,
-# scheduled future event, not a hallucinated completed date.  The year must
-# directly begin the noun phrase; "In 2031, adoption tripled" has no election
-# noun and never matches.
+# A future-year election/race noun phrase ("2027 French presidential election",
+# "2027 French presidential race", "2028 primary", "May 2027 regional and
+# municipal elections") — the event is a named, scheduled future event, not a
+# hallucinated completed date.  The optional month keeps month-year matches
+# contained in the phrase; the 0-3 middle words cover adjectives (and the
+# "and" in "regional and municipal").  "In 2031, adoption tripled" has no
+# event noun and never matches.
 _ELECTION_YEAR_RE = re.compile(
-    r"\b(?:18|19|20)\d{2}\s+(?:(?:[A-Za-z][A-Za-z0-9&'’.-]+\s+){0,3}election\b)",
+    r"\b(?:(?:January|February|March|April|May|June|July|August|September|"
+    r"October|November|December)\s+)?(?:18|19|20)\d{2}\s+"
+    r"(?:(?:[A-Za-z][A-Za-z0-9&'’.-]+\s+){0,3}"
+    r"(?:elections?|races?|campaign|primar(?:y|ies)|contest|calendar))\b",
     re.IGNORECASE,
 )
 # #864 — a future year naming a scheduled EVENT or PLAN ("the 2027 Grammy
@@ -614,22 +625,16 @@ _AI_COMMERCIAL_NOISE = (
     "财报",
     "年报",
 )
-# #332: bare form ids ("8-K", "10-K") are included — stale SEC KB entries
-# carry titles like "8-K Apple Inc. (2026-07-30)" / "10-K Apple Inc.
-# (2026-01-15)" with no "SEC"/"filing" qualifier, so the dilution markers
-# must match the bare form string too.
-_FIN_DILUTION = (
-    "SEC 8-K",
-    "SEC 8K",
-    "8-K",
-    "8K",
-    "10-Q",
-    "10Q",
-    "10-K",
-    "10K",
-    "8-K filing",
-    "8K filing",
-)
+# #332: bare form ids ("8-K", "10-K") are dilution markers — stale SEC KB
+# entries carry titles like "8-K Apple Inc. (2026-07-30)" / "10-K Apple Inc.
+# (2026-01-15)" with no "SEC"/"filing" qualifier.
+# #1093: but a bare form id must be matched as a TOKEN, not a substring: the
+# old plain-substring check read the dollar amount "$10K" as Form 10-K.  The
+# lookbehind rejects a leading "$", a word char ("128K", "2010-Q1") or a
+# decimal dot; ``_CURRENCY_PREFIX_RE`` additionally rejects "$ 10K" (spaced
+# currency sign) in ``_fin_dilution_markers``.
+_FIN_DILUTION_RE = re.compile(r"(?<![\$\w.])(?:8|10)-?[KQ]\b")
+_CURRENCY_PREFIX_RE = re.compile(r"\$\s*$")
 
 _X = "cross-domain-noise-filter"
 
@@ -936,6 +941,20 @@ def _no_cross_domain_noise(text: str, domain: str, product: str) -> AssertionRes
     )
 
 
+def _fin_dilution_markers(text: str) -> list[str]:
+    """#1093 — SEC form-id dilution markers only: a bare 8-K/10-Q/10-K token is
+    a filing reference, but the same token preceded by a dollar sign ("$10K",
+    "$ 8K budget") is a money amount, not a filing.  Word boundaries keep
+    "128K" / "2010-Q1" from matching."""
+    found: set[str] = set()
+    for m in _FIN_DILUTION_RE.finditer(text):
+        prefix = text[max(0, m.start() - 16) : m.start()]
+        if _CURRENCY_PREFIX_RE.search(prefix):
+            continue
+        found.add(m.group(0).upper())
+    return sorted(found)
+
+
 def _no_financial_dilution(text: str, domain: str, product: str) -> AssertionResult:
     """(—) financial-intelligence digest has no pure SEC 8-K/10-Q metadata
     dilution (v1.1 solved, v3 regressed — must be guarded)."""
@@ -949,7 +968,7 @@ def _no_financial_dilution(text: str, domain: str, product: str) -> AssertionRes
             product,
             "not financial",
         )
-    found = sorted({k for k in _FIN_DILUTION if k in text})
+    found = _fin_dilution_markers(text)
     return AssertionResult(
         "_no_financial_dilution",
         not found,

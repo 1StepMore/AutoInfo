@@ -87,6 +87,28 @@ def _caller_is_director() -> bool:
     return is_director(_caller_actor_for_discovery())
 
 
+def _visible_tools() -> list[Tool]:
+    """Return the tool declarations visible to the current server identity.
+
+    Single source of truth for discovery gating: read-only mode (gate 1)
+    exposes ONLY the ``_READONLY_TOOLS`` whitelist; otherwise a non-director
+    caller loses the ``_DIRECTOR_ONLY_TOOLS`` surface (T-S-08).  Both
+    ``list_tools()`` and the tool-count handlers read this helper, so the
+    advertised surface and the reported count can never drift apart.
+    """
+    tools = _full_tool_list()
+    if _is_readonly():
+        return [t for t in tools if t.name in _READONLY_TOOLS]
+    if not _caller_is_director():
+        return [t for t in tools if t.name not in _DIRECTOR_ONLY_TOOLS]
+    return tools
+
+
+def _visible_tool_count() -> int:
+    """Number of tools the current server identity sees via ``list_tools()``."""
+    return len(_visible_tools())
+
+
 @app.list_tools()  # type: ignore[untyped-decorator,no-untyped-call]
 async def list_tools() -> list[Tool]:
     """Declare the available MCP tools with their input schemas.
@@ -99,12 +121,7 @@ async def list_tools() -> list[Tool]:
     ``AUTOINFO_DIRECTOR_ACTORS`` entry sees the full declaration; those
     tools also carry the machine-readable ``DIRECTOR_ONLY_MARKER``.
     """
-    tools = _full_tool_list()
-    if _is_readonly():
-        return [t for t in tools if t.name in _READONLY_TOOLS]
-    if not _caller_is_director():
-        return [t for t in tools if t.name not in _DIRECTOR_ONLY_TOOLS]
-    return tools
+    return _visible_tools()
 
 
 # Canonical param spellings with their legacy alias (T-S-03). The alias is
@@ -725,7 +742,7 @@ async def _invoke_tool(
         result = await handler(**arguments)
     else:
         raise RuntimeError(f"unknown dispatch mode {mode!r} for tool {name!r}")
-    return result
+    return cast(dict[str, Any] | list[dict[str, Any]], result)
 
 
 @app.call_tool()  # type: ignore[untyped-decorator]

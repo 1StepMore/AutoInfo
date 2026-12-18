@@ -46,17 +46,19 @@ steps:
                                 quality_results={"G3-RelevanceScoring": g3})
       print("SEED_EXTRACTION_RAW " + entry.entry_id + " " + entry.tier)
       assert entry.tier == "01-Raw"
-      assert entry.entry_id == "medical-research-general-crispr-gene-editing-advances-in-2026"
+      assert entry.entry_id.startswith("medical-research-") and "2026-" in entry.entry_id
       '
+    capture:
+      crispr_id: 're:SEED_EXTRACTION_RAW (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_EXTRACTION_RAW", "medical-research-general-crispr-gene-editing-advances-in-2026", "01-Raw"]
+      stdout_has: ["SEED_EXTRACTION_RAW", "medical-research-", "01-Raw"]
 
   - name: "extract_fields performs on-demand LLM extraction"
     tool: extract_fields
     arguments:
-      content_id: medical-research-general-crispr-gene-editing-advances-in-2026
+      content_id: "{{crispr_id}}"
       schema:
         - main_findings
         - methodology
@@ -85,16 +87,20 @@ cleanup_steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      eid = "medical-research-general-crispr-gene-editing-advances-in-2026"
+      eid = "{{crispr_id}}"
       marker = "https://kb-extraction.autoinfo.dev/crispr-gene-editing-advances-2026"
       removed = []
       meta = store.index.get_entry(eid)
       if meta is not None and meta.get("source_url", "") == marker:
           res = store.delete_entry(eid, actor="director")
           removed.append(eid + ":" + str(res))
-      for p in list(pathlib.Path("knowledge/medical-research/01-Raw/general").glob("*crispr-gene-editing-advances-2026*")):
-          p.unlink(missing_ok=True)
-          removed.append(str(p))
+      # Orphan sweep: the #695 file name carries the same fingerprint suffix
+      # as the entry id (knowledge/<domain>/01-Raw/<topic>/<date>-<slug>-<fp>.md).
+      fp = eid.rsplit("-", 1)[-1]
+      for p in list(pathlib.Path("knowledge/medical-research/01-Raw/general").glob("*" + fp + "*")):
+          if p.is_file():
+              p.unlink(missing_ok=True)
+              removed.append(str(p))
       print("CLEANED " + str(removed))
       '
     expect:

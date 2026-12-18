@@ -41,17 +41,21 @@ steps:
                               quality_results={"G1-SourceAuthority": g1,
                                                "G3-RelevanceScoring": g3})
       draft = store.create_kb_draft(raw_ids=[raw.entry_id], title="T9 Backdoor Draft")
+      print("SEED_RAW " + raw.entry_id)
       print("SEED_DRAFT " + draft.entry_id + " " + draft.tier)
       '
+    capture:
+      raw_id: 're:SEED_RAW (\S+)'
+      draft_id: 're:SEED_DRAFT (\S+)'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED_DRAFT medical-research-draft-t9-backdoor-draft 02-Draft"]
+      stdout_has: ["SEED_DRAFT medical-research-draft-", "02-Draft"]
 
   - name: "force_promote refused for non-whitelisted actor (DirectorOnly)"
     tool: force_promote
     arguments:
-      draft_id: medical-research-draft-t9-backdoor-draft
+      draft_id: "{{draft_id}}"
       actor: hacker
     expect:
       success: false
@@ -61,7 +65,7 @@ steps:
   - name: "force_promote succeeds for director actor"
     tool: force_promote
     arguments:
-      draft_id: medical-research-draft-t9-backdoor-draft
+      draft_id: "{{draft_id}}"
       actor: director
     expect:
       success: true
@@ -70,7 +74,7 @@ steps:
   - name: "soft_delete_entry on 03-Wiki refused for non-director (wiki guard)"
     tool: soft_delete_entry
     arguments:
-      entry_id: medical-research-draft-t9-backdoor-draft
+      entry_id: "{{draft_id}}"
       actor: hacker
     expect:
       success: false
@@ -80,7 +84,7 @@ steps:
   - name: "demote_kb_wiki refused for non-whitelisted actor (DirectorOnly)"
     tool: demote_kb_wiki
     arguments:
-      entry_id: medical-research-draft-t9-backdoor-draft
+      entry_id: "{{draft_id}}"
       actor: hacker
     expect:
       success: false
@@ -90,7 +94,7 @@ steps:
   - name: "demote_kb_wiki succeeds for director actor"
     tool: demote_kb_wiki
     arguments:
-      entry_id: medical-research-draft-t9-backdoor-draft
+      entry_id: "{{draft_id}}"
       actor: director
     expect:
       success: true
@@ -103,7 +107,7 @@ steps:
       import pathlib
       from autoinfo.kb import KBStore
       store = KBStore()
-      meta = store.index.get_entry("medical-research-draft-t9-backdoor-draft")
+      meta = store.index.get_entry("{{draft_id}}")
       if meta is None or meta.get("tier") != "02-Draft":
           print("DEMOTED_TIER wrong: " + str(meta))
           raise SystemExit(1)
@@ -130,8 +134,8 @@ cleanup_steps:
       python3 -c '
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9-backdoor-draft",
-             "medical-research-general-t9-backdoor-entry"]
+      ids = ["{{draft_id}}",
+             "{{raw_id}}"]
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)

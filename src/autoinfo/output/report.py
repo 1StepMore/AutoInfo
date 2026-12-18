@@ -63,6 +63,64 @@ _DEDICATED_PRODUCT_PROMPT_MAX_FINDING_CHARS = 200
 _DEDICATED_PRODUCT_PROMPT_MAX_SUMMARY_CHARS = 1000
 
 
+# Issue #1101: the parse-failure retry must keep the SAME format contract as
+# the first answer.  The first prompt asks for Markdown section headings, so
+# the retry asks for Markdown headings more firmly -- never JSON.  A JSON
+# suffix on a Markdown request made the model refuse outright: "The final
+# instruction requested a JSON object, but the requested response format is
+# plain Markdown ... these instructions are contradictory".
+_STRICT_MARKDOWN_SUFFIX = (
+    "Your previous answer could not be parsed. Return ONLY the report body in Markdown.\n"
+    "Use exactly these section headings, each on its own line, nothing before the first one:\n"
+    "## Executive Summary\n"
+    "## Key Findings\n"
+    "## Recommendations\n"
+    "Do not wrap the answer in JSON, do not add any preamble, do not explain."
+)
+
+
+# Issue #1101: the JSON fallback path used to accept only the exact snake_case
+# keys, while models also emit camelCase / spaced variants (the tutorial path
+# was normalized in #1098).  Every alias is compared in a punctuation-
+# insensitive canonical form; the canonical field always wins and unknown keys
+# are kept as-is.
+_REPORT_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "executive_summary": ("executivesummary", "summary", "overview"),
+    "key_findings": ("keyfindings", "findings", "mainfindings"),
+    "recommendations": ("recommendations", "nextsteps", "actionitems"),
+    "implications": ("implications",),
+    "risks": ("risks", "risksopportunities", "riskmatrix"),
+    "action_required": ("actionrequired", "actions"),
+    "key_metrics": ("keymetrics", "metrics"),
+}
+
+
+def _canonical_key(key: str) -> str:
+    """Punctuation/space/case-insensitive form of a model-emitted key."""
+    return re.sub(r"[^a-z0-9]", "", key.lower())
+
+
+def _normalize_report_keys(payload: dict[str, Any]) -> dict[str, Any]:
+    """Map model-emitted key spellings onto the canonical report fields.
+
+    ``executiveSummary`` / ``Executive Summary`` / ``executive_summary`` all
+    resolve to ``executive_summary`` (mirror of the tutorial normalization in
+    #1098).  A canonical target that is already present and non-empty is never
+    overwritten; unknown keys survive unchanged.
+    """
+    normalized = dict(payload)
+    canon_to_field: dict[str, str] = {}
+    for field, aliases in _REPORT_KEY_ALIASES.items():
+        for alias in (field, *aliases):
+            canon_to_field.setdefault(_canonical_key(alias), field)
+    for key, value in payload.items():
+        target = canon_to_field.get(_canonical_key(str(key)))
+        if target is None or normalized.get(target) or not value:
+            continue
+        normalized[target] = value
+    return normalized
+
+
 def _build_report_entries_detail(
     entries: list[dict[str, Any]],
     groupings: list[dict[str, Any]],
@@ -258,6 +316,15 @@ def _build_product_sections_prompt(
     )
 
 
+def _synthesis_completeness(parsed: dict[str, Any]) -> int:
+    """How many D1-required synthesis sections *parsed* carries (issue #1076)."""
+    return sum(
+        1
+        for field in ("executive_summary", "key_findings", "recommendations")
+        if parsed.get(field)
+    )
+
+
 def _generate_executive_summary(
     extractor: LLMExtractor,
     entries: list[dict[str, Any]],
@@ -349,8 +416,50 @@ def _generate_executive_summary(
     # Primary path: flat markdown synthesis (reliable with the default model),
     # with a bounded multi-attempt retry loop against endpoint bad windows.
     parsed: dict[str, Any] = {}
+    # Issue #1076: at most ONE attempt uses a stricter contract after a parse
+    # failure.  This is a parse-failure tier, not the transient/timeout retry
+    # from retry_policy (auth is never retried) and not the #928 truncation
+    # escalation.  Issue #1101: the retry keeps the Markdown contract.
+    strict_retry_used = False
+    parse_failed = False
+    # Issue #1082: headings from the last unparseable answer, fed back into the
+    # strict retry so the model sees what the parser could not recognize.
+    last_failed_headings: list[str] = []
+    # Keep the most complete parse across attempts: when the strict retry also
+    # comes back partial, the earlier answer may still carry real sections.
+    best_parsed: dict[str, Any] = {}
+    best_score = -1
     for attempt in range(1, max_synthesis_attempts + 1):
-        if attempt > 1:
+        attempt_prompt = prompt
+        if parse_failed and not strict_retry_used:
+            # The parse-failure retry is independent of the size-condensed
+            # retry: it asks the same prompt (plus the strict contract) once,
+            # immediately, regardless of whether a condensed variant exists.
+            # Issue #1082: carry the prior answer's headings (bounded) so a
+            # structural mismatch is visible to the model on the second try.
+            base_prompt = retry_prompt if retry_prompt_usable else prompt
+            headings_block = (
+                "\n".join(f"- {heading}" for heading in last_failed_headings[:10])
+                or "no headings found"
+            )
+            attempt_prompt = (
+                f"{base_prompt}\n\n"
+                "Your previous answer could not be parsed into the required "
+                "sections. Its headings were:\n"
+                f"{headings_block}\n\n"
+                f"{_STRICT_MARKDOWN_SUFFIX}"
+            )
+            strict_retry_used = True
+            logger.info(
+                "Report synthesis returned no usable structure; retrying once "
+                "with a strict Markdown contract (prompt %d -> %d chars, delta "
+                "%+d, prior headings=%d)",
+                len(base_prompt),
+                len(attempt_prompt),
+                len(attempt_prompt) - len(base_prompt),
+                len(last_failed_headings),
+            )
+        elif attempt > 1:
             if not retry_prompt_usable:
                 break
             logger.info(
@@ -364,17 +473,63 @@ def _generate_executive_summary(
                 len(retry_prompt),
             )
             sleep_fn(retry_backoff_seconds)
-        attempt_prompt = prompt if attempt == 1 else retry_prompt
+            attempt_prompt = retry_prompt
+        call_answered = True
+        raw = ""
         try:
-            parsed = _parse_report_markdown(
-                _hub("_call_llm_for_report_synthesis")(attempt_prompt)
-            )
+            # Issue #1101: the parse-failure retry keeps the Markdown contract
+            # (never JSON mode) -- see _STRICT_MARKDOWN_SUFFIX.
+            raw = _hub("_call_llm_for_report_synthesis")(attempt_prompt, json_mode=False)
+            parsed = _parse_report_markdown(raw)
+            if not parsed.get("executive_summary"):
+                # A model may still answer with a bare JSON object; accept it
+                # when it carries the report fields (issue #1076), normalizing
+                # camelCase / spaced key spellings first (issue #1101).
+                json_parsed = _normalize_report_keys(_hub("_parse_json_response")(raw))
+                if json_parsed.get("executive_summary"):
+                    parsed = json_parsed
+            if raw.strip() and not parsed:
+                # Issue #1082: keep the failure diagnosable without dumping the
+                # whole answer into the log (raw is capped at 300 chars).
+                logger.warning(
+                    "Report synthesis returned no parseable structure "
+                    "(len(raw)=%d, raw[:300]=%r, headings=%r)",
+                    len(raw),
+                    raw[:300],
+                    re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10],
+                )
         except Exception as exc:
             logger.warning("Report synthesis attempt %d failed: %s", attempt, exc)
             parsed = {}
-        if parsed.get("executive_summary"):
+            call_answered = False
+        score = _synthesis_completeness(parsed)
+        if score > best_score:
+            best_parsed, best_score = parsed, score
+        if score == 3:
+            break
+        if not call_answered:
+            # Transport failure: retry_policy already handled transient/auth
+            # inside call_with_fallback.  Keep the legacy bounded loop; this is
+            # NOT the parse-failure tier (auth is never retried).
+            parse_failed = False
+            continue
+        # A non-empty answer that carried no usable report structure is the
+        # parse-failure tier (issue #1076).  An empty body is the pre-existing
+        # #217 bounded retry, so it does not consume the strict retry.
+        parse_failed = bool(raw.strip())
+        if parse_failed:
+            last_failed_headings = re.findall(_HEADING_SCAN_PATTERN, raw, re.M)[:10]
+        if strict_retry_used:
+            logger.warning(
+                "Report synthesis still unusable after strict retry (attempt "
+                "%d/%d); giving up to KB fallback",
+                attempt,
+                max_synthesis_attempts,
+            )
+            _hub("_record_parse_failure_tier")()
             break
 
+    parsed = best_parsed
     if parsed.get("executive_summary"):
         # Round-2 F3 fix: the model often omits the trailing §2.4 product
         # sections even when the synthesis succeeds.  For product families,
@@ -425,7 +580,9 @@ def _generate_executive_summary(
     # summary derived from the real entry titles instead.
     # The product below is KB-derived template output, not LLM synthesis —
     # provenance must say so or the matrix records a fake-green L3 (#771).
-    _hub("mark_kb_fallback")("report_synthesis_deterministic")
+    _hub("mark_kb_fallback")(
+        _hub("_kb_fallback_reason")("report_synthesis_deterministic")
+    )
     fallback = _hub("_deterministic_synthesis_fallback")(
         entries, summary_prefix="This report covers"
     )
@@ -436,15 +593,17 @@ def _generate_executive_summary(
     }
 
 
-def _call_llm_for_report_synthesis(prompt: str) -> str:
+def _call_llm_for_report_synthesis(prompt: str, *, json_mode: bool = False) -> str:
     """Call the configured LLM to synthesize report Markdown.
 
-    Uses the shared :func:`call_with_fallback` helper in plain-text mode
-    (no JSON mode) — the default model emits the flat ``## Executive
-    Summary`` / ``## Key Findings`` / ``## Recommendations`` structure
-    reliably while a nested JSON schema frequently comes back empty.
-    Returns the raw Markdown text (possibly empty) on success, ``""`` on
-    failure.
+    Primary path uses plain-text mode (no JSON mode) — the default model
+    emits the flat ``## Executive Summary`` / ``## Key Findings`` /
+    ``## Recommendations`` structure reliably.  Issue #1101: the parse-failure
+    retry keeps that same Markdown contract, so it does not pass
+    ``json_mode=True``; the parameter remains for callers that explicitly want
+    a JSON-object request, and a JSON-mode request degrades silently when the
+    provider rejects ``response_format``.
+    Returns the raw text (possibly empty) on success, ``""`` on failure.
     """
     from autoinfo.output import fault_inject
 
@@ -465,23 +624,42 @@ def _call_llm_for_report_synthesis(prompt: str) -> str:
 
     model = config.llm.resolve_model()
     try:
-        from autoinfo.output import call_with_fallback
+        from autoinfo.output import _call_with_json_mode, call_with_fallback
 
-        response = call_with_fallback(
-            model=model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": get_prompt("report_synthesis_system"),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            json_mode=False,
-            max_tokens=8000,
-            temperature=0.1,
-            api_key=config.llm.api_key or None,
-            base_url=config.llm.base_url or None,
-        )
+        if json_mode:
+            # Explicit JSON-mode request for callers that want a JSON object;
+            # _call_with_json_mode silently downgrades when the provider
+            # rejects response_format (400/422 param error), never on auth.
+            response = _call_with_json_mode(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": get_prompt("report_synthesis_system"),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=8000,
+                temperature=0.1,
+                api_key=config.llm.api_key or None,
+                base_url=config.llm.base_url or None,
+            )
+        else:
+            response = call_with_fallback(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": get_prompt("report_synthesis_system"),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                json_mode=False,
+                max_tokens=8000,
+                temperature=0.1,
+                api_key=config.llm.api_key or None,
+                base_url=config.llm.base_url or None,
+            )
     except Exception as exc:
         logger.warning("Report synthesis via LLM failed: %s", exc)
         return ""
@@ -490,6 +668,13 @@ def _call_llm_for_report_synthesis(prompt: str) -> str:
 
 
 _GLUED_BULLET_SEP = re.compile(r"(?<=\))- ?")
+
+# Issue #1082: the model emits the same synthesis sections with different
+# heading shapes.  Accept every ATX level (``#``–``######``) and a full-line
+# bold heading, and normalize trailing colon/period punctuation (ASCII/CJK).
+_ATX_HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")
+_BOLD_HEADING_RE = re.compile(r"^\*\*([^*]+)\*\*$")
+_HEADING_SCAN_PATTERN = r"^#{1,6}\s+.+|^\*\*[^*]+\*\*$"
 
 
 def _split_glued_bullets(text: str) -> list[str]:
@@ -504,6 +689,21 @@ def _split_glued_bullets(text: str) -> list[str]:
     split.
     """
     return [part for part in _GLUED_BULLET_SEP.split(text) if part]
+
+
+def _heading_text(line: str) -> str | None:
+    """Return the normalized section name carried by a heading *line*.
+
+    Accepts ATX headings at any level (``#`` through ``######``) and a
+    full-line bold heading (``**Executive Summary**``).  Trailing colon or
+    period punctuation (ASCII or CJK) is stripped so ``## Executive Summary:``
+    matches the same section as ``## Executive Summary`` (issue #1082).
+    """
+    candidate = line.rstrip(":：.。 ")
+    match = _ATX_HEADING_RE.match(candidate) or _BOLD_HEADING_RE.match(candidate)
+    if match is None:
+        return None
+    return match.group(1).strip().rstrip(":：.。 ").strip().lower()
 
 
 def _parse_report_markdown(content: str, require_exec_summary: bool = True) -> dict[str, Any]:
@@ -545,8 +745,9 @@ def _parse_report_markdown(content: str, require_exec_summary: bool = True) -> d
     for raw in content.splitlines():
         line = raw.rstrip()
         stripped = line.strip()
-        if stripped.startswith("## "):
-            current_section = stripped.lstrip("#").strip().lower()
+        heading = _heading_text(stripped)
+        if heading is not None:
+            current_section = heading
             continue
         if not current_section:
             continue

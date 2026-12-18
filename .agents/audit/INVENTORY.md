@@ -13,17 +13,17 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 166 |
-| Total lines | 42158 |
-| Active files | 134 |
+| Total files | 168 |
+| Total lines | 43123 |
+| Active files | 136 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
 | Category — schemas | 4 files / 397 lines |
 | Category — adr | 16 files / 995 lines |
-| Category — specs | 12 files / 9965 lines |
+| Category — specs | 13 files / 10852 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 48 files / 12201 lines |
+| Category — docs/dev | 49 files / 12279 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -84,6 +84,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `demo-release-standard.md` | 43 | docs/root | active | — |
 | `dev/AutoInfo-development-brief-v4.md` | 310 | docs/dev | active | — |
 | `dev/DEBT.md` | 16 | docs/dev | active | — |
+| `dev/KNOWN_ISSUES.md` | 78 | docs/dev | active | — |
 | `dev/acceptance-framework.md` | 508 | docs/dev | active | — |
 | `dev/agent-era-doc-architecture-autoinfo.md` | 124 | docs/dev | active | reference |
 | `dev/agent-era-doc-architecture.md` | 300 | docs/dev | active | instruction |
@@ -120,7 +121,8 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/source-diagnosis.md` | 176 | docs/dev | active | — |
 | `dev/specs/data-models.md` | 785 | specs | active | — |
 | `dev/specs/delivery.md` | 1315 | specs | active | — |
-| `dev/specs/end-user-matrix.yaml` | 1926 | specs | active | — |
+| `dev/specs/end-user-commands.yaml` | 880 | specs | active | — |
+| `dev/specs/end-user-matrix.yaml` | 1933 | specs | active | — |
 | `dev/specs/expectations.md` | 1229 | specs | active | — |
 | `dev/specs/market-positioning.md` | 404 | specs | active | market-positioning |
 | `dev/specs/mcp-tools.md` | 126 | specs | active | — |

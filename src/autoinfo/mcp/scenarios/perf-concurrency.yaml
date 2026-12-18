@@ -1,32 +1,45 @@
 # T-B-05 (performance scenarios absent, S1): concurrency.
 #
-# PINNED CRITERION: wall time of 10 concurrent runs < 2.0 x wall time of a
-# single run.  A "run" is a real AutoInfo workload subprocess (import the
-# real MCP server and build the full live tool list via _full_tool_list());
-# the unit is real, CPU+I/O bound, and needs no LLM or network.
-#   T1 = wall time of one run (single).
-#   T10 = wall time of 10 runs launched together and waited on (concurrent).
-#   PASS requires T10 < 2.0 * T1.  Process-level concurrency exercises
-#   multiple cores; a serialized/blocked implementation regresses past 2x.
-# The comparison is measured live, never a hard-coded latency.
+# CORE-AWARE CRITERION (核数感知的判据): wall time of CONCURRENCY concurrent
+# runs < threshold x wall time of one run, where
+#   CONCURRENCY = max(2, min(10, os.cpu_count() or 2))
+# and threshold = 2.0 for CONCURRENCY >= 4, tightened to 1.6 at CONCURRENCY == 2.
+# A "run" is a real AutoInfo workload subprocess (import the real MCP server
+# and build the full live tool list via _full_tool_list()); the unit is real,
+# CPU+I/O bound, and needs no LLM or network.
+#
+# Why core-aware: N CPU-bound subprocesses on C cores have a wall-clock lower
+# bound of (N/C) x single.  Pinning N=10 silently assumed 10 cores, so the
+# check measured the machine rather than the implementation:
+#
+#   cores | ratio @ N=10 | N=min(10,cores) | parallel | serialized
+#   ------+--------------+-----------------+----------+-----------
+#      10 |       ~1.0   |              10 | 1.0-1.3  | ~10
+#       4 |       ~2.5   |               4 | 1.0-1.3  | ~4
+#       2 |       ~5.0   |               2 | 1.0-1.3  | ~2  (threshold 1.6)
+#
+# With N following the core count, a serialized/blocked implementation
+# regresses to ~N (>= 2.0) and is caught at every machine size, while true
+# process-level parallelism (no GIL) stays near 1.0-1.3.  The comparison is
+# measured live, never a hard-coded latency.
 name: perf-concurrency
 description: >-
-  Performance concurrency with a pinned threshold: 10 concurrent real
-  AutoInfo runs (full live MCP tool-list build) must complete in < 2x the
-  wall time of a single run. Deterministic, no LLM/network; the ratio is
-  measured live in-process.
+  Performance concurrency with a core-aware threshold: min(10, cores) concurrent
+  real AutoInfo runs (full live MCP tool-list build) must complete in < 2x the
+  wall time of a single run (1.6x at 2 cores). Deterministic, no LLM/network;
+  the ratio is measured live.
 category: performance
 pyramid_layer: component
 pipeline_stage: A1
 user_level: B2.3
 requires_env: []
 steps:
-  - name: "10 concurrent runs wall time < 2.0x single-run wall time"
+  - name: "min(10, cores) concurrent runs wall time < 2.0x single-run wall time"
     kind: cli
     timeout_seconds: 300
     command: |-
       python3 -c '
-      import subprocess, sys, time
+      import os, subprocess, sys, time
 
       WORKLOAD = [sys.executable, "-c",
                   "from autoinfo.mcp.server import _full_tool_list as L; print(len(L()))"]
@@ -36,7 +49,13 @@ steps:
           subprocess.run(WORKLOAD, capture_output=True, check=True)
           return time.monotonic() - start
 
-      CONCURRENCY = 10
+      cores = os.cpu_count() or 2
+      CONCURRENCY = max(2, min(10, cores))
+      # Threshold: at CONCURRENCY >= 4 a serialized implementation lands near
+      # ratio ~ CONCURRENCY (>= 4), so 2.0 leaves a wide margin.  At
+      # CONCURRENCY == 2 serialization lands at ratio ~ 2.0, which the plain
+      # "< 2.0" boundary would barely miss -- tighten to 1.6 to catch it.
+      THRESHOLD = 2.0 if CONCURRENCY >= 4 else 1.6
       # Single-run baseline = median of 3 runs, so an anomalously fast warm
       # sample cannot inflate the concurrent/single ratio.
       single = sorted(run_once() for _ in range(3))[1]
@@ -47,9 +66,9 @@ steps:
           assert p.wait() == 0, p.returncode
       concurrent = time.monotonic() - start
       ratio = concurrent / single
-      print(f"PERF_CONCURRENCY_OK single={single:.3f}s concurrent={concurrent:.3f}s ratio={ratio:.2f} threshold=2.00")
+      print(f"PERF_CONCURRENCY_OK cores={cores} concurrency={CONCURRENCY} single={single:.3f}s concurrent={concurrent:.3f}s ratio={ratio:.2f} threshold={THRESHOLD:.2f}")
       assert single > 0, single
-      assert ratio < 2.0, (single, concurrent, ratio)
+      assert ratio < THRESHOLD, (cores, CONCURRENCY, single, concurrent, ratio, THRESHOLD)
       '
     expect:
       success: true

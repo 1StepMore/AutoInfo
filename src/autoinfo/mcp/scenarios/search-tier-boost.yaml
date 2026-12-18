@@ -51,17 +51,22 @@ steps:
                                                      "G3-RelevanceScoring": g3})
           print("SEED " + entry.entry_id + " " + entry.tier)
       '
+    capture:
+      wiki_raw_id: 're:SEED (medical-research-\S+) 01-Raw'
+      draft_raw_id: 're:SEED medical-research-\S+ 01-Raw[\s\S]*?SEED (medical-research-\S+) 01-Raw'
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEED medical-research-general-t9z-token-wiki-entry 01-Raw", "SEED medical-research-general-t9z-token-draft-entry 01-Raw"]
+      stdout_has: ["SEED medical-research-", "01-Raw"]
 
   - name: "create_kb_draft from wiki-side Raw"
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9z-token-wiki-entry
+        - "{{wiki_raw_id}}"
       title: "T9Z Token Wiki Draft"
+    capture:
+      wiki_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -70,8 +75,10 @@ steps:
     tool: create_kb_draft
     arguments:
       raw_ids:
-        - medical-research-general-t9z-token-draft-entry
+        - "{{draft_raw_id}}"
       title: "T9Z Token Draft Draft"
+    capture:
+      draft_draft_id: "json:data.entry_id"
     expect:
       success: true
       data_has: ["entry_id", "tier"]
@@ -79,7 +86,7 @@ steps:
   - name: "force_promote wiki-side draft to 03-Wiki (director path)"
     tool: force_promote
     arguments:
-      draft_id: medical-research-draft-t9z-token-wiki-draft
+      draft_id: "{{wiki_draft_id}}"
       actor: director
     expect:
       success: true
@@ -115,16 +122,16 @@ steps:
           assert "tier" in e, "result missing tier field: " + str(e.get("entry_id"))
       ordered = [(e["entry_id"], e.get("tier", "")) for e in entries]
       print("SEARCH_ORDER " + str(ordered))
-      assert ordered[0][0] == "medical-research-draft-t9z-token-wiki-draft", ordered
+      assert ordered[0][0] == "{{wiki_draft_id}}", ordered
       assert ordered[0][1] == "03-Wiki", ordered
-      assert ordered[1][0] == "medical-research-draft-t9z-token-draft-draft", ordered
+      assert ordered[1][0] == "{{draft_draft_id}}", ordered
       assert ordered[1][1] == "02-Draft", ordered
       print("TIER_BOOST_OK")
       '
     expect:
       success: true
       exit_code: 0
-      stdout_has: ["SEARCH_ORDER", "medical-research-draft-t9z-token-wiki-draft", "03-Wiki", "TIER_BOOST_OK"]
+      stdout_has: ["SEARCH_ORDER", "medical-research-draft-", "03-Wiki", "TIER_BOOST_OK"]
 
   - name: "no-match query returns empty results (negative path)"
     kind: cli
@@ -151,10 +158,10 @@ cleanup_steps:
       python3 -c '
       from autoinfo.kb import KBStore
       store = KBStore()
-      ids = ["medical-research-draft-t9z-token-wiki-draft",
-             "medical-research-draft-t9z-token-draft-draft",
-             "medical-research-general-t9z-token-wiki-entry",
-             "medical-research-general-t9z-token-draft-entry"]
+      ids = ["{{wiki_draft_id}}",
+             "{{draft_draft_id}}",
+             "{{wiki_raw_id}}",
+             "{{draft_raw_id}}"]
       removed = []
       for eid in ids:
           meta = store.index.get_entry(eid)

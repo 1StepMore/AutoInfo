@@ -212,8 +212,20 @@ def build_tools() -> list[Tool]:
                     },
                     "target_audience": {
                         "type": "string",
-                        "description": 'Optional target audience description to tailor output tone and depth (e.g. "healthcare professionals", "general public")',
+                        "description": (
+                            "Optional target audience for tone and depth: researcher, "
+                            "executive, investor, clinician, student, general. Empty "
+                            'string is equivalent to "general"; any other value is rejected.'
+                        ),
                         "default": "",
+                        "enum": [
+                            "researcher",
+                            "executive",
+                            "investor",
+                            "clinician",
+                            "student",
+                            "general",
+                        ],
                     },
                     "user_id": {
                         "type": "string",

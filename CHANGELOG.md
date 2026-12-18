@@ -2,6 +2,183 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.1](https://github.com/1StepMore/AutoInfo/compare/v1.40.0...v1.40.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **output:** keep video JSON blob intact when appending source attribution ([#1147](https://github.com/1StepMore/AutoInfo/issues/1147)) ([#1148](https://github.com/1StepMore/AutoInfo/issues/1148)) ([fb8748c](https://github.com/1StepMore/AutoInfo/commit/fb8748c0eb4043d680d6cec9583b4f8186a978ed))
+
+## [1.40.0](https://github.com/1StepMore/AutoInfo/compare/v1.39.18...v1.40.0) (2026-12-17)
+
+
+### Features
+
+* **cli:** add --version flag and version subcommand ([#1085](https://github.com/1StepMore/AutoInfo/issues/1085)) ([#1145](https://github.com/1StepMore/AutoInfo/issues/1145)) ([94e04d2](https://github.com/1StepMore/AutoInfo/commit/94e04d26a497599f729f22119058f451d42ded8f))
+
+## [1.39.18](https://github.com/1StepMore/AutoInfo/compare/v1.39.17...v1.39.18) (2026-12-17)
+
+
+### Bug Fixes
+
+* **scenarios:** capture [#695](https://github.com/1StepMore/AutoInfo/issues/695) KB entry ids in kb-extraction/kb-promote ([#1134](https://github.com/1StepMore/AutoInfo/issues/1134)) ([#1144](https://github.com/1StepMore/AutoInfo/issues/1144)) ([1b4c17a](https://github.com/1StepMore/AutoInfo/commit/1b4c17adec8ed157836ac8f8eef00d1ca96b0f5d))
+* **scenarios:** patch product judge at its real call site ([#1137](https://github.com/1StepMore/AutoInfo/issues/1137)) ([#1141](https://github.com/1StepMore/AutoInfo/issues/1141)) ([3fa8a40](https://github.com/1StepMore/AutoInfo/commit/3fa8a4063b92edee73f78433375b275c5589d618))
+* **scenarios:** raise timeout budgets for cli-llm and output-digest-report ([#1136](https://github.com/1StepMore/AutoInfo/issues/1136)) ([#1143](https://github.com/1StepMore/AutoInfo/issues/1143)) ([ae39ffa](https://github.com/1StepMore/AutoInfo/commit/ae39ffa81e1a779bec121ec042bad85f9f2c4a72))
+* **validation:** 修 _no_year_hallucination/_no_financial_dilution 对正当未来事件年份与美元金额的误报 ([#1093](https://github.com/1StepMore/AutoInfo/issues/1093)) ([#1094](https://github.com/1StepMore/AutoInfo/issues/1094)) ([21305fa](https://github.com/1StepMore/AutoInfo/commit/21305faa97bbe0e970ef0b1c4b117df0f5acff62))
+
+## [1.39.17](https://github.com/1StepMore/AutoInfo/compare/v1.39.16...v1.39.17) (2026-12-17)
+
+
+### Bug Fixes
+
+* **scenarios:** make kb-tier-matrix draft summary restate raw facts ([#1130](https://github.com/1StepMore/AutoInfo/issues/1130)) ([#1132](https://github.com/1StepMore/AutoInfo/issues/1132)) ([5065c60](https://github.com/1StepMore/AutoInfo/commit/5065c600494b381e3d596a1a296450840594f208))
+* silence mypy 2.5.0 no-any-return in collectors/server ([#1138](https://github.com/1StepMore/AutoInfo/issues/1138)) ([#1140](https://github.com/1StepMore/AutoInfo/issues/1140)) ([0a32644](https://github.com/1StepMore/AutoInfo/commit/0a32644a4e10f99204481293c8f215e799376041))
+
+## [1.39.16](https://github.com/1StepMore/AutoInfo/compare/v1.39.15...v1.39.16) (2026-12-16)
+
+
+### Bug Fixes
+
+* **validation:** capture step outputs for scenario ids ([#1126](https://github.com/1StepMore/AutoInfo/issues/1126) family A) ([#1129](https://github.com/1StepMore/AutoInfo/issues/1129)) ([3730120](https://github.com/1StepMore/AutoInfo/commit/37301202231600ecf66eac42642c4e9c7ba1584b))
+
+## [1.39.15](https://github.com/1StepMore/AutoInfo/compare/v1.39.14...v1.39.15) (2026-12-16)
+
+
+### Bug Fixes
+
+* **scenarios:** refresh stale validation fixtures for [#1126](https://github.com/1StepMore/AutoInfo/issues/1126) (language / dates / hard-gate downgrade) ([#1127](https://github.com/1StepMore/AutoInfo/issues/1127)) ([1278c76](https://github.com/1StepMore/AutoInfo/commit/1278c7687e31c56c51becad2dddbf14293e8d2a3))
+
+## [1.39.14](https://github.com/1StepMore/AutoInfo/compare/v1.39.13...v1.39.14) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** declare generate_report target_audience enum ([#1124](https://github.com/1StepMore/AutoInfo/issues/1124)) ([9572e19](https://github.com/1StepMore/AutoInfo/commit/9572e19581a5d7cf00b0e5d2e0596d78d55ebd7d)), refs [#1090](https://github.com/1StepMore/AutoInfo/issues/1090)
+
+## [1.39.13](https://github.com/1StepMore/AutoInfo/compare/v1.39.12...v1.39.13) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** align tool counts with caller-visible discovery ([#1089](https://github.com/1StepMore/AutoInfo/issues/1089)) ([#1122](https://github.com/1StepMore/AutoInfo/issues/1122)) ([56ce20e](https://github.com/1StepMore/AutoInfo/commit/56ce20eadd42ece91fb0b9c0aed7e490fc8f0a23))
+
+## [1.39.12](https://github.com/1StepMore/AutoInfo/compare/v1.39.11...v1.39.12) (2026-12-14)
+
+
+### Bug Fixes
+
+* **importer:** 修复 import-kb typed JSON 重复传参并补齐失败原因 ([#1120](https://github.com/1StepMore/AutoInfo/issues/1120)) ([f6cf3a7](https://github.com/1StepMore/AutoInfo/commit/f6cf3a79e2fa9c120a3139bed3f757d082d8772e)), refs [#1088](https://github.com/1StepMore/AutoInfo/issues/1088)
+
+## [1.39.11](https://github.com/1StepMore/AutoInfo/compare/v1.39.10...v1.39.11) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 拆信封先于归一化 + 缺 Summary 不再判空壳（[#1114](https://github.com/1StepMore/AutoInfo/issues/1114)） ([#1117](https://github.com/1StepMore/AutoInfo/issues/1117)) ([d3de38e](https://github.com/1StepMore/AutoInfo/commit/d3de38e6e16909199f4cb604437b27c5d1861df4))
+
+## [1.39.10](https://github.com/1StepMore/AutoInfo/compare/v1.39.9...v1.39.10) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 解析成功但无内容时走严格重试，不再直接回落 KB（[#1113](https://github.com/1StepMore/AutoInfo/issues/1113)） ([#1115](https://github.com/1StepMore/AutoInfo/issues/1115)) ([cfb7008](https://github.com/1StepMore/AutoInfo/commit/cfb70080e2eda44508f39c85d12c3d37bd20c288))
+
+## [1.39.9](https://github.com/1StepMore/AutoInfo/compare/v1.39.8...v1.39.9) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 截断感知重试 + sections[].paragraphs 归一（[#1111](https://github.com/1StepMore/AutoInfo/issues/1111)） ([#1112](https://github.com/1StepMore/AutoInfo/issues/1112)) ([39fd202](https://github.com/1StepMore/AutoInfo/commit/39fd202c6bd34f14e2bf7908cb153da9f4e6c6a7))
+* **tutorial:** 解 JSON 信封 + 无用输出落盘取证 + 文档末尾 flush 段落（[#1107](https://github.com/1StepMore/AutoInfo/issues/1107)） ([#1109](https://github.com/1StepMore/AutoInfo/issues/1109)) ([ba461a2](https://github.com/1StepMore/AutoInfo/commit/ba461a2673a13ae4c07db91c686c24570855a1d9))
+
+## [1.39.8](https://github.com/1StepMore/AutoInfo/compare/v1.39.7...v1.39.8) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 小节名改语义族匹配（content/lesson/material…），补 tutorial_title 键别名（[#1104](https://github.com/1StepMore/AutoInfo/issues/1104)） ([#1105](https://github.com/1StepMore/AutoInfo/issues/1105)) ([cb29107](https://github.com/1StepMore/AutoInfo/commit/cb29107193709dd9e858f6a7ecbe20b3cc2a4a21))
+
+## [1.39.7](https://github.com/1StepMore/AutoInfo/compare/v1.39.6...v1.39.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **llm:** 重试沿用 markdown 契约（不再要 JSON），report JSON 路径补键名归一（[#1101](https://github.com/1StepMore/AutoInfo/issues/1101)） ([#1103](https://github.com/1StepMore/AutoInfo/issues/1103)) ([7f81cf4](https://github.com/1StepMore/AutoInfo/commit/7f81cf4581edc81807689b55937b8091805e2c08))
+
+## [1.39.6](https://github.com/1StepMore/AutoInfo/compare/v1.39.5...v1.39.6) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tutorial:** 合成产物键名/标题形态归一，覆盖 snake/camel/空格与 h1–h6（[#1098](https://github.com/1StepMore/AutoInfo/issues/1098)） ([#1100](https://github.com/1StepMore/AutoInfo/issues/1100)) ([8251b86](https://github.com/1StepMore/AutoInfo/commit/8251b86a54f74c54e006e796bed4b140d2e2925f))
+
+## [1.39.5](https://github.com/1StepMore/AutoInfo/compare/v1.39.4...v1.39.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **report:** 合成解析接受 h1–h6/尾冒号/粗体标题，失败时留痕（[#1082](https://github.com/1StepMore/AutoInfo/issues/1082)） ([#1097](https://github.com/1StepMore/AutoInfo/issues/1097)) ([295dee0](https://github.com/1StepMore/AutoInfo/commit/295dee0747a1191f739c65d7001254a391240fd9))
+
+## [1.39.4](https://github.com/1StepMore/AutoInfo/compare/v1.39.3...v1.39.4) (2026-12-14)
+
+
+### Documentation
+
+* **specs:** 99 项声明面 → 机器可读命令映射（ai-L3） ([#1091](https://github.com/1StepMore/AutoInfo/issues/1091)) ([8747d33](https://github.com/1StepMore/AutoInfo/commit/8747d33171702b4e2ef27bf4ef0814f6cc4df793))
+
+## [1.39.3](https://github.com/1StepMore/AutoInfo/compare/v1.39.2...v1.39.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **doctor:** 加总判决行与 verdict 退出码语义（[#1084](https://github.com/1StepMore/AutoInfo/issues/1084)） ([#1086](https://github.com/1StepMore/AutoInfo/issues/1086)) ([558e439](https://github.com/1StepMore/AutoInfo/commit/558e4398b613376ccd931fa3ecaab12c0d31dcd5))
+
+## [1.39.2](https://github.com/1StepMore/AutoInfo/compare/v1.39.1...v1.39.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **tts:** require edge-tts&gt;=7.4.2 — older clients handshake 403 ([#1079](https://github.com/1StepMore/AutoInfo/issues/1079)) ([33e7a50](https://github.com/1StepMore/AutoInfo/commit/33e7a50fa53a62ddc2872a144be18948980d41f7))
+
+## [1.39.1](https://github.com/1StepMore/AutoInfo/compare/v1.39.0...v1.39.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **#1076:** one strict-JSON retry when synthesis answers in prose ([#1077](https://github.com/1StepMore/AutoInfo/issues/1077)) ([48cd045](https://github.com/1StepMore/AutoInfo/commit/48cd0458a801178d391515b35be6899c7f0b8e57))
+* **matrix:** ship example topics inside the matrix, not in the product default ([#1074](https://github.com/1StepMore/AutoInfo/issues/1074)) ([3690b67](https://github.com/1StepMore/AutoInfo/commit/3690b672d8560c2663de5ba78a40016b966dd40d))
+* **perf:** make the concurrency criterion core-aware instead of assuming 10 cores ([#1073](https://github.com/1StepMore/AutoInfo/issues/1073)) ([d052be7](https://github.com/1StepMore/AutoInfo/commit/d052be7c0d82f85767f6e5dabffc4779c054e1e1))
+
+
+### Miscellaneous Chores
+
+* **main:** release 1.39.0 ([#1075](https://github.com/1StepMore/AutoInfo/issues/1075)) ([29f3af7](https://github.com/1StepMore/AutoInfo/commit/29f3af7eb6ede1a9c502ba1ecf2cfd8b7b7d818e))
+
+## [1.39.0](https://github.com/1StepMore/AutoInfo/compare/v1.38.9...v1.39.0) (2026-12-12)
+
+
+### Features
+
+* **cli:** add validate-restore command for DR runbook ([#1060](https://github.com/1StepMore/AutoInfo/issues/1060)) ([#1065](https://github.com/1StepMore/AutoInfo/issues/1065)) ([fe8558f](https://github.com/1StepMore/AutoInfo/commit/fe8558fc176fdc6eb4ef6f9b540eaf444621879a))
+
+
+### Bug Fixes
+
+* **matrix:** ship example topics inside the matrix, not in the product default ([#1074](https://github.com/1StepMore/AutoInfo/issues/1074)) ([3690b67](https://github.com/1StepMore/AutoInfo/commit/3690b672d8560c2663de5ba78a40016b966dd40d))
+* **perf:** make the concurrency criterion core-aware instead of assuming 10 cores ([#1073](https://github.com/1StepMore/AutoInfo/issues/1073)) ([d052be7](https://github.com/1StepMore/AutoInfo/commit/d052be7c0d82f85767f6e5dabffc4779c054e1e1))
+* **video:** 渲染超时分类为 blocked-render-timeout，单格异常不再中断矩阵 ([#1063](https://github.com/1StepMore/AutoInfo/issues/1063)) ([#1064](https://github.com/1StepMore/AutoInfo/issues/1064)) ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8))
+
+
+### Documentation
+
+* 测试计数 7363 -&gt; 7367（README / docs/dev 两处 / .opencode SKILL.md）， ([69b9cb5](https://github.com/1StepMore/AutoInfo/commit/69b9cb5fad4ddeac57733264799be70bab4cb6e8)), closes [#1063](https://github.com/1StepMore/AutoInfo/issues/1063)
+
+
+### Miscellaneous Chores
+
+* **docs:** record why the three report:video cells are blocked-render-timeout ([#1071](https://github.com/1StepMore/AutoInfo/issues/1071)) ([e5f82e6](https://github.com/1StepMore/AutoInfo/commit/e5f82e6e771dc8fc7f35dca3bc195df3f7685581))
+* **main:** release 1.39.0 ([#1066](https://github.com/1StepMore/AutoInfo/issues/1066)) ([141931b](https://github.com/1StepMore/AutoInfo/commit/141931bb90de56fe765bde30b901387ccb57f156))
+
 ## [1.38.9](https://github.com/1StepMore/AutoInfo/compare/v1.38.8...v1.38.9) (2026-12-10)
 
 

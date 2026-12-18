@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.4](https://github.com/1StepMore/AutoInfo/compare/v1.40.3...v1.40.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **agent-ready:** recognize OMNI_AGENT_LLM_* harness injection vars ([#1083](https://github.com/1StepMore/AutoInfo/issues/1083)) ([#1156](https://github.com/1StepMore/AutoInfo/issues/1156)) ([a3c8345](https://github.com/1StepMore/AutoInfo/commit/a3c8345c99bc62e6e93f8c0ba41635d132089cc9))
+
 ## [1.40.3](https://github.com/1StepMore/AutoInfo/compare/v1.40.2...v1.40.3) (2026-12-18)
 
 

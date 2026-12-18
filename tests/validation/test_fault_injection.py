@@ -40,7 +40,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from autoinfo.output import generate_digest
+from autoinfo.output import generate_digest, llm_provenance
 from autoinfo.validation_matrix import run_assertions, run_matrix
 from tests._freshness import fresh_iso
 
@@ -61,6 +61,9 @@ _SAMPLE_ENTRIES: list[dict[str, Any]] = [
         "summary": "Time-lapse imaging improves live birth rates (48.2% vs 39.5%).",
         "tags": '["IVF", "embryo imaging", "RCT"]',
         "relevance_score": 92.0,
+        # Real KB entries carry the processing-time language metadata; the
+        # domain's default_language filter drops untagged entries (#309).
+        "language": "en",
     },
     {
         "entry_id": "med-ivf-002",
@@ -74,6 +77,7 @@ _SAMPLE_ENTRIES: list[dict[str, Any]] = [
         "summary": "AI models show promise but lack prospective validation.",
         "tags": '["AI", "IVF", "embryo selection"]',
         "relevance_score": 85.0,
+        "language": "en",
     },
 ]
 
@@ -146,6 +150,14 @@ def _run_digest_with_fault(fault_value: str) -> str:
             mock_store.list_entries.return_value = _SAMPLE_ENTRIES
             mock_kb_cls.return_value = mock_store
             result = generate_digest(domain="medical-research", period="weekly")
+            provenance = llm_provenance()
+    # Seam guard (B9): a fault must degrade through the #217 synthesis
+    # fallback over real entries, never a silent empty-input shell.  If the
+    # LLM seam (or the entries feeding it) is bypassed again, this fails here
+    # instead of the fault tests quietly passing on a KB-only empty product.
+    assert any(
+        reason.startswith("digest_synthesis_empty") for reason in provenance["kb_fallback_reasons"]
+    ), provenance
     return cast(str, result)
 
 
@@ -293,3 +305,7 @@ class TestNoFault:
         assert "This week's key developments" in body
         assert "Time-lapse imaging" in body
         _assert_body_clean(body, "medical-research", "digest")
+        # Seam guard (B9): the normal path must actually reach the LLM entry
+        # point and must not have degraded to any KB fallback.
+        mock_cwf.assert_called_once()
+        assert llm_provenance()["kb_fallback_reasons"] == []

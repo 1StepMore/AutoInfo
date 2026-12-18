@@ -118,8 +118,20 @@ def check_deps_state() -> dict[str, Any]:
 # Step-1 probe: an OpenAI-compatible harness injection contract.  These are
 # protocol-standard variable names, not vendor names — a harness that can
 # inject a model into subprocesses exposes them; nothing here is厂商-specific.
-_HARNESS_ENDPOINT_VARS = ("OPENAI_BASE_URL", "OPENAI_API_BASE")
-_HARNESS_KEY_VARS = ("OPENAI_API_KEY",)
+# The e2e harness injects OMNI_AGENT_LLM_* first and OPENAI_* second (#1083);
+# both spellings are one ladder rung, listed in that order so this repo's
+# verdict matches the suite's for the same subprocess environment.
+_HARNESS_ENDPOINT_VARS = ("OMNI_AGENT_LLM_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE")
+_HARNESS_KEY_VARS = ("OMNI_AGENT_LLM_API_KEY", "OPENAI_API_KEY")
+_HARNESS_MODEL_VARS = ("OMNI_AGENT_LLM_MODEL", "OPENAI_MODEL")
+
+
+def _first_present(names: tuple[str, ...]) -> str | None:
+    """Name of the first set, non-empty env var in ``names`` (never its value)."""
+    for name in names:
+        if os.environ.get(name):
+            return name
+    return None
 
 
 def _config_llm_reference() -> str | None:
@@ -148,12 +160,18 @@ def check_llm() -> dict[str, Any]:
     """Model ladder (issue #884): harness default -> machine endpoint -> ask."""
     ladder: list[dict[str, Any]] = []
 
-    step1 = "absent"
-    if any(os.environ.get(v) for v in _HARNESS_ENDPOINT_VARS) and any(
-        os.environ.get(v) for v in _HARNESS_KEY_VARS
-    ):
-        step1 = "present"
-    ladder.append({"step": 1, "probe": "harness-default", "result": step1})
+    endpoint_var = _first_present(_HARNESS_ENDPOINT_VARS)
+    key_var = _first_present(_HARNESS_KEY_VARS)
+    step1 = "present" if endpoint_var and key_var else "absent"
+    ladder.append(
+        {
+            "step": 1,
+            "probe": "harness-default",
+            "result": step1,
+            "endpoint_env": endpoint_var,
+            "model_env": _first_present(_HARNESS_MODEL_VARS),
+        }
+    )
 
     step2 = "absent"
     if os.environ.get("AUTOINFO_LLM_API_KEY"):
@@ -167,12 +185,13 @@ def check_llm() -> dict[str, Any]:
     ladder.append({"step": 3, "probe": "ask-human", "result": "required"})
 
     if step1 == "present" or step2.startswith("present"):
+        detail = "usable model resolved via ladder step "
+        detail += f"1 ({endpoint_var})" if step1 == "present" else "2"
         return {
             "id": "llm",
             "status": "ok",
             "code": "ok",
-            "detail": "usable model resolved via ladder step "
-            + ("1" if step1 == "present" else "2"),
+            "detail": detail,
             "ladder": ladder,
         }
     return {

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.6](https://github.com/1StepMore/AutoInfo/compare/v1.40.5...v1.40.6) (2026-12-18)
+
+
+### Bug Fixes
+
+* **output:** escape template braces in video scene content ([#1135](https://github.com/1StepMore/AutoInfo/issues/1135)) ([#1154](https://github.com/1StepMore/AutoInfo/issues/1154)) ([7a398fb](https://github.com/1StepMore/AutoInfo/commit/7a398fb3da6769a5c1daf4cf54b3a10669da93d5))
+
 ## [1.40.5](https://github.com/1StepMore/AutoInfo/compare/v1.40.4...v1.40.5) (2026-12-18)
 
 

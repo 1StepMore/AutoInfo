@@ -6,6 +6,7 @@ Hub-level helpers are imported inside each function at call time so
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import logging
@@ -526,6 +527,32 @@ def _render_json(context: dict[str, Any]) -> str:
     return json.dumps(output, indent=2, ensure_ascii=False, default=str)
 
 
+def _stable_agent_entry_uuid(entry: dict[str, Any], domain: str) -> str:
+    """Return the deterministic uuid for one agent entry (#1081).
+
+    The published digest contract is ``entry uuid == KB entry_id``.  The
+    report path used to drop that id while assembling its entries, so every
+    ``uuid`` came out as ``""`` and consumers that dedupe by uuid collapsed
+    all entries onto one key.  Prefer the real KB id; when it is genuinely
+    absent derive the same ``{domain}-{date}-{fingerprint}`` shape from the
+    entry provenance (``source_url`` + ``title``, mirroring the KB
+    fingerprint's 8-hex-char truncation).  Never random: the same input must
+    reproduce the same uuid.
+    """
+    entry_id = str(entry.get("entry_id") or entry.get("uuid") or "")
+    if entry_id:
+        return entry_id
+    source_url = str(entry.get("source_url") or "")
+    title = str(entry.get("title") or "")
+    basis = "\x1f".join(part for part in (source_url, title) if part)
+    if not basis:
+        return ""
+    fingerprint = hashlib.sha256(basis.encode("utf-8")).hexdigest()[:8]
+    collected_at = str(entry.get("collected_at") or entry.get("date") or "")
+    date_part = collected_at[:10] or "undated"
+    return f"{domain or 'unknown'}-{date_part}-{fingerprint}"
+
+
 def _render_agent_json(
     entries: list[dict[str, Any]],
     context: dict[str, Any],
@@ -565,7 +592,7 @@ def _render_agent_json(
     # --- Build entry list ----------------------------------------------------
     agent_entries: list[dict[str, Any]] = []
     for e in entries:
-        entry_uuid = e.get("entry_id", "")
+        entry_uuid = _stable_agent_entry_uuid(e, domain)
         tags: list[str] = []
         tags_raw = e.get("tags", "")
         if isinstance(tags_raw, list):

@@ -21,9 +21,13 @@ sys.path.insert(0, str(_SCRIPTS_DIR))
 import agent_ready as ar  # noqa: E402  (sys.path insert above)
 
 _LADDER_ENV_VARS = (
+    "OMNI_AGENT_LLM_BASE_URL",
+    "OMNI_AGENT_LLM_API_KEY",
+    "OMNI_AGENT_LLM_MODEL",
     "OPENAI_BASE_URL",
     "OPENAI_API_BASE",
     "OPENAI_API_KEY",
+    "OPENAI_MODEL",
     "AUTOINFO_LLM_API_KEY",
 )
 
@@ -49,6 +53,33 @@ def test_ladder_step1_harness_default_hit(monkeypatch: pytest.MonkeyPatch) -> No
     assert check["code"] == "ok"
     assert check["ladder"][0]["result"] == "present"
     assert check["ladder"][1]["result"] == "absent"
+    assert "(OPENAI_BASE_URL)" in check["detail"]
+
+
+def test_ladder_step1_omni_harness_env_hit(monkeypatch: pytest.MonkeyPatch) -> None:
+    # #1083: the e2e harness injects OMNI_AGENT_LLM_*; same rung as OPENAI_*.
+    monkeypatch.setenv("OMNI_AGENT_LLM_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setenv("OMNI_AGENT_LLM_API_KEY", "test-harness-key")
+    monkeypatch.setenv("OMNI_AGENT_LLM_MODEL", "test-harness-model")
+    check = ar.check_llm()
+    assert check["status"] == "ok"
+    assert check["code"] == "ok"
+    assert check["ladder"][0]["result"] == "present"
+    assert check["ladder"][0]["endpoint_env"] == "OMNI_AGENT_LLM_BASE_URL"
+    assert check["ladder"][0]["model_env"] == "OMNI_AGENT_LLM_MODEL"
+    assert "(OMNI_AGENT_LLM_BASE_URL)" in check["detail"]
+
+
+def test_ladder_step1_omni_env_wins_over_openai(monkeypatch: pytest.MonkeyPatch) -> None:
+    # e2e precedence: OMNI_AGENT_LLM_* first, OPENAI_* second.
+    monkeypatch.setenv("OMNI_AGENT_LLM_BASE_URL", "http://127.0.0.1:9/omni")
+    monkeypatch.setenv("OMNI_AGENT_LLM_API_KEY", "test-omni-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:9/openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    check = ar.check_llm()
+    assert check["status"] == "ok"
+    assert check["ladder"][0]["endpoint_env"] == "OMNI_AGENT_LLM_BASE_URL"
+    assert "(OMNI_AGENT_LLM_BASE_URL)" in check["detail"]
 
 
 # ---------------------------------------------------------------------------

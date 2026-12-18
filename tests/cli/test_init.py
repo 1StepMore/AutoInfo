@@ -177,7 +177,8 @@ class TestInitMergeBackfill:
             yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
 
-        _run_init(["ai-commercial"], autoinfo_dir)
+        # #1069: writing into an existing config requires the explicit force flag.
+        _run_init(["ai-commercial"], autoinfo_dir, force=True)
 
         data = _read_config(autoinfo_dir / "config.yaml")
         ai = next(d for d in data["domains"] if d["name"] == "ai-commercial")
@@ -215,7 +216,8 @@ class TestInitMergeBackfill:
             yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
 
-        _run_init(["ai-commercial"], autoinfo_dir)
+        # #1069: writing into an existing config requires the explicit force flag.
+        _run_init(["ai-commercial"], autoinfo_dir, force=True)
 
         data = _read_config(autoinfo_dir / "config.yaml")
         ai = next(d for d in data["domains"] if d["name"] == "ai-commercial")
@@ -272,7 +274,8 @@ class TestInitExtractFields:
     ) -> None:
         """Second init on an existing project adds the domain with extract_fields."""
         _run_init(["medical-research"], autoinfo_dir)
-        _run_init(["financial-intelligence"], autoinfo_dir)
+        # #1069: the second write into the existing config needs --force semantics.
+        _run_init(["financial-intelligence"], autoinfo_dir, force=True)
 
         data = _read_config(autoinfo_dir / "config.yaml")
         names = [d["name"] for d in data["domains"]]
@@ -308,7 +311,8 @@ class TestInitExtractFields:
             yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
 
-        _run_init(["medical-research"], autoinfo_dir)
+        # #1069: writing into an existing config requires the explicit force flag.
+        _run_init(["medical-research"], autoinfo_dir, force=True)
 
         data = _read_config(autoinfo_dir / "config.yaml")
         med = next(d for d in data["domains"] if d["name"] == "medical-research")

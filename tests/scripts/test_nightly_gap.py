@@ -591,6 +591,99 @@ def test_mixed_domain_counts_only_real_coverage(
 
 
 # ---------------------------------------------------------------------------
+# #1069 — status 失败时不得让旧 gap.json 继续冒充当日读数
+# ---------------------------------------------------------------------------
+
+
+def test_status_failure_marks_existing_gap_json_stale(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """status rc != 0 ⇒ exit 2，且旧 gap.json 被改写成 stale 占位。"""
+    domains = _domains_dir(tmp_path, "d")
+    jp = tmp_path / "gap.json"
+    old = {
+        "schema_version": 5,
+        "tool": "nightly_gap.py",
+        "generated_at": "2026-12-11T02:00:00+00:00",
+        "total_units": 21,
+        "passing_units": 21,
+        "gap_units": 0,
+        "units": [{"domain": "d", "passing": True}],
+        "rows": [{"domain": "d", "passing": True}],
+    }
+    jp.write_text(json.dumps(old), encoding="utf-8")
+    monkeypatch.setattr(ng, "_run", lambda cmd, timeout=0: (1, "", "status exploded"))
+
+    rc = ng.main(
+        [
+            "--domains-dir",
+            str(domains),
+            "--outputs",
+            str(tmp_path / "outputs"),
+            "--collections",
+            str(tmp_path / "collections"),
+            "--db",
+            str(tmp_path / "missing.db"),
+            "--skip-assertions",
+            "--json-out",
+            str(jp),
+        ]
+    )
+
+    assert rc == 2
+    payload = json.loads(jp.read_text(encoding="utf-8"))
+    assert payload["stale"] is True
+    assert payload["stale_from"] == old["generated_at"]
+    # 旧数字必须不可能被当当日读数：两个消费入口都清空。
+    assert payload["units"] == []
+    assert payload["rows"] == []
+    # null（不是 0）——忽略 stale 标记的消费者也不会读成「差距归零」。
+    assert payload["passing_units"] is None
+    assert payload["gap_units"] is None
+    err = capsys.readouterr().err
+    assert "rc=1" in err
+    assert "stale" in err
+
+
+def test_status_failure_without_existing_gap_json_creates_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """没有旧文件就没有可保护的读数；不要凭空造一个 gap.json。"""
+    domains = _domains_dir(tmp_path, "d")
+    jp = tmp_path / "gap.json"
+    monkeypatch.setattr(ng, "_run", lambda cmd, timeout=0: (7, "", "boom"))
+
+    rc = ng.main(
+        [
+            "--domains-dir",
+            str(domains),
+            "--outputs",
+            str(tmp_path / "outputs"),
+            "--collections",
+            str(tmp_path / "collections"),
+            "--db",
+            str(tmp_path / "missing.db"),
+            "--skip-assertions",
+            "--json-out",
+            str(jp),
+        ]
+    )
+
+    assert rc == 2
+    assert not jp.exists()
+
+
+def test_status_command_error_carries_returncode() -> None:
+    """The exception keeps the rc so main() can name it in the stale reason."""
+    exc = ng.StatusCommandError(3, "boom")
+    assert exc.returncode == 3
+    assert exc.detail == "boom"
+    assert "退出码 3" in str(exc)
+
+
+# ---------------------------------------------------------------------------
 # #528 — ① 真语料的新鲜度判据（累计跑过不再算达标）
 # ---------------------------------------------------------------------------
 

@@ -112,6 +112,59 @@ def _ensure_dir(path: Path) -> bool:
     return True
 
 
+def _describe_existing_config(path: Path) -> str:
+    """One-line summary of what an existing config holds (for the #1069 refusal)."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    bits: list[str] = []
+    domains = data.get("domains") or []
+    if isinstance(domains, list) and domains:
+        names = [str(d.get("name")) for d in domains if isinstance(d, dict) and d.get("name")]
+        suffix = ""
+        if names:
+            suffix = f": {', '.join(names[:5])}" + (" …" if len(names) > 5 else "")
+        bits.append(f"{len(domains)} domain(s){suffix}")
+    if data.get("llm"):
+        bits.append("llm settings")
+    other = sorted(str(k) for k in data if k not in ("domains", "llm"))
+    if other:
+        bits.append(f"other keys: {', '.join(other)}")
+    return f"; {', '.join(bits)}" if bits else ""
+
+
+def _guard_existing_config(config_dst: Path, force: bool) -> None:
+    """Refuse to write into an existing config unless *force* is explicit (#1069).
+
+    The 2026-12-12 nightly run found ``.autoinfo/config.yaml`` reduced to a
+    123-byte ``llm:``-only file, losing all 21 domains.  An existing config is
+    therefore always treated as "already exists" (even a residual one without
+    domains) and is never touched by default; ``--force`` is the explicit
+    opt-in.  With ``--force`` the existing merge semantics of
+    ``_generate_config`` still apply (domains/settings are kept, missing demo
+    domains are added) -- this guard only decides *whether* writing is allowed.
+    """
+    if force or not config_dst.exists():
+        return
+    try:
+        size = config_dst.stat().st_size
+        size_text = f"{size} bytes"
+    except OSError:
+        size_text = "unknown size"
+    detail = _describe_existing_config(config_dst)
+    message = (
+        f"{config_dst} already exists ({size_text}{detail}) — refusing to "
+        "overwrite an existing project config. Re-run with --force to write "
+        "to it (existing domains/settings are kept), or edit the file directly."
+    )
+    fail_if_global("ConfigExists", message)
+    typer.echo(f"  ERROR  {message}", err=True)
+    raise typer.Exit(code=1)
+
+
 def _generate_config(
     domain_names: list[str],
     dst: Path,
@@ -292,9 +345,15 @@ def _run_init(
     autoinfo_dir: Path,
     project_name: str = "",
     model: str = "",
+    force: bool = False,
 ) -> None:
-    """Core init logic: generate config, create subdirs, print next steps."""
+    """Core init logic: generate config, create subdirs, print next steps.
+
+    Refuses to touch an existing ``config.yaml`` unless *force* is True
+    (#1069) -- see :func:`_guard_existing_config`.
+    """
     config_dst = autoinfo_dir / "config.yaml"
+    _guard_existing_config(config_dst, force)
     _generate_config(domains, config_dst, project_name=project_name, model=model)
 
     for sub in _REQUIRED_SUBDIRS:
@@ -377,6 +436,14 @@ def init(
         help="LLM model to store in config llm.model (overrides the template default).",
         show_default=False,
     ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help=(
+            "Write into an existing .autoinfo/config.yaml (default: refuse). "
+            "Existing domains and settings are kept; missing demo domains are added."
+        ),
+    ),
 ) -> None:
     """Initialize AutoInfo project skeleton.
 
@@ -392,7 +459,14 @@ def init(
 
     Use --model to set llm.model non-interactively (takes priority over the
     interactive prompt).
+
+    An existing .autoinfo/config.yaml is never touched by default; pass
+    --force to write into it (issue #1069).
     """
+    # Direct calls may leave `force` as a truthy OptionInfo object (Typer
+    # default) — only a real bool counts as the explicit flag.
+    force_flag = force if isinstance(force, bool) else False
+
     if list_domains:
         if global_json():
             emit_if_global({"domains": _list_demo_domains()})
@@ -422,6 +496,10 @@ def init(
                 raise typer.Exit(code=1)
             validated.append(d)
 
+        # Guard before the --json stdout redirect below, so the canonical
+        # error envelope reaches the real stdout instead of a StringIO.
+        _guard_existing_config(autoinfo_dir / "config.yaml", force_flag)
+
         import contextlib
         import io
 
@@ -436,6 +514,7 @@ def init(
                 # Direct calls may leave `model` as a truthy OptionInfo object
                 # (Typer default) — only a real string is an override.
                 model=model if isinstance(model, str) else "",
+                force=force_flag,
             )
         if emit_if_global(
             {
@@ -476,6 +555,11 @@ def init(
             err=True,
         )
         raise typer.Exit(code=1)
+
+    # Fail before prompting when a config already exists (#1069); --force is
+    # the explicit opt-in. _run_init re-checks for direct callers.
+    autoinfo_dir = Path.cwd() / ".autoinfo"
+    _guard_existing_config(autoinfo_dir / "config.yaml", force_flag)
 
     domains = _list_demo_domains()
     if not domains:
@@ -544,7 +628,12 @@ def init(
     else:
         typer.echo("  SKIP  LLM model not set (template default will be used)")
 
-    autoinfo_dir = Path.cwd() / ".autoinfo"
     _ensure_dir(autoinfo_dir)
 
-    _run_init([selected_domain], autoinfo_dir, project_name=project_name, model=model_value)
+    _run_init(
+        [selected_domain],
+        autoinfo_dir,
+        project_name=project_name,
+        model=model_value,
+        force=force_flag,
+    )

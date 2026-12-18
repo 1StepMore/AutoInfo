@@ -75,7 +75,9 @@ def _cases(tmp_path: Path) -> list[tuple[str, list[str]]]:
         )
     kg_out = tmp_path / "knowledge-graph.json"
     return [
-        ("init", ["init", "--demo", "medical-research"]),
+        # #1069: the fixture already initialized the project; --force is the
+        # explicit opt-in to re-write an existing config (envelope shape unchanged).
+        ("init", ["init", "--demo", "medical-research", "--force"]),
         ("doctor", ["doctor"]),
         ("collect", ["collect", "--domain", "no-such-domain-xyz", "--dry-run"]),
         ("process", ["process", "--domain", "no-such-domain-xyz"]),

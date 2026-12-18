@@ -119,6 +119,23 @@ SKIP_REASON_DISABLED_AUTO = "disabled_auto"
 SKIP_REASON_OTHER = "other"
 
 
+class StatusCommandError(RuntimeError):
+    """``autoinfo status`` exited non-zero (issue #1069).
+
+    Carries the return code so ``main()`` can name it when invalidating a
+    previously written gap.json instead of leaving yesterday's numbers in
+    place as if they were today's.
+    """
+
+    def __init__(self, returncode: int, detail: str = "") -> None:
+        self.returncode = returncode
+        self.detail = detail
+        message = f"autoinfo status 退出码 {returncode}"
+        if detail:
+            message += f": {detail}"
+        super().__init__(message)
+
+
 def _run(cmd: list[str], timeout: int = 900) -> tuple[int, str, str]:
     p = subprocess.run(cmd, cwd=str(REPO), capture_output=True, text=True, timeout=timeout)
     return p.returncode, p.stdout, p.stderr
@@ -458,7 +475,7 @@ def status_by_domain(python: str, collections: Path | None = None) -> dict[str, 
     col = Path(collections) if collections is not None else DEFAULT_COLLECTIONS
     rc, out, err = _run(_autoinfo_cmd(python) + ["--json", "status"], timeout=300)
     if rc != 0:
-        raise RuntimeError(f"autoinfo status 退出码 {rc}: {err.strip()[:400]}")
+        raise StatusCommandError(rc, err.strip()[:400])
     # stdout 必须只有 JSON（DoD-A2）；若被污染则显式失败，不猜
     try:
         payload = json.loads(out)
@@ -636,6 +653,63 @@ def kb_failures_ledger(repo_root: Path) -> dict[str, Any]:
     return {"total": len(items), "by_domain": by_domain, "items": items}
 
 
+def _stale_gap_json(json_out: str | Path, reason: str) -> str | None:
+    """Invalidate a previously written gap.json after a failed status run (#1069).
+
+    The nightly job used to exit 2 while leaving yesterday's gap.json
+    untouched, so downstream reports read old numbers as today's.  Rewrite the
+    target as an explicit stale placeholder (no units/rows from the old run);
+    ``stale_from`` records the old file's ``generated_at`` -- or, when absent,
+    its mtime.  Returns the placeholder path, or ``None`` when there was no
+    existing file to invalidate.
+    """
+    path = Path(json_out)
+    if not path.is_file():
+        return None
+
+    stale_from: str | None = None
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        old = None
+    if isinstance(old, dict):
+        # An already-stale file keeps its original stale_from instead of
+        # drifting forward every failed night.
+        raw = old.get("stale_from") if old.get("stale") else old.get("generated_at")
+        if raw:
+            stale_from = str(raw)
+    if not stale_from:
+        try:
+            mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+            stale_from = mtime.isoformat()
+        except OSError:
+            stale_from = "unknown"
+
+    placeholder = {
+        "schema_version": 5,
+        "tool": "nightly_gap.py",
+        "project": "AutoInfo",
+        "stale": True,
+        "stale_from": stale_from,
+        "stale_reason": reason,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "message": (
+            "上一次 gap 计算因 autoinfo status 失败而未完成；本文件是 stale 占位，"
+            "旧数字不可当作当日读数。"
+        ),
+        # null, not 0: a consumer that ignores "stale" must not read this as
+        # "gap_units == 0 ⇒ everything passed".
+        "total_units": None,
+        "passing_units": None,
+        "gap_units": None,
+        "units": [],
+        "rows": [],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2), encoding="utf-8")
+    return str(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="nightly_gap.py")
     ap.add_argument("--domains-dir", default=str(DEFAULT_DOMAINS_DIR))
@@ -672,7 +746,20 @@ def main(argv: list[str] | None = None) -> int:
     try:
         st = status_by_domain(args.python, Path(args.collections))
     except Exception as e:  # 环境/接口问题 ≠ 差距
-        print(f"!! {e}", file=sys.stderr)
+        rc = getattr(e, "returncode", None)
+        rc_text = f"rc={rc}" if rc is not None else "rc=未知"
+        detail = getattr(e, "detail", "") or str(e)
+        reason = f"autoinfo status 失败（{rc_text}）：{detail}"
+        print(f"!! {reason}", file=sys.stderr)
+        # #1069: never leave yesterday's gap.json readable as today's result.
+        if args.json_out:
+            try:
+                stale_path = _stale_gap_json(args.json_out, reason)
+            except OSError as write_err:
+                stale_path = None
+                print(f"!! 无法改写旧 gap.json：{write_err}", file=sys.stderr)
+            if stale_path:
+                print(f"!! 旧 gap.json 已改写为 stale 占位：{stale_path}", file=sys.stderr)
         return 2
 
     outs = outputs_by_domain(Path(args.outputs))
@@ -818,6 +905,8 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 5,
         "tool": "nightly_gap.py",
         "project": "AutoInfo",
+        # Consumed by _stale_gap_json when a later run fails before computing.
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "dod": "21 域 × (真语料 + 真产物 + 可溯源 + 无占位)",
         "total_units": len(rows),
         "passing_units": len(passing),

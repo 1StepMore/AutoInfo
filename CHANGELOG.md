@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.9](https://github.com/1StepMore/AutoInfo/compare/v1.40.8...v1.40.9) (2026-12-19)
+
+
+### Bug Fixes
+
+* **validation:** recognize single-quoted source titles in year grounding ([#1164](https://github.com/1StepMore/AutoInfo/issues/1164)) ([#1165](https://github.com/1StepMore/AutoInfo/issues/1165)) ([607e3ad](https://github.com/1StepMore/AutoInfo/commit/607e3ad60a6ac80d588ea508063599c57ce36a0f))
+
 ## [1.40.8](https://github.com/1StepMore/AutoInfo/compare/v1.40.7...v1.40.8) (2026-12-18)
 
 

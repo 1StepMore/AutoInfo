@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.11](https://github.com/1StepMore/AutoInfo/compare/v1.40.10...v1.40.11) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm:** fake-llm switch, retry budget, doctor three-state ([#1008](https://github.com/1StepMore/AutoInfo/issues/1008)) ([#1169](https://github.com/1StepMore/AutoInfo/issues/1169)) ([cb8ee30](https://github.com/1StepMore/AutoInfo/commit/cb8ee302c08dfdb0a794c7bd1f8a76dc93ea8067))
+
 ## [1.40.10](https://github.com/1StepMore/AutoInfo/compare/v1.40.9...v1.40.10) (2026-12-19)
 
 

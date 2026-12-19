@@ -65,8 +65,9 @@ def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[s
                 "python": {"status": "ok" | "error", "version": str},
                 "config": {"status": "ok" | "error", "path": str | None,
                            "errors": [str, ...]},
-                "llm": {"status": "ok" | "error", "provider": str,
-                        "model": str, "key_configured": bool},
+                "llm": {"status": "ok" | "error" | "unreachable",
+                        "provider": str, "model": str,
+                        "key_configured": bool},
                 "llm_probe": {"target": "primary", "model": str, "ok": bool,
                               "error": str | None, "latency_ms": float},
                 "fallback_probe": [
@@ -186,6 +187,16 @@ def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[s
                 }
         else:
             llm_probe["error"] = "no configuration file found"
+        # #1008: third LLM state — a key exists but the endpoint cannot be
+        # reached.  Without this, an unreachable endpoint looked exactly like
+        # a missing key (both "error"), hiding the actual failure mode.
+        if (
+            key_configured
+            and not llm_probe.get("ok")
+            and _probe_error_is_unreachable(llm_probe)
+        ):
+            results["llm"]["status"] = "unreachable"
+            results["llm"]["probe_error"] = llm_probe.get("error")
         results["llm_probe"] = llm_probe
         results["fallback_probe"] = probe_results
 
@@ -296,6 +307,35 @@ _SOURCE_PROBE_WORKERS = 16
 def _probe_error(name: str, detail: str) -> dict[str, Any]:
     """Per-source error entry with the canonical dict key shape."""
     return {"name": name, "status": "error", "latency_ms": 0.0, "detail": detail}
+
+
+# Tokens that mean "the endpoint could not be reached" in a humanized probe
+# error (see autoinfo.config._humanize_probe_error).  Auth / missing-key
+# errors deliberately do not match: they are a different failure state.
+_UNREACHABLE_PROBE_TOKENS = (
+    "network error",
+    "connection error",
+    "connection refused",
+    "connection reset",
+    "could not reach",
+    "name or service not known",
+    "failed to resolve",
+    "nodename nor servname",
+    "network is unreachable",
+    "no route to host",
+    "timed out",
+    "timeout",
+)
+
+
+def _probe_error_is_unreachable(probe: dict[str, Any]) -> bool:
+    """Whether a failed LLM probe means endpoint-unreachable (#1008).
+
+    Distinguishes "key present but the endpoint cannot be reached" from
+    "no key configured" and from authentication failures.
+    """
+    text = str(probe.get("error") or "").lower()
+    return any(token in text for token in _UNREACHABLE_PROBE_TOKENS)
 
 
 def _probe_sources(probes: list[tuple[str, str]]) -> list[dict[str, Any]]:

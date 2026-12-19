@@ -45,7 +45,7 @@ from autoinfo.kb import (
     PromotionRejected,
 )
 from autoinfo.keywords import KeywordsFile, KeywordState
-from autoinfo.llm import LLMExtractor, cost_attributes
+from autoinfo.llm import LLMExtractor, cost_attributes, fake_llm_enabled
 from autoinfo.models import ExtractionResult, Item, KBEntry
 from autoinfo.quality import (
     G0SchemaIntegrity,
@@ -422,8 +422,12 @@ def _has_usable_llm_credential(config: Config) -> bool:
 
     Presence check only — no network call, no token spend.  Reuses the same
     resolution the call path and ``autoinfo doctor`` use, so the pre-flight
-    cannot drift from what a real request would do (#1047).
+    cannot drift from what a real request would do (#1047).  Fake LLM mode
+    (#1008) counts as usable: every call is short-circuited locally, so a
+    keyless machine can still run the lifecycle.
     """
+    if fake_llm_enabled():
+        return True
     if resolve_primary_api_key("", config):
         return True
     health = llm_fallback_health(config)

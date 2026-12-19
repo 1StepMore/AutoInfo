@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.10](https://github.com/1StepMore/AutoInfo/compare/v1.40.9...v1.40.10) (2026-12-19)
+
+
+### Bug Fixes
+
+* **presentation:** markdown 无行内来源时补 ## References（[#1068](https://github.com/1StepMore/AutoInfo/issues/1068) 方案 A） ([#1167](https://github.com/1StepMore/AutoInfo/issues/1167)) ([31b2a8c](https://github.com/1StepMore/AutoInfo/commit/31b2a8c8643e94a15a5f345812b3341ce9573f70))
+
 ## [1.40.9](https://github.com/1StepMore/AutoInfo/compare/v1.40.8...v1.40.9) (2026-12-19)
 
 

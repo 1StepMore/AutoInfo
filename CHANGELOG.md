@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.12](https://github.com/1StepMore/AutoInfo/compare/v1.40.11...v1.40.12) (2026-12-19)
+
+
+### Miscellaneous Chores
+
+* **reproducibility:** pin .python-version=3.13 ([#457](https://github.com/1StepMore/AutoInfo/issues/457)) ([#1171](https://github.com/1StepMore/AutoInfo/issues/1171)) ([cf2d70e](https://github.com/1StepMore/AutoInfo/commit/cf2d70e474ecfafa9d5894ad17c736b967142f17))
+
 ## [1.40.11](https://github.com/1StepMore/AutoInfo/compare/v1.40.10...v1.40.11) (2026-12-19)
 
 

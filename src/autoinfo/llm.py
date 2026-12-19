@@ -28,6 +28,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from autoinfo.config import (
@@ -88,6 +89,93 @@ DEFAULT_MAX_CONCURRENCY = 4
 
 # Bounded retry loop: at most 3 total attempts (2 retries) per chain entry.
 MAX_LLM_ATTEMPTS = 3
+
+# Hard wall-clock budget for retries across the whole chain.  Backoff sleeps
+# (plus any time already spent in failed requests) may never extend past this
+# deadline; once it is exhausted the last error surfaces instead of retrying.
+# Override with AUTOINFO_LLM_RETRY_BUDGET (seconds) for tests / tight jobs.
+MAX_LLM_RETRY_BUDGET_SECONDS = 60.0
+LLM_RETRY_BUDGET_ENV = "AUTOINFO_LLM_RETRY_BUDGET"
+
+# Offline fake LLM (#1008): AUTOINFO_FAKE_LLM=1 short-circuits every LLM call
+# at call_with_fallback, before litellm is imported or any request is built.
+FAKE_LLM_ENV = "AUTOINFO_FAKE_LLM"
+_FAKE_LLM_TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+# Deterministic, non-empty JSON for every consumer that parses a response
+# (extractor, G4/G5 judges, synthesis).  Fake mode exercises the lifecycle
+# offline; it is never a quality judgment.
+_FAKE_LLM_CONTENT = json.dumps(
+    {
+        "tl_dr": "FAKE_LLM: deterministic placeholder summary (no model was called).",
+        "key_points": ["FAKE_LLM placeholder key point."],
+        "entities": [{"name": "FAKE_LLM", "type": "concept"}],
+        "relevance_score": 100,
+        "contradiction": False,
+        "explanation": "FAKE_LLM: deterministic placeholder verdict.",
+        "faithfulness": 100,
+        "terminology": 100,
+        "style": 100,
+        "readability": 100,
+        "faithfulness_score": 100,
+        "composite_score": 100,
+        "issues": [],
+        "verdict": "pass",
+        "title": "FAKE_LLM placeholder title",
+        "summary": "FAKE_LLM: deterministic placeholder summary.",
+        "executive_summary": "FAKE_LLM: deterministic placeholder executive summary.",
+        "sections": [{"title": "FAKE_LLM", "content": "Deterministic placeholder section."}],
+        "key_findings": ["FAKE_LLM placeholder finding."],
+        "recommendations": [],
+        "implications": [],
+        "action_required": [],
+        "risks": [],
+        "key_metrics": [],
+        "translation": "FAKE_LLM: deterministic placeholder translation.",
+    },
+    ensure_ascii=False,
+    sort_keys=True,
+)
+
+
+def fake_llm_enabled() -> bool:
+    """Whether ``AUTOINFO_FAKE_LLM`` requests the offline deterministic stub.
+
+    Public so callers that gate on a usable LLM credential (e.g. the process
+    pre-flight) can honor fake mode without duplicating the truthiness rules.
+    """
+    return os.environ.get(FAKE_LLM_ENV, "").strip().lower() in _FAKE_LLM_TRUTHY
+
+
+def _fake_llm_response() -> Any:
+    """Build a LiteLLM-shaped response without touching the network."""
+    return SimpleNamespace(
+        id="fake-llm",
+        model="fake/deterministic",
+        choices=[
+            SimpleNamespace(
+                index=0,
+                finish_reason="stop",
+                message=SimpleNamespace(
+                    role="assistant",
+                    content=_FAKE_LLM_CONTENT,
+                    tool_calls=None,
+                ),
+            )
+        ],
+        usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0, total_tokens=0),
+    )
+
+
+def _retry_budget_seconds() -> float:
+    """Resolve the retry budget (env override, default 60s)."""
+    raw = os.environ.get(LLM_RETRY_BUDGET_ENV, "")
+    if raw:
+        try:
+            return max(0.0, float(raw))
+        except ValueError:
+            pass
+    return MAX_LLM_RETRY_BUDGET_SECONDS
 
 # Exponential backoff: base 1.0s, factor 2, cap 8s, jitter +/-25%.
 BACKOFF_BASE_SECONDS = 1.0
@@ -151,6 +239,39 @@ def _error_status(exc: Exception) -> int | None:
     return None
 
 
+def _is_connection_error(exc: Exception) -> bool:
+    """Whether *exc* means the endpoint could not be reached at all.
+
+    LiteLLM surfaces a dead endpoint as ``InternalServerError: Connection
+    error`` (HTTP 500), which the status-only check would retry like a
+    transient 5xx.  A connection failure is not transient within one call:
+    retrying only burns the caller's time budget, so it must fail fast.
+    """
+    name = type(exc).__name__.lower()
+    if "connectionerror" in name or "connecterror" in name:
+        return True
+    text = str(exc).lower()
+    return any(
+        token in text
+        for token in (
+            "connection error",
+            "connection refused",
+            "connection reset",
+            "connection aborted",
+            "connect error",
+            "network error",
+            "network is unreachable",
+            "name or service not known",
+            "failed to resolve",
+            "nodename nor servname",
+            "temporary failure in name resolution",
+            "no route to host",
+            "getaddrinfo",
+            "max retries exceeded",
+        )
+    )
+
+
 def _is_retryable_error(exc: Exception) -> bool:
     """Whether *exc* warrants a retry: HTTP 429 or any 5xx status.
 
@@ -162,9 +283,15 @@ def _is_retryable_error(exc: Exception) -> bool:
     (LiteLLM's ``AuthenticationError`` reports ``status_code=500`` when the
     key is absent).  Retrying cannot supply a missing key; it only burns the
     caller's time budget.
+
+    Connection failures (endpoint unreachable) are never retried either,
+    even though LiteLLM reports them as HTTP 500 (#1008) — see
+    :func:`_is_connection_error`.
     """
     name = type(exc).__name__.lower()
     if "authentication" in name or "permission" in name or "unauthorized" in name:
+        return False
+    if _is_connection_error(exc):
         return False
     status = _error_status(exc)
     if status is None:
@@ -1366,7 +1493,19 @@ def call_with_fallback(
     jittered exponential backoff — at most ``MAX_LLM_ATTEMPTS`` attempts
     (2 retries) per chain entry, base 1.0s / factor 2 / cap 8s / +/-25%
     jitter.  The last error of the final attempt surfaces.
+
+    Retries also share one wall-clock budget (default 60s, override
+    ``AUTOINFO_LLM_RETRY_BUDGET``): once the deadline is exhausted the call
+    stops retrying instead of sleeping through a long backoff chain.  See
+    :func:`_retry_budget_seconds`.
     """
+    if fake_llm_enabled():
+        # #1008: offline deterministic stub.  Short-circuit BEFORE litellm is
+        # imported or a request is built, so a machine with no key / a dead
+        # endpoint can still run the full process -> export lifecycle.
+        logger.info("AUTOINFO_FAKE_LLM=1: returning deterministic fake LLM response")
+        return _fake_llm_response()
+
     _litellm = LLMExtractor._get_litellm()
     if _litellm is None:
         raise RuntimeError("litellm is not available")
@@ -1462,6 +1601,11 @@ def call_with_fallback(
     attempted: list[str] = []
     last_exception: Optional[Exception] = None
 
+    # One deadline for the whole chain: elapsed request time + backoff sleeps
+    # may never extend past the budget (#1008).
+    retry_budget = _retry_budget_seconds()
+    retry_deadline = time.monotonic() + retry_budget
+
     for entry in chain:
         attempted.append(entry["model"])
         # Shared per-provider semaphore: bounds concurrent in-flight calls to
@@ -1504,6 +1648,16 @@ def call_with_fallback(
                 if not _is_retryable_error(exc) or attempt >= MAX_LLM_ATTEMPTS - 1:
                     break
                 delay = _backoff_delay(attempt)
+                remaining = retry_deadline - time.monotonic()
+                if remaining <= 0.0 or delay > remaining:
+                    logger.warning(
+                        "LLM retry budget exhausted (%.1fs) for model %s after "
+                        "%d attempt(s); not retrying",
+                        retry_budget,
+                        entry["model"],
+                        attempt + 1,
+                    )
+                    break
                 logger.warning(
                     "LLM model %s attempt %d/%d failed (%s); retrying in %.2fs",
                     entry["model"],

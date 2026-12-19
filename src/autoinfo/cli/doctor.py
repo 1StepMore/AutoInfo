@@ -124,6 +124,19 @@ def _print_human(result: dict[str, Any]) -> None:
             f"  ✅ LLM: {llm.get('provider', '?')} / {llm.get('model', '?')} "
             f"(key present — not verified; run doctor --probe-llm)"
         )
+    elif llm.get("status") == "unreachable":
+        # #1008: key exists but the endpoint did not answer.  Distinct from
+        # "no key" so the operator fixes the right thing (base_url/network).
+        typer.echo(
+            f"  ⚠ LLM: {llm.get('provider', '?')} / {llm.get('model', '?')} "
+            f"(key present but endpoint unreachable)"
+        )
+        if llm.get("probe_error"):
+            typer.echo(f"       ↳ {llm['probe_error']}")
+        typer.echo(
+            "       Check llm.base_url and the machine's network, or run with "
+            "AUTOINFO_FAKE_LLM=1 to complete the pipeline offline"
+        )
     else:
         typer.echo(
             "  ❌ LLM: no API key configured (set AUTOINFO_LLM_API_KEY or configure llm.api_key)"

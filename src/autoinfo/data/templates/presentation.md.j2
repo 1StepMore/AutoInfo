@@ -1,7 +1,9 @@
 {# P0-2 provenance decision (concierge wave todo 8): the presentation keeps
    per-slide inline citations "(Source: <url>)" by design — a slide deck
    aggregates no prose tail section, so NO Sources/References section is
-   appended here (unlike digest/report/briefings). #}
+   appended here (unlike digest/report/briefings).  Exception (#1068 plan A):
+   when the whole deck has no inline source at all, the renderer appends a
+   "## References" tail from the real KB source URLs as a fallback. #}
 # {{ title }}
 
 **Topic**: {{ topic }}

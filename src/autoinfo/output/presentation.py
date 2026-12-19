@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -327,6 +328,12 @@ def generate_presentation(
     }
     if format != "agent":
         rendered = _sanitize_presentation_sources(rendered, allowed_urls=all_source_urls)
+    if format == "markdown":
+        # Issue #1068 (plan A): the template cites per slide by design, so a
+        # deck whose slides carry no source_url renders with zero links and
+        # fails the L2 structure check.  Fall back to a References tail built
+        # from the real KB URLs; decks with inline sources are left untouched.
+        rendered = _append_references_when_no_inline_sources(rendered, all_source_urls)
     rendered_check = _sanitize_presentation_sources(rendered_check, allowed_urls=all_source_urls)
     if not allow_empty and (len(slides) < 1 or len(rendered_check.strip()) < 500):
         raise ValueError(
@@ -533,6 +540,37 @@ def _render_presentation_template(
     env = _get_jinja_env()
     template = env.get_template("presentation.md.j2")
     return template.render(**context)
+
+
+_INLINE_SOURCE_MARKER = "(Source: "
+_INLINE_URL_RE = re.compile(r"https?://", re.IGNORECASE)
+
+
+def _append_references_when_no_inline_sources(
+    rendered: str,
+    urls: Iterable[str],
+) -> str:
+    """Append a ``## References`` tail when the deck has no inline source.
+
+    The presentation template cites per slide by design (``(Source: URL)``).
+    When the LLM drafts slides without ``source_url`` the rendered deck holds
+    zero links, which fails the L2 structure check (``links: inline link or
+    URL present``).  This deterministic backstop lists the real KB source
+    URLs instead, and never touches a deck that already has an inline source.
+    """
+    if _INLINE_SOURCE_MARKER in rendered or _INLINE_URL_RE.search(rendered):
+        return rendered
+    references = sorted(
+        {
+            str(url).strip()
+            for url in urls
+            if str(url).strip().startswith(("http://", "https://"))
+        }
+    )
+    if not references:
+        return rendered
+    tail = "\n\n## References\n\n" + "\n".join(f"- {url}" for url in references)
+    return rendered.rstrip() + tail + "\n"
 
 
 def _render_presentation_html(context: dict[str, Any]) -> str:

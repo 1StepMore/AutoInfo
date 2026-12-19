@@ -20,7 +20,9 @@ restructure).  The per-family matrix (roadmap P0-2, corrected 2026-09-04):
   every entry source_url in one deduplicated block.
 - ``presentation`` keeps inline per-slide citations BY DESIGN (a slide deck
   aggregates no prose tail); the template carries a note documenting the
-  decision, asserted here so the decision cannot silently regress.
+  decision, asserted here so the decision cannot silently regress.  Plan A
+  (#1068, approved 2026-12-19): only a deck with zero inline sources gets a
+  ``## References`` fallback tail built from the real KB source URLs.
 - ``presentation.html`` intentionally has NO provenance section (plan
   decision: leave as-is).
 
@@ -41,6 +43,7 @@ from autoinfo.output import (
     _get_jinja_env,
     _normalize_digest_product_context,
 )
+from autoinfo.output.presentation import _append_references_when_no_inline_sources
 
 _ENTRY_URLS = [
     "https://pubmed.ncbi.nlm.nih.gov/12345678/",
@@ -420,9 +423,10 @@ _PRESENTATION_CONTEXT: dict[str, Any] = {
 }
 
 
-class TestPresentationInlineByDesign:
-    """Plan decision: the presentation keeps per-slide inline citations and
-    does NOT gain an aggregated section; the template documents that decision."""
+class TestPresentationReferences:
+    """Plan A (#1068, approved 2026-12-19): the presentation keeps per-slide
+    inline citations, and ONLY a deck with zero inline sources gets an
+    aggregated ``## References`` tail; the template documents the decision."""
 
     def test_template_note_documents_inline_decision(self) -> None:
         from pathlib import Path
@@ -446,3 +450,35 @@ class TestPresentationInlineByDesign:
         # No aggregated section leaked in.
         assert "## Sources" not in rendered
         assert "## References" not in rendered
+
+    def test_appends_references_when_no_inline_sources(self) -> None:
+        rendered = "# Deck\n\n## Slide 1: Intro\n\nNo citation on this slide.\n"
+        out = _append_references_when_no_inline_sources(
+            rendered,
+            {_ENTRY_URLS[1], _ENTRY_URLS[0], _ENTRY_URLS[0], "not-a-url"},
+        )
+        assert "## References" in out
+        listed = [
+            line for line in out.split("## References", 1)[1].splitlines()
+            if line.startswith("- ")
+        ]
+        # Deduplicated, stable sort, http(s)-only.
+        assert listed == [f"- {_ENTRY_URLS[0]}", f"- {_ENTRY_URLS[1]}"]
+
+    def test_keeps_rendered_text_when_inline_source_present(self) -> None:
+        cited = "## Slide 1\n\n(Source: https://pubmed.ncbi.nlm.nih.gov/12345678/)\n"
+        assert _append_references_when_no_inline_sources(
+            cited, {_ENTRY_URLS[1]}
+        ) == cited
+        # A bare URL also counts as an inline source.
+        linked = "## Slide 1\n\nSee https://www.nature.com/articles/x for detail.\n"
+        assert _append_references_when_no_inline_sources(
+            linked, {_ENTRY_URLS[0]}
+        ) == linked
+
+    def test_unchanged_when_no_inline_sources_and_no_urls(self) -> None:
+        rendered = "# Deck\n\n## Slide 1\n\nNo citation, no KB URLs.\n"
+        assert _append_references_when_no_inline_sources(rendered, set()) == rendered
+        assert _append_references_when_no_inline_sources(
+            rendered, ["not-a-url"]
+        ) == rendered

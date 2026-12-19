@@ -421,7 +421,14 @@ _URL_RE = re.compile(r"https?://\S+")
 # reused for year claims — the source really does say "2027".
 _MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\([^)]*\)")
 _SOURCE_LABEL_RE = re.compile(r"(?:source\s*:|来源\s*[:：]|source_url)", re.IGNORECASE)
-_QUOTE_SPAN_RE = re.compile(r"“[^”]*”|\"[^\"]*\"|「[^」]*」|『[^』]*』")
+# #1164 — straight single quotes also delimit quotations (e.g. a tutorial
+# prompt quoting a source title: 'The 2027 401(k) limits are here.'), but an
+# English apostrophe (don't / it's / Alejandro's) must never pair with another
+# apostrophe.  A '…' span therefore only opens when the preceding character is
+# not a letter/digit, and it never crosses a line break.
+_QUOTE_SPAN_RE = re.compile(
+    r"“[^”]*”|\"[^\"]*\"|「[^」]*」|『[^』]*』|(?<![A-Za-z0-9])'[^'\n]*'"
+)
 _ATTRIBUTION_RE = re.compile(r"(?:said|announced|according\s+to|报道|表示)", re.IGNORECASE)
 # #351 V4 + #41 — a FUTURE year is only a hallucination when it is asserted as
 # a completed fact.  Forward-looking projections ("Revenue to double by 2030",
@@ -1138,7 +1145,7 @@ def _is_source_grounded(raw_line: str, token: str) -> bool:
     """True when ``raw_line`` carries source evidence for the year ``token``
     (#864): an inline URL / markdown link, a ``Source:`` / ``来源：`` /
     ``source_url`` label, or a quotation that contains the year (wrapped in
-    ``“…”`` / ``"…"`` / ``「…」``) or is immediately attributed
+    ``“…”`` / ``"…"`` / ``「…」`` / ``'…'``) or is immediately attributed
     (``said`` / ``announced`` / ``according to`` / ``报道`` / ``表示``).  A future
     year with none of these is still a hallucination (P0)."""
     if _URL_RE.search(raw_line) or _MARKDOWN_LINK_RE.search(raw_line):

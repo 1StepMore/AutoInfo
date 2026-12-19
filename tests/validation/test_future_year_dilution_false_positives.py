@@ -83,3 +83,47 @@ def test_form_ids_still_fail() -> None:
     for sample in ("Form 8-K and 10-Q metadata only", "8-K filing"):
         r = vm._no_financial_dilution(f"# T\n\n{sample}\n", "financial-intelligence", "digest")
         assert not r.passed, f"SEC form id escaped: {sample!r}"
+
+
+# ---------------------------------------------------------------------------
+# #1164 — a straight single-quoted source title is a quotation too
+# ---------------------------------------------------------------------------
+
+
+def test_single_quoted_source_title_year_is_not_hallucination() -> None:
+    text = (
+        "# T\n\n"
+        "Summarize the main finding or conclusion of the entry 'The 2027 "
+        "Tipping Point: When Humanoid Robots Walk Onto Campus' in one or two "
+        "sentences.\n"
+    )
+    r = vm._no_year_hallucination(text, "online-education", "tutorial")
+    assert r.passed, r.details
+    assert "source-grounded" in r.details
+
+
+def test_real_401k_single_quoted_title_is_not_hallucination() -> None:
+    text = (
+        "# T\n\n"
+        "Summarize the main finding or conclusion of the entry 'The 2027 "
+        "401(k) limits are here. See how much more you can save next year.' "
+        "in one or two sentences.\n"
+    )
+    r = vm._no_year_hallucination(text, "financial-news", "tutorial")
+    assert r.passed, r.details
+    assert "source-grounded" in r.details
+
+
+def test_bare_future_year_after_single_quote_support_still_fails() -> None:
+    r = vm._no_year_hallucination(
+        "# T\n\nIn 2027, the company shipped 40 units\n", "d", "report"
+    )
+    assert not r.passed, r.details
+    assert r.severity == "P0"
+
+
+def test_apostrophes_do_not_pair_as_single_quote_span() -> None:
+    text = "# T\n\nDon't stop: in 2027, sales tripled, didn't they?\n"
+    r = vm._no_year_hallucination(text, "d", "report")
+    assert not r.passed, r.details
+    assert r.severity == "P0"

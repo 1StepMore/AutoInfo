@@ -15,6 +15,7 @@ Covers:
 
 from __future__ import annotations
 
+import sys
 from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
@@ -753,38 +754,102 @@ class TestReportTypes:
 # Re-enable when upstream typer fixes eval_str compatibility with Python 3.14.
 
 
+@pytest.mark.skipif(
+    sys.version_info >= (3, 14),
+    reason="typer inspect.signature(eval_str) broken on Python 3.14",
+)
 class TestReportCli:
     """``autoinfo output report`` CLI command."""
 
     @patch("autoinfo.output.generate_report")
     def test_report_help(self, mock_generate: MagicMock) -> None:
         """``--help`` shows expected parameters."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        result = CliRunner().invoke(output_app, ["report", "--help"])
+
+        assert result.exit_code == 0, result.exception
+        assert "--domain" in result.output
 
     @patch("autoinfo.output.generate_report")
     def test_report_missing_domain(self, mock_generate: MagicMock) -> None:
         """Missing ``--domain`` shows error."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        result = CliRunner().invoke(output_app, ["report"])
+
+        assert result.exit_code == 2
+        assert "Provide --domain or --domains" in (
+            result.output + getattr(result, "stderr", "")
+        )
+        mock_generate.assert_not_called()
 
     @patch("autoinfo.output.generate_report")
     def test_report_invokes_generate_report(self, mock_generate: MagicMock) -> None:
         """``output report --domain X`` calls ``generate_report`` and echoes result."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "REPORT BODY"
+
+        result = CliRunner().invoke(output_app, ["report", "--domain", "medical-research"])
+
+        assert result.exit_code == 0, result.exception
+        mock_generate.assert_called_once()
+        assert "REPORT BODY" in result.output
 
     @patch("autoinfo.output.generate_report")
     def test_report_with_collection_id(self, mock_generate: MagicMock) -> None:
         """``--collection-id`` is passed through to ``generate_report``."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "REPORT BODY"
+
+        result = CliRunner().invoke(
+            output_app,
+            ["report", "--domain", "medical-research", "--collection-id", "c-1"],
+        )
+
+        assert result.exit_code == 0, result.exception
+        assert mock_generate.call_args.kwargs["collection_id"] == "c-1"
 
     @patch("autoinfo.output.generate_report")
     def test_report_format_option_passed_through(self, mock_generate: MagicMock) -> None:
         """``--format`` is passed through to ``generate_report``."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "REPORT BODY"
+
+        result = CliRunner().invoke(
+            output_app,
+            ["report", "--domain", "medical-research", "--format", "json"],
+        )
+
+        assert result.exit_code == 0, result.exception
+        assert mock_generate.call_args.kwargs["format"] == "json"
 
     @patch("autoinfo.output.generate_report")
     def test_report_handles_value_error(self, mock_generate: MagicMock) -> None:
         """ValueError from ``generate_report`` prints error and exits non-zero."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.side_effect = ValueError("report failed")
+
+        result = CliRunner().invoke(output_app, ["report", "--domain", "medical-research"])
+
+        assert result.exit_code == 1
+        assert "report failed" in (result.output + getattr(result, "stderr", ""))
 
 
 # ===================================================================

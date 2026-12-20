@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.13](https://github.com/1StepMore/AutoInfo/compare/v1.40.12...v1.40.13) (2026-12-20)
+
+
+### Tests
+
+* **cli:** restore the 10 skipped output CLI tests with a &gt;=3.14 version guard ([#1006](https://github.com/1StepMore/AutoInfo/issues/1006)) ([#1174](https://github.com/1StepMore/AutoInfo/issues/1174)) ([5c91642](https://github.com/1StepMore/AutoInfo/commit/5c91642701f96d5b299a309282cdaece560addff))
+
+
+### Miscellaneous Chores
+
+* ignore the local .coding-agent.lock lease file ([#1173](https://github.com/1StepMore/AutoInfo/issues/1173)) ([e762d94](https://github.com/1StepMore/AutoInfo/commit/e762d94a74dc92e864fa09a328ac61f72b2c84fd))
+
 ## [1.40.12](https://github.com/1StepMore/AutoInfo/compare/v1.40.11...v1.40.12) (2026-12-19)
 
 

@@ -12,6 +12,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any, cast
@@ -616,26 +617,72 @@ class TestMcpHandler:
 # Re-enable when upstream typer fixes eval_str compatibility with Python 3.14.
 
 
+@pytest.mark.skipif(
+    sys.version_info >= (3, 14),
+    reason="typer inspect.signature(eval_str) broken on Python 3.14",
+)
 class TestCliDigest:
     @patch("autoinfo.output.generate_digest")
     def test_digest_command_calls_generate(self, mock_generate: MagicMock) -> None:
         """CLI digest command calls generate_digest and echoes result."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "DIGEST BODY"
+
+        result = CliRunner().invoke(output_app, ["digest", "--domain", "medical-research"])
+
+        assert result.exit_code == 0, result.exception
+        mock_generate.assert_called_once()
+        assert "DIGEST BODY" in result.output
 
     @patch("autoinfo.output.generate_digest")
     def test_digest_command_json_format(self, mock_generate: MagicMock) -> None:
         """JSON format flag forwarded to generate_digest."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "{}"
+
+        result = CliRunner().invoke(
+            output_app,
+            ["digest", "--domain", "medical-research", "--format", "json"],
+        )
+
+        assert result.exit_code == 0, result.exception
+        assert mock_generate.call_args.kwargs["format"] == "json"
 
     @patch("autoinfo.output.generate_digest")
     def test_digest_command_error_handling(self, mock_generate: MagicMock) -> None:
         """When generate_digest raises, CLI exits with error code 1."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.side_effect = ValueError("digest failed")
+
+        result = CliRunner().invoke(output_app, ["digest", "--domain", "medical-research"])
+
+        assert result.exit_code == 1
+        assert "digest failed" in (result.output + getattr(result, "stderr", ""))
 
     @patch("autoinfo.output.generate_digest")
     def test_digest_command_defaults(self, mock_generate: MagicMock) -> None:
         """CLI uses default period (weekly) and format (markdown)."""
-        pytest.skip("typer broken on Python 3.14 (inspect.signature eval_str)")
+        from typer.testing import CliRunner
+
+        from autoinfo.cli.output import app as output_app
+
+        mock_generate.return_value = "DIGEST BODY"
+
+        result = CliRunner().invoke(output_app, ["digest", "--domain", "medical-research"])
+
+        assert result.exit_code == 0, result.exception
+        kwargs = mock_generate.call_args.kwargs
+        assert kwargs["period"] == "weekly"
+        assert kwargs["format"] == "markdown"
 
 
 # ======================================================================

@@ -100,3 +100,6 @@ nightly/
 
 # 自驱租约（owner 授权是本机状态；跨机共享的是 GitHub 上的 status:claimed）
 /.agents/autonomy/
+
+# 本地租约锁（各机本地状态，不提交）
+.coding-agent.lock

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.14](https://github.com/1StepMore/AutoInfo/compare/v1.40.13...v1.40.14) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* **validation:** do not flag ${{...}} source refs as placeholders ([#1178](https://github.com/1StepMore/AutoInfo/issues/1178)) ([#1180](https://github.com/1StepMore/AutoInfo/issues/1180)) ([063e313](https://github.com/1StepMore/AutoInfo/commit/063e313d22e63f5f7ce3217e1a78b963b55d19a4))
+
 ## [1.40.13](https://github.com/1StepMore/AutoInfo/compare/v1.40.12...v1.40.13) (2026-12-20)
 
 

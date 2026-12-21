@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.41.0](https://github.com/1StepMore/AutoInfo/compare/v1.40.15...v1.41.0) (2026-12-21)
+
+
+### Features
+
+* **mcp:** default surface = 8 workflow entries + 6 categories (151→8, [#1182](https://github.com/1StepMore/AutoInfo/issues/1182)) ([#1187](https://github.com/1StepMore/AutoInfo/issues/1187)) ([7183a6e](https://github.com/1StepMore/AutoInfo/commit/7183a6eab5bccfd2866d4a6c497488d822a8b104))
+
 ## [1.40.15](https://github.com/1StepMore/AutoInfo/compare/v1.40.14...v1.40.15) (2026-12-21)
 
 

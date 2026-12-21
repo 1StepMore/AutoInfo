@@ -168,6 +168,10 @@ def pytest_configure(config: pytest.Config) -> None:
         "envelope: marks tests asserting the {success, data} / {success, error} "
         "response-envelope shape",
     )
+    config.addinivalue_line(
+        "markers",
+        "mcp_workflow_surface: marks tests that exercise the default workflow MCP surface",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -223,6 +227,27 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     except Exception:
         # Never let the guard itself break session teardown.
         pass
+
+
+# ---------------------------------------------------------------------------
+# MCP surface mode (B3 #1182)
+# ---------------------------------------------------------------------------
+# The default advertised MCP surface is now 8 workflow entries.  Existing MCP
+# regression tests were written against the flat 151-tool catalog, so they run
+# with AUTOINFO_MCP_SURFACE=full; the default workflow surface is covered by
+# tests/mcp/test_workflow_surface.py (marker mcp_workflow_surface).
+
+
+@pytest.fixture(autouse=True)
+def _mcp_surface_mode(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pin ``AUTOINFO_MCP_SURFACE`` per test node (workflow only when marked)."""
+    if request.node.get_closest_marker("mcp_workflow_surface"):
+        monkeypatch.setenv("AUTOINFO_MCP_SURFACE", "workflow")
+    else:
+        monkeypatch.setenv("AUTOINFO_MCP_SURFACE", "full")
 
 
 # ---------------------------------------------------------------------------

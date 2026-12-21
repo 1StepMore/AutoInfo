@@ -206,6 +206,37 @@ def test_negative_markdown_todo(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert "TODO" in _details(result)
 
 
+def _valid_markdown(body: str = "") -> str:
+    return "# Title\n\n## Section\n\n" + "word " * 220 + "\n\nhttps://example.com\n" + body
+
+
+def test_markdown_source_reference_is_not_a_placeholder(tmp_path: Path) -> None:
+    """``${{...}}`` is literal source text, not an unreplaced template (#1178)."""
+    path = tmp_path / "source-reference.md"
+    path.write_text(
+        _valid_markdown("\nReference: ${{phoneNumber-id}}\n"), encoding="utf-8"
+    )
+    result = fs.check_markdown(path)
+    assert result["placeholders"]["passed"] is True, result["placeholders"]
+    assert all(check["passed"] for check in result.values()), result
+
+
+def test_markdown_template_placeholder_still_fails(tmp_path: Path) -> None:
+    path = tmp_path / "template.md"
+    path.write_text(_valid_markdown("\nHello {{ name }}\n"), encoding="utf-8")
+    result = fs.check_markdown(path)
+    assert result["placeholders"]["passed"] is False
+    assert "{{ name }}" in result["placeholders"]["detail"]
+
+
+def test_markdown_todo_still_fails(tmp_path: Path) -> None:
+    path = tmp_path / "todo.md"
+    path.write_text(_valid_markdown("\nTODO finish\n"), encoding="utf-8")
+    result = fs.check_markdown(path)
+    assert result["placeholders"]["passed"] is False
+    assert "TODO" in result["placeholders"]["detail"]
+
+
 def test_negative_html_empty_body(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "empty.html"
     path.write_text(

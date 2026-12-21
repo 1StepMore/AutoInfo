@@ -121,10 +121,16 @@ class TestValidationGroupIdentity:
     """The validation group stays separate from the validate executor."""
 
     def test_validation_in_top_level_help(self, cli_runner: Any) -> None:
+        # B3 thin shell: the validation/validate groups are hidden from the
+        # default help but remain registered and callable by name.
+        from autoinfo import cli as cli_module
+
         result = cli_runner.invoke(app, ["--help"])
         assert result.exit_code == 0
-        assert "validation" in strip_ansi(result.output)
-        assert "validate" in strip_ansi(result.output)
+        assert "validation" not in strip_ansi(result.output)
+        assert "validate" not in strip_ansi(result.output)
+        names = {g.name for g in cli_module.app.registered_groups}
+        assert {"validation", "validate"} <= names
 
     def test_no_scenario_dir_fails_cleanly(
         self, tmp_path: Path, cli_runner: Any, monkeypatch: pytest.MonkeyPatch

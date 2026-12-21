@@ -262,9 +262,12 @@ class TestMvpInitHermeticAndValidation:
 
 class TestMvpGroupIdentity:
     def test_mvp_in_top_level_help(self, runner: CliRunner) -> None:
+        # B3 thin shell: mvp is hidden from default help but stays callable.
         result = runner.invoke(main_app, ["--help"])
         assert result.exit_code == 0
-        assert "mvp" in strip_ansi(result.output)
+        assert "mvp" not in strip_ansi(result.output)
+        help_result = runner.invoke(main_app, ["mvp", "--help"])
+        assert help_result.exit_code == 0, help_result.output
 
 
 class TestMvpPilotPackage:

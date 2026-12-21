@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.1](https://github.com/1StepMore/AutoInfo/compare/v1.42.0...v1.42.1) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* **output:** freeze template generation, record L2 NO-GO (no templates deleted) ([#1184](https://github.com/1StepMore/AutoInfo/issues/1184)) ([#1189](https://github.com/1StepMore/AutoInfo/issues/1189)) ([f54aa3e](https://github.com/1StepMore/AutoInfo/commit/f54aa3e7aa7206c24a0fede293941a3a7fb23a7a))
+
 ## [1.42.0](https://github.com/1StepMore/AutoInfo/compare/v1.41.0...v1.42.0) (2026-12-21)
 
 

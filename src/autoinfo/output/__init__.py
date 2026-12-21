@@ -3489,7 +3489,8 @@ def generate_digest(
             # audio/epub/audiobook/video would only produce a hollow shell.
             no_data_product = (
                 f"# {no_data_title}\n\n"
-                f"{_NO_DATA_DIGEST_MARKER}. Check back after the next collection run."
+                f"{_NO_DATA_DIGEST_MARKER}. No sources for this edition. "
+                "Check back after the next collection run."
             )
         if delivery_gate_configs is not None:
             # Keep the delivery contract (DeliveryOutput) and let the gates see

@@ -61,7 +61,7 @@ _EXTENSION_FORMATS = {
     ".markdown": "markdown",
 }
 
-_MARKDOWN_PLACEHOLDERS = re.compile(r"TODO|TBD|PLACEHOLDER|\{\{|\}\}")
+_MARKDOWN_PLACEHOLDERS = re.compile(r"TODO|TBD|PLACEHOLDER|(?<!\$)\{\{[^{}]*\}\}")
 _MARKDOWN_LINK = re.compile(r"!?\[[^\]\n]+\]\([^)\n]+\)|https?://\S+")
 _MARKDOWN_H1 = re.compile(r"^# ", re.MULTILINE)
 _MARKDOWN_H2 = re.compile(r"^## ", re.MULTILINE)

@@ -180,7 +180,7 @@ def _render_report_template(report_data: ReportData, source_tier_badge: bool = T
 
 
 def is_no_data_product(result: Any, format: str) -> bool:
-    """True when a generated report is the no-curated-data empty shell.
+    """True when a generated product is the no-curated-data empty shell.
 
     The pre-flight ``list_entries`` guard cannot detect this case:
     ``list_entries`` applies no tier filter, so unprocessed ``01-Raw`` rows
@@ -188,8 +188,12 @@ def is_no_data_product(result: Any, format: str) -> bool:
     still drop every candidate and fall through to ``_render_empty_report``.
     Judging the rendered artifact instead of re-running the filter chain keeps
     this from drifting away from the generator's own behaviour.
+
+    Recognises both no-data markers (report and digest, #1179) in text
+    products.  JSON/agent products are judged by their (empty) ``entries``
+    list, exactly as before.
     """
-    from autoinfo.output import _NO_DATA_REPORT_MARKER
+    from autoinfo.output import _NO_DATA_DIGEST_MARKER, _NO_DATA_REPORT_MARKER
 
     if format in ("json", "agent"):
         data = result
@@ -200,7 +204,9 @@ def is_no_data_product(result: Any, format: str) -> bool:
                 return False
         entries = data.get("entries") if isinstance(data, dict) else None
         return isinstance(entries, list) and not entries
-    return isinstance(result, str) and _NO_DATA_REPORT_MARKER in result
+    if not isinstance(result, str):
+        return False
+    return _NO_DATA_REPORT_MARKER in result or _NO_DATA_DIGEST_MARKER in result
 
 
 def _render_empty_report(domain: str) -> str:

@@ -761,9 +761,23 @@ def _maybe_persist_output(
     *payload* carries the output fields (callers may include a ``success``
     key from the pre-unification shape; it is dropped).  With *persist* true
     a ``persisted_path`` key is added to the envelope's ``data``.
+
+    A no-data product (empty shell, #1179) is never written: the envelope is
+    marked ``status="noop"`` / ``persisted=False`` instead, so an empty
+    edition cannot masquerade as a persisted deliverable.
     """
     data = {k: v for k, v in payload.items() if k != "success"}
     if persist:
+        from autoinfo.output import is_no_data_product
+
+        if is_no_data_product(content, format):
+            data["status"] = "noop"
+            data["persisted"] = False
+            data["message"] = (
+                "No curated entries produced a deliverable product; nothing was written. "
+                "Run collect_sources() + process_collection() first."
+            )
+            return success_response(data)
         data["persisted_path"] = _persist_output(domain, product, format, content)
     return success_response(data)
 

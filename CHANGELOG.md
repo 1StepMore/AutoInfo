@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.40.15](https://github.com/1StepMore/AutoInfo/compare/v1.40.14...v1.40.15) (2026-12-21)
+
+
+### Bug Fixes
+
+* **output:** digest empty-set returns no-data product, never a 128 B shell ([#1179](https://github.com/1StepMore/AutoInfo/issues/1179)) ([#1186](https://github.com/1StepMore/AutoInfo/issues/1186)) ([35c6019](https://github.com/1StepMore/AutoInfo/commit/35c60198d5df160e5c5c0de1052ecdc3a2d02de6))
+
 ## [1.40.14](https://github.com/1StepMore/AutoInfo/compare/v1.40.13...v1.40.14) (2026-12-21)
 
 

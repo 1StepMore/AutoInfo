@@ -1,4 +1,7 @@
-"""Extracted from :mod:`autoinfo.output` (#582 phase 2): tutorial products."""
+"""FROZEN (B3 2026-12-22): template generation — no new types/features; kept for compatibility.
+
+Extracted from :mod:`autoinfo.output` (#582 phase 2): tutorial products.
+"""
 
 from __future__ import annotations
 

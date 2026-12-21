@@ -801,10 +801,10 @@ async def call_tool(
             except WorkflowArgumentError as exc:
                 _dispatch_audit["code"] = "validation_error"
                 return _envelope_result(
-                    error_response(
+                    _error_from_exc(
+                        exc,
+                        "Workflow call failed",
                         code=ErrorCode.VALIDATION_ERROR,
-                        message=str(exc),
-                        actionable=True,
                     )
                 )
             if resolved is not None:
@@ -819,10 +819,10 @@ async def call_tool(
                     except WorkflowArgumentError as exc:
                         _dispatch_audit["code"] = "validation_error"
                         return _envelope_result(
-                            error_response(
+                            _error_from_exc(
+                                exc,
+                                "Workflow discovery failed",
                                 code=ErrorCode.VALIDATION_ERROR,
-                                message=str(exc),
-                                actionable=True,
                             )
                         )
                     return _envelope_result(success_response(payload))

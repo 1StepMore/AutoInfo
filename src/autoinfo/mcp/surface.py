@@ -500,18 +500,18 @@ def discover(
         return {"category": category, "tools": entries}
 
     if action == "schema":
-        tool_name = params.get("tool")
-        if not isinstance(tool_name, str) or not tool_name:
+        schema_tool = params.get("tool")
+        if not isinstance(schema_tool, str) or not schema_tool:
             raise WorkflowArgumentError(
                 "workflow_discover(action='schema') requires params.tool"
             )
-        if not include_director_only and tool_name in DIRECTOR_ONLY_TOOL_NAMES:
+        if not include_director_only and schema_tool in DIRECTOR_ONLY_TOOL_NAMES:
             raise WorkflowArgumentError(
-                f"Tool '{tool_name}' is director-only and not available on this surface"
+                f"Tool '{schema_tool}' is director-only and not available on this surface"
             )
-        match = next((tool for tool in catalog_tools if tool.name == tool_name), None)
+        match = next((tool for tool in catalog_tools if tool.name == schema_tool), None)
         if match is None:
-            raise WorkflowArgumentError(f"Unknown tool: {tool_name}")
+            raise WorkflowArgumentError(f"Unknown tool: {schema_tool}")
         return {
             "tool": match.name,
             "description": match.description,

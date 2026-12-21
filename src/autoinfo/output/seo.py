@@ -1,4 +1,6 @@
-"""SEO output module — sitemap and structured data generation.
+"""FROZEN (B3 2026-12-22): template generation — no new types/features; kept for compatibility.
+
+SEO output module — sitemap and structured data generation.
 
 Generates:
 - XML sitemaps (sitemaps.org protocol) for KB entries

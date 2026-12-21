@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.0](https://github.com/1StepMore/AutoInfo/compare/v1.41.0...v1.42.0) (2026-12-21)
+
+
+### Features
+
+* **cli:** thin shell — 9 visible human-facing entries, 22 groups hidden but callable ([#1183](https://github.com/1StepMore/AutoInfo/issues/1183)) ([#1188](https://github.com/1StepMore/AutoInfo/issues/1188)) ([05285b0](https://github.com/1StepMore/AutoInfo/commit/05285b043bc4ae377bf24e1e8a54c7976bcd6939))
+
 ## [1.41.0](https://github.com/1StepMore/AutoInfo/compare/v1.40.15...v1.41.0) (2026-12-21)
 
 

@@ -1,9 +1,12 @@
 """MCP server — exposes AutoInfo capabilities as MCP tools over stdio.
 
-This is the primary agent-facing interface for AutoInfo. It exposes 151 tools
-across 35 categories — the full catalog lives in the README "MCP Tools" table
-and is discoverable at runtime via ``list_tools()``.  ``get_tool_count()``
-returns the live count.
+This is the primary agent-facing interface for AutoInfo. The catalog is 151
+tools across 35 categories (the full catalog lives in the README "MCP Tools"
+table), but the default ``list_tools()`` advertises only 8 workflow-level
+entries: six category workflows plus ``workflow_discover`` / ``workflow_call``
+(``autoinfo.mcp.surface``).  Every catalog tool stays reachable through those
+entries.  Set ``AUTOINFO_MCP_SURFACE=full`` to restore the flat catalog.
+``get_tool_count()`` returns the live counts.
 
 Usage::
 
@@ -31,6 +34,14 @@ from mcp.types import TextContent, Tool
 
 from autoinfo.kb import is_director
 from autoinfo.mcp.errors import ErrorCode, error_response, success_response
+from autoinfo.mcp.surface import (
+    WORKFLOW_TOOL_NAMES,
+    WorkflowArgumentError,
+    build_workflow_tools,
+    discover,
+    resolve_workflow_call,
+    surface_mode,
+)
 
 # ---------------------------------------------------------------------------
 # Server
@@ -99,6 +110,11 @@ def _visible_tools() -> list[Tool]:
     tools = _full_tool_list()
     if _is_readonly():
         return [t for t in tools if t.name in _READONLY_TOOLS]
+    if surface_mode() == "workflow":
+        return build_workflow_tools(
+            tools,
+            include_director_only=_caller_is_director(),
+        )
     if not _caller_is_director():
         return [t for t in tools if t.name not in _DIRECTOR_ONLY_TOOLS]
     return tools
@@ -770,6 +786,48 @@ async def call_tool(
                     actionable=True,
                 )
             )
+
+        # -- Workflow surface: resolve entry tools to a catalog tool ------
+        # The flat catalog (and its dispatch table) stays intact; workflow
+        # entries are thin routers so validation/readonly/director/LLM gates
+        # below apply to the resolved catalog tool exactly as for a flat call.
+        if name in WORKFLOW_TOOL_NAMES:
+            try:
+                resolved = resolve_workflow_call(
+                    name,
+                    arguments,
+                    include_director_only=_caller_is_director(),
+                )
+            except WorkflowArgumentError as exc:
+                _dispatch_audit["code"] = "validation_error"
+                return _envelope_result(
+                    error_response(
+                        code=ErrorCode.VALIDATION_ERROR,
+                        message=str(exc),
+                        actionable=True,
+                    )
+                )
+            if resolved is not None:
+                target, target_args = resolved
+                if target == "__workflow_discover__":
+                    try:
+                        payload = discover(
+                            target_args,
+                            _full_tool_list(),
+                            include_director_only=_caller_is_director(),
+                        )
+                    except WorkflowArgumentError as exc:
+                        _dispatch_audit["code"] = "validation_error"
+                        return _envelope_result(
+                            error_response(
+                                code=ErrorCode.VALIDATION_ERROR,
+                                message=str(exc),
+                                actionable=True,
+                            )
+                        )
+                    return _envelope_result(success_response(payload))
+                name, arguments = target, target_args
+                arguments = _normalize_param_aliases(name, arguments)
 
         # -- LLM guard: block LLM-required tools when not configured ------
         if name in _LLM_REQUIRED_TOOLS and not _is_llm_configured():

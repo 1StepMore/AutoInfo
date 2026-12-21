@@ -143,6 +143,9 @@ pip install -e ".[dev,ebook]"
 # The `ebook` extra (ebooklib/mutagen) is required for EPUB/MOBI/audiobook
 # output and the full test suite; without it those tests skip.
 
+# Verify the install
+autoinfo --version
+
 # Initialize with demo domain
 autoinfo init --demo medical-research
 
@@ -345,6 +348,7 @@ Optional extras: `pip install "autoinfo[web]"` (Playwright),
 ## CLI Commands (31 groups)
 
 ```bash
+autoinfo --version                    # Print the installed version and exit (self-check the install)
 autoinfo init --name <project>      # Initialize project
 autoinfo init --demo <domain>       # Initialize with demo domain
 autoinfo doctor                      # System health check (config checks only — LLM key presence is NOT connectivity)

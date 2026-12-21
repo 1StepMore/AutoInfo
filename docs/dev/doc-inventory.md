@@ -14,14 +14,14 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Metric | Value |
 |--------|-------|
 | Total files | 169 |
-| Total lines | 43200 |
+| Total lines | 43232 |
 | Active files | 137 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
 | Category — schemas | 4 files / 397 lines |
 | Category — adr | 16 files / 995 lines |
-| Category — specs | 14 files / 10929 lines |
+| Category — specs | 14 files / 10961 lines |
 | Category — validation-reports | 42 files / 7072 lines |
 | Category — docs/dev | 49 files / 12279 lines |
 | Category — docs/root | 10 files / 1655 lines |
@@ -125,7 +125,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/specs/end-user-matrix.yaml` | 1933 | specs | active | — |
 | `dev/specs/expectations.md` | 1229 | specs | active | — |
 | `dev/specs/market-positioning.md` | 404 | specs | active | market-positioning |
-| `dev/specs/mcp-tools.md` | 126 | specs | active | — |
+| `dev/specs/mcp-tools.md` | 158 | specs | active | — |
 | `dev/specs/multi-tenancy-auth.md` | 806 | specs | active | — |
 | `dev/specs/operations.md` | 979 | specs | active | — |
 | `dev/specs/ops-runbook.md` | 1041 | specs | active | — |

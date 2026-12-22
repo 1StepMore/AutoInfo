@@ -1,4 +1,6 @@
-"""Product-level localization (backup-repo issue #38).
+"""FROZEN (B3 2026-12-22): template generation — no new types/features; kept for compatibility.
+
+Product-level localization (backup-repo issue #38).
 
 Generate a product (digest / report / column / premium-briefing /
 enterprise-briefing / magazine-digest) for a domain, then post-translate

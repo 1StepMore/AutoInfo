@@ -1,4 +1,6 @@
-"""Report synthesis internals (extracted from output/__init__.py).
+"""FROZEN (B3 2026-12-22): template generation — no new types/features; kept for compatibility.
+
+Report synthesis internals (extracted from output/__init__.py).
 
 ``generate_report`` stays in the hub. Two intra-module callees are patched
 through the hub by tests, so they are read with function-local hub imports:

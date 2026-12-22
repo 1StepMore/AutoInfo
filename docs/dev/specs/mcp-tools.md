@@ -47,6 +47,38 @@
 
 All tools accept `domain` parameter where applicable. Pagination (`limit`/`offset`/`total_count`) on all list/search tools.
 
+## Default surface (B3 #1182)
+
+The 151-tool catalog is still registered (`_TOOL_DISPATCH` and
+`_full_tool_list()` are unchanged; the governance fact `mcp_tools=151` still
+holds), but the default `tools/list` advertises 8 workflow-level entries.
+`AUTOINFO_MCP_SURFACE=full` (aliases `legacy` / `flat`) restores the flat
+catalog; read-only mode keeps its 4-tool whitelist in either mode.
+
+Each business entry takes `{action: <catalog tool name>, params: <object>}`
+and dispatches through the same path as a flat call (param aliases, readonly,
+director-only, LLM-key gate, audit).
+
+| Workflow entry | Category | Catalog tools |
+|:--|:--|--:|
+| `workflow_status` | status | 7 |
+| `workflow_collect` | collect | 34 |
+| `workflow_knowledge` | knowledge | 44 |
+| `workflow_output` | output | 9 |
+| `workflow_deliver` | deliver | 22 |
+| `workflow_admin` | admin | 35 |
+| `workflow_discover` | meta | — |
+| `workflow_call` | meta | — |
+
+`workflow_discover` returns the six categories (`action="categories"`), one
+category's tools (`action="tools"`, `params={"category": ...}`), a catalog
+tool's original `inputSchema` (`action="schema"`, `params={"tool": ...}`), or
+a substring search over names and descriptions (`action="search"`,
+`params={"query": ...}`). `workflow_call` (`tool` + `arguments`) reaches any
+catalog tool by name, including the three director-only tools, which remain
+subject to the `DirectorOnly` dispatch gate. The payload-cost table below
+measures the `full` surface.
+
 ## Payload cost (measured)
 
 `tools/list` ships the tool inventory at session start, so its size is a real

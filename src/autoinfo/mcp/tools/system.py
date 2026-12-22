@@ -201,9 +201,12 @@ def _handle_get_tool_count() -> dict[str, Any]:
 
     ``tools_count`` is what the caller can actually see via
     ``list_tools()``; ``tools_total`` is the full registered surface and
-    ``tools_hidden`` is the director-gated remainder.
+    ``tools_hidden`` is the director-gated remainder.  ``surface`` names the
+    active advertising mode (``workflow`` by default, ``full`` for the flat
+    catalog) and ``categories`` is the workflow category count.
     """
     from autoinfo.mcp.server import _TOOL_DISPATCH, _visible_tool_count
+    from autoinfo.mcp.surface import CATEGORIES, surface_mode
 
     visible = _visible_tool_count()
     total = len(_TOOL_DISPATCH)
@@ -211,6 +214,8 @@ def _handle_get_tool_count() -> dict[str, Any]:
         "tools_count": visible,
         "tools_total": total,
         "tools_hidden": total - visible,
+        "surface": surface_mode(),
+        "categories": len(CATEGORIES),
     }
 
 

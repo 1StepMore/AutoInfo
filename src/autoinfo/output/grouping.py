@@ -1,4 +1,6 @@
-"""Extracted from :mod:`autoinfo.output` (#582 phase 1).
+"""FROZEN (B3 2026-12-22): template generation — no new types/features; kept for compatibility.
+
+Extracted from :mod:`autoinfo.output` (#582 phase 1).
 
 Hub-level helpers are imported inside each function at call time so
 ``autoinfo.output.<name>`` monkeypatch seams keep working after the move.

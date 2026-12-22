@@ -125,7 +125,11 @@ class _EnvelopeGroup(TyperGroup):
 
 app = typer.Typer(
     name="autoinfo",
-    help="Universal information tracking and knowledge base platform",
+    help=(
+        "Universal information tracking and knowledge base platform. "
+        "Thin shell: 9 visible human-facing entries; all 31 registered groups "
+        "remain callable by name."
+    ),
     no_args_is_help=True,
     cls=_EnvelopeGroup,
 )
@@ -171,6 +175,12 @@ def version() -> None:
     _print_version()
 
 
+# Thin shell (B3): default `--help` advertises only the 9 human-facing
+# entries (commands init/serve/version + groups doctor/collect/process/status/
+# kb/output).  Every other group below is registered with hidden=True: it is
+# still callable by name for old scripts, it is just not advertised.  Nothing
+# is unregistered, so the derived `cli_groups` fact stays 31.
+
 # Register subcommand modules as top-level commands
 app.command()(init_func)
 # Governance thin forward (T04): a single passthrough command, NOT a sub-app —
@@ -178,6 +188,7 @@ app.command()(init_func)
 # only entry point, `python -m autoinfo.gov`.
 app.command(
     name="gov",
+    hidden=True,
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
     help="Governance verbs (thin forward to `python -m autoinfo.gov`)",
 )(gov_module.gov)
@@ -193,71 +204,105 @@ app.add_typer(
     help="Process collected items with LLM extraction and quality gates",
 )
 app.add_typer(status.app, name="status", help="Show collection and processing status overview")
-app.add_typer(sources.app, name="sources", help="Manage source configurations for domains")
-app.add_typer(topics.app, name="topics", help="Manage topics and keywords for domains")
+app.add_typer(
+    sources.app,
+    name="sources",
+    help="Manage source configurations for domains",
+    hidden=True,
+)
+app.add_typer(
+    topics.app,
+    name="topics",
+    help="Manage topics and keywords for domains",
+    hidden=True,
+)
 app.add_typer(
     topics.topic_group_app,
     name="topic-group",
     help="Manage topic groups (MCP topic_group_add/remove parity)",
+    hidden=True,
 )
 app.add_typer(
     domain.app,
     name="domain",
     help="Manage domains (add, remove, list, activate, deactivate)",
+    hidden=True,
 )
-app.add_typer(audit.app, name="audit")
-app.add_typer(billing.app, name="billing")
+app.add_typer(audit.app, name="audit", hidden=True)
+app.add_typer(billing.app, name="billing", hidden=True)
 app.add_typer(kb.app, name="kb")
 app.add_typer(
     output.app,
     name="output",
     help="Generate digests, reports, tutorials, presentations, and exports",
 )
-app.add_typer(cefr.app, name="cefr", help="Classify text by CEFR reading level (EN/ZH/JA)")
-app.add_typer(clean.app, name="clean")
-app.add_typer(email.app, name="email", help="Send email digests via SMTP")
-app.add_typer(cron.app, name="cron")
-app.add_typer(summaries.app, name="summaries", help="Browse and manage collected summaries")
-app.add_typer(keywords.app, name="keywords", help="Manage per-domain keyword lifecycle")
-app.add_typer(knowledge.knowledge_app, name="knowledge")
-app.add_typer(cost.app, name="cost")
-app.add_typer(enduser.app, name="enduser")
-app.add_typer(portal.app, name="portal")
-app.add_typer(trace.app, name="trace")
+app.add_typer(
+    cefr.app,
+    name="cefr",
+    help="Classify text by CEFR reading level (EN/ZH/JA)",
+    hidden=True,
+)
+app.add_typer(clean.app, name="clean", hidden=True)
+app.add_typer(email.app, name="email", help="Send email digests via SMTP", hidden=True)
+app.add_typer(cron.app, name="cron", hidden=True)
+app.add_typer(
+    summaries.app,
+    name="summaries",
+    help="Browse and manage collected summaries",
+    hidden=True,
+)
+app.add_typer(
+    keywords.app,
+    name="keywords",
+    help="Manage per-domain keyword lifecycle",
+    hidden=True,
+)
+app.add_typer(knowledge.knowledge_app, name="knowledge", hidden=True)
+app.add_typer(cost.app, name="cost", hidden=True)
+app.add_typer(enduser.app, name="enduser", hidden=True)
+app.add_typer(portal.app, name="portal", hidden=True)
+app.add_typer(trace.app, name="trace", hidden=True)
 app.add_typer(
     validate.app,
     name="validate",
     help="Run the full-matrix acceptance executor + regression guard (#331/#332)",
+    hidden=True,
 )
 app.add_typer(
     validate_restore.app,
     name="validate-restore",
     help="Validate a restored database against the runbook's five checks",
+    hidden=True,
 )
 app.add_typer(
     validation.app,
     name="validation",
     help="Browse the validation scenario library (list_validation_scenarios parity)",
+    hidden=True,
 )
 app.add_typer(
     import_kb.app,
     name="import-kb",
     help="Import entries into the KB (01-Raw) — mirrors MCP import_kb",
+    hidden=True,
 )
 app.add_typer(
     query_collected.app,
     name="query-collected",
     help="Q&A over collected content (FTS5 + LLM) — mirrors MCP query_collected",
+    hidden=True,
 )
 app.add_typer(
     alert_rules.app,
     name="alert-rules",
     help="Manage alert rules — mirrors MCP add/get/remove_alert_rule",
+    hidden=True,
 )
 app.add_typer(
     agent_callback.app,
     name="agent-callback",
     help="Manage agent push callbacks — mirrors MCP set/list/remove_agent_callback",
+    hidden=True,
 )
 app.command(
     name="serve",
@@ -270,6 +315,7 @@ app.add_typer(
     mvp.app,
     name="mvp",
     help="Concierge MVP pilots: provision and list paying pilot users (mvp init/list)",
+    hidden=True,
 )
 
 if __name__ == "__main__":

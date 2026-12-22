@@ -2,6 +2,41 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.1](https://github.com/1StepMore/AutoInfo/compare/v1.42.0...v1.42.1) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* **output:** freeze template generation, record L2 NO-GO (no templates deleted) ([#1184](https://github.com/1StepMore/AutoInfo/issues/1184)) ([#1189](https://github.com/1StepMore/AutoInfo/issues/1189)) ([f54aa3e](https://github.com/1StepMore/AutoInfo/commit/f54aa3e7aa7206c24a0fede293941a3a7fb23a7a))
+
+## [1.42.0](https://github.com/1StepMore/AutoInfo/compare/v1.41.0...v1.42.0) (2026-12-21)
+
+
+### Features
+
+* **cli:** thin shell — 9 visible human-facing entries, 22 groups hidden but callable ([#1183](https://github.com/1StepMore/AutoInfo/issues/1183)) ([#1188](https://github.com/1StepMore/AutoInfo/issues/1188)) ([05285b0](https://github.com/1StepMore/AutoInfo/commit/05285b043bc4ae377bf24e1e8a54c7976bcd6939))
+
+## [1.41.0](https://github.com/1StepMore/AutoInfo/compare/v1.40.15...v1.41.0) (2026-12-21)
+
+
+### Features
+
+* **mcp:** default surface = 8 workflow entries + 6 categories (151→8, [#1182](https://github.com/1StepMore/AutoInfo/issues/1182)) ([#1187](https://github.com/1StepMore/AutoInfo/issues/1187)) ([7183a6e](https://github.com/1StepMore/AutoInfo/commit/7183a6eab5bccfd2866d4a6c497488d822a8b104))
+
+## [1.40.15](https://github.com/1StepMore/AutoInfo/compare/v1.40.14...v1.40.15) (2026-12-21)
+
+
+### Bug Fixes
+
+* **output:** digest empty-set returns no-data product, never a 128 B shell ([#1179](https://github.com/1StepMore/AutoInfo/issues/1179)) ([#1186](https://github.com/1StepMore/AutoInfo/issues/1186)) ([35c6019](https://github.com/1StepMore/AutoInfo/commit/35c60198d5df160e5c5c0de1052ecdc3a2d02de6))
+
+## [1.40.14](https://github.com/1StepMore/AutoInfo/compare/v1.40.13...v1.40.14) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* **validation:** do not flag ${{...}} source refs as placeholders ([#1178](https://github.com/1StepMore/AutoInfo/issues/1178)) ([#1180](https://github.com/1StepMore/AutoInfo/issues/1180)) ([063e313](https://github.com/1StepMore/AutoInfo/commit/063e313d22e63f5f7ce3217e1a78b963b55d19a4))
+
 ## [1.40.13](https://github.com/1StepMore/AutoInfo/compare/v1.40.12...v1.40.13) (2026-12-20)
 
 

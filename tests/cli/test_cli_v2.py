@@ -35,6 +35,25 @@ def app() -> Any:
     return app
 
 
+def _command_names(help_text: str) -> set[str]:
+    """Names listed in the Commands table of a Typer/Rich help page.
+
+    Descriptions may mention a group's name in prose (collect's help says
+    "configured sources", for example), so presence checks must look at the
+    first column of the table instead of raw substrings.
+    """
+    names: set[str] = set()
+    for line in strip_ansi(help_text).splitlines():
+        if not line.startswith("│"):
+            continue
+        body = line[1:]
+        # Entry rows are ``│ name  description``; wrapped description lines
+        # have a blank first column and start with the column padding.
+        if body.startswith(" ") and not body.startswith("  "):
+            names.add(body.strip().split(" ", 1)[0])
+    return names
+
+
 # ---------------------------------------------------------------------------
 # autoinfo sources
 # ---------------------------------------------------------------------------
@@ -43,11 +62,14 @@ def app() -> Any:
 class TestSourcesCommand:
     """Tests for ``autoinfo sources`` stub."""
 
-    def test_sources_shows_in_help(self, cli_runner: Any, app: Any) -> None:
-        """``autoinfo --help`` lists the sources subcommand."""
+    def test_sources_hidden_from_help_but_callable(self, cli_runner: Any, app: Any) -> None:
+        """Thin shell: sources is hidden from ``autoinfo --help``, not removed."""
         result = cli_runner.invoke(app, ["--help"])
         assert result.exit_code == 0
-        assert "sources" in strip_ansi(result.stdout)
+        assert "sources" not in _command_names(result.stdout)
+
+        direct = cli_runner.invoke(app, ["sources", "--help"])
+        assert direct.exit_code == 0
 
     def test_sources_help_shows_commands(self, cli_runner: Any, app: Any) -> None:
         """``autoinfo sources --help`` shows add, list, remove, test."""
@@ -142,11 +164,14 @@ class TestSourcesCommand:
 class TestTopicsCommand:
     """Tests for ``autoinfo topics`` stub."""
 
-    def test_topics_shows_in_help(self, cli_runner: Any, app: Any) -> None:
-        """``autoinfo --help`` lists the topics subcommand."""
+    def test_topics_hidden_from_help_but_callable(self, cli_runner: Any, app: Any) -> None:
+        """Thin shell: topics is hidden from ``autoinfo --help``, not removed."""
         result = cli_runner.invoke(app, ["--help"])
         assert result.exit_code == 0
-        assert "topics" in strip_ansi(result.stdout)
+        assert "topics" not in _command_names(result.stdout)
+
+        direct = cli_runner.invoke(app, ["topics", "--help"])
+        assert direct.exit_code == 0
 
     def test_topics_help_shows_commands(self, cli_runner: Any, app: Any) -> None:
         """``autoinfo topics --help`` shows add, list, remove."""
@@ -289,11 +314,14 @@ class TestOutputCommand:
 class TestCronCommand:
     """Tests for ``autoinfo cron`` stub."""
 
-    def test_cron_shows_in_help(self, cli_runner: Any, app: Any) -> None:
-        """``autoinfo --help`` lists the cron subcommand."""
+    def test_cron_hidden_from_help_but_callable(self, cli_runner: Any, app: Any) -> None:
+        """Thin shell: cron is hidden from ``autoinfo --help``, not removed."""
         result = cli_runner.invoke(app, ["--help"])
         assert result.exit_code == 0
-        assert "cron" in strip_ansi(result.stdout)
+        assert "cron" not in _command_names(result.stdout)
+
+        direct = cli_runner.invoke(app, ["cron", "--help"])
+        assert direct.exit_code == 0
 
     def test_cron_help_shows_commands(self, cli_runner: Any, app: Any) -> None:
         """``autoinfo cron --help`` shows run, list-schedules, add-schedule, remove-schedule."""
@@ -335,11 +363,14 @@ class TestCronCommand:
 
 
 class TestTopLevelHelp:
-    """Verify all subcommands appear in top-level --help."""
+    """Thin shell: only the human-facing entries appear in top-level --help."""
 
-    def test_help_lists_all_v2_commands(self, cli_runner: Any, app: Any) -> None:
-        """Top-level --help lists sources, topics, kb, output, cron."""
+    def test_help_lists_visible_v2_commands_only(self, cli_runner: Any, app: Any) -> None:
+        """Top-level --help lists kb and output; sources, topics, cron are hidden."""
         result = cli_runner.invoke(app, ["--help"])
         assert result.exit_code == 0
-        for cmd in ("sources", "topics", "kb", "output", "cron"):
-            assert cmd in strip_ansi(result.stdout), f"'{cmd}' missing from --help"
+        names = _command_names(result.stdout)
+        for cmd in ("kb", "output"):
+            assert cmd in names, f"'{cmd}' missing from --help"
+        for cmd in ("sources", "topics", "cron"):
+            assert cmd not in names, f"'{cmd}' should be hidden from --help"

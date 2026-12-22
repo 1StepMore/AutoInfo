@@ -995,6 +995,12 @@ PERIOD_LABELS: dict[str, str] = {
     "monthly": "Monthly",
 }
 
+#: Marker sentence embedded in an empty-edition digest (#1179).  Same wording
+#: as the report marker so a no-data product reads the same everywhere;
+#: ``is_no_data_product`` recognises it so persist / capability matrix never
+#: treat an empty shell as a deliverable.
+_NO_DATA_DIGEST_MARKER = "This edition has no curated items yet"
+
 
 def _compute_date_range(period: str) -> tuple[str, str]:
     """Return (date_from, date_to) ISO strings for the given period.
@@ -3444,6 +3450,76 @@ def generate_digest(
                 warnings=[f"STALE_SOURCE: {stale_msg}"],
             )
         raise StaleSourceError(stale_msg)
+
+    # --- Empty candidate set: explicit no-data product (#1179) --------------
+    # Nothing survived the filter chain.  The template shell that used to be
+    # rendered here (title/footer only, ~128 B) is not a product: record the
+    # KB fallback so provenance stops claiming LLM generation, and return an
+    # explicit no-data payload that ``is_no_data_product`` recognises (so
+    # persist / capability-matrix treat it as a noop instead of shipping it).
+    if not entries:
+        mark_kb_fallback("digest_no_entries")
+        # The title pieces below are computed later on the normal path; derive
+        # them here with the same deterministic helpers so the no-data product
+        # still names the period, product family and display domain.
+        variant = FORMAT_TO_VARIANT.get(format, format)
+        family_variant = "md" if variant == "agent" else variant
+        digest_family = (
+            _resolve_digest_product_type(product_template, family_variant)
+            if product_template is not None
+            else "digest"
+        )
+        no_data_title = (
+            f"{period_label} {_product_h1_word(digest_family)} \u2014 "
+            f"{digest_title_domain_display}"
+        )
+        if format in ("json", "agent"):
+            no_data_product: str = json.dumps(
+                {
+                    "title": no_data_title,
+                    "entries": [],
+                    "entry_count": 0,
+                    "status": "noop",
+                },
+                ensure_ascii=False,
+            )
+        else:
+            # Text formats (markdown/html/text) and binary formats alike get
+            # the plain no-data message: rendering an empty template for
+            # audio/epub/audiobook/video would only produce a hollow shell.
+            no_data_product = (
+                f"# {no_data_title}\n\n"
+                f"{_NO_DATA_DIGEST_MARKER}. No sources for this edition. "
+                "Check back after the next collection run."
+            )
+        if delivery_gate_configs is not None:
+            # Keep the delivery contract (DeliveryOutput) and let the gates see
+            # the no-data body: D1/min-content block it exactly like the empty
+            # shell used to be blocked, while the body is honest now.
+            no_data_context: dict[str, Any] = {
+                "title": no_data_title,
+                "domain": digest_title_domain,
+                "period": period,
+                "period_label": period_label,
+                "date_from": date_from,
+                "date_to": date_to,
+                "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                "entries": [],
+                "llm_synthesis": {},
+                "target_audience": target_audience,
+            }
+            gated = _apply_delivery_gates(
+                rendered_output=no_data_product,
+                output_format=format,
+                entries=entries,
+                context=no_data_context,
+                product_type=product_type,
+                delivery_gate_configs=delivery_gate_configs,
+                fallback_render_fn=lambda: no_data_product,
+                llm_config=llm_config,
+            )
+            return _apply_min_content_guard(gated, entries, product_type)
+        return DigestText(no_data_product, digest_health)
 
     # --- LLM synthesis -------------------------------------------------------
     # Resolve the product template family up front (spec §2.4, todo 7) so the

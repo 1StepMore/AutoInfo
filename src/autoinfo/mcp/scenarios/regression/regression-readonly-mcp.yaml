@@ -39,6 +39,9 @@ steps:
       }
 
       async def main():
+          # The flat-catalog regression below compares list_tools() with the
+          # full 151-tool catalog: pin the legacy full surface mode (#1182).
+          os.environ["AUTOINFO_MCP_SURFACE"] = "full"
           tmp = Path(tempfile.mkdtemp(prefix="regression-readonly-mcp-"))
           old = os.getcwd()
           os.chdir(tmp)

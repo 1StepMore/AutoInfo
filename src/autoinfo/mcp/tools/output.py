@@ -806,6 +806,7 @@ def _handle_generate_digest(
 
     from autoinfo.kb import KBStore
     from autoinfo.output import generate_digest as _generate_digest
+    from autoinfo.output import is_no_data_product as _is_no_data_product
     from autoinfo.output.free_tier import FreeTierLimitError
 
     product_template = None
@@ -863,6 +864,23 @@ def _handle_generate_digest(
             language=language,
             ref_limit=ref_limit,
         )
+        if _is_no_data_product(result, format):
+            # Nothing curated survived the filters: report a noop instead of
+            # persisting an empty shell or returning it as a product (#1179).
+            return success_response(
+                {
+                    "domain": domain,
+                    "format": format,
+                    "period": period,
+                    "status": "noop",
+                    "content": "",
+                    "message": (
+                        f"No curated entries for domain '{domain}' produced a "
+                        "deliverable digest; nothing was written. Run "
+                        "collect_sources() + process_collection() first."
+                    ),
+                }
+            )
         if format in ("json", "agent"):
             # Parse JSON string back to dict for structured MCP response
             import json as _json

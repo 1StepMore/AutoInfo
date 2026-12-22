@@ -310,8 +310,11 @@ class TestCliStubsRegister:
         )
 
         output = result.stdout
-        for cmd in sorted(self.EXPECTED_COMMANDS):
+        # B3 thin shell: visible commands stay in default --help; mirrored
+        # groups (summaries) are hidden but remain callable (test below).
+        for cmd in sorted(self.EXPECTED_COMMANDS - {"summaries"}):
             assert cmd in output, f"Command '{cmd}' not found in --help output"
+        assert "summaries" not in output, "summaries should be hidden from default --help"
 
     def test_each_command_has_help(self, cli_runner: Any) -> None:
         """Each subcommand has its own ``--help`` that returns exit code 0."""

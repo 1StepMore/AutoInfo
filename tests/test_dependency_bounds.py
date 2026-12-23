@@ -1,11 +1,11 @@
 """Tests for the dependency version policy (issue #428).
 
-`pyproject.toml` carries 38 concrete direct-dependency specifiers. Both
+`pyproject.toml` carries 36 concrete direct-dependency specifiers. Both
 real-world breakages this repo suffered were *direct-dependency major jumps*
 that were only caught after the fact and then bounded post-hoc: mcp 2.x broke
 collection of 34 modules (#245), and pytest 9.1.1 removed
 `EncodedFile.getvalue`, crashing caplog (#211). These tests lock the
-incident-driven policy: the nine high-risk direct dependencies must carry an
+incident-driven policy: the seven high-risk direct dependencies must carry an
 upper bound, and their existing floors must not drift when a bound is bumped.
 
 The tests parse `pyproject.toml` with the stdlib `tomllib` (Python >= 3.11, the
@@ -28,8 +28,6 @@ _PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 # bounding everything.
 HIGH_RISK = (
     "httpx",  # 0.x minors remove APIs; sync+async client surface is wide
-    "fastapi",  # 1.0 is a breaking REST-framework release
-    "uvicorn",  # rides FastAPI's 1.0 boundary; [standard] extra
     "litellm",  # major jumps change the completion call shape (#245 class)
     "trafilatura",  # 2.0 was a breaking extraction-pipeline jump
     "lxml",  # C-extension parser; majors break trafilatura's API use
@@ -43,8 +41,6 @@ HIGH_RISK = (
 # user-facing requirement change that needs its own decision.
 FLOORS = {
     "httpx": "0.27",
-    "fastapi": "0.115",
-    "uvicorn": "0.32",
     "litellm": "1.40",
     "trafilatura": "1.8",
     "lxml": "5.0",

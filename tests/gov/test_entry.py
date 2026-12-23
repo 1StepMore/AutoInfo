@@ -142,10 +142,10 @@ def test_unknown_verb_is_argparse_error() -> None:
 @pytest.mark.slow
 def test_status_verb_payload_and_exit(capsys: object) -> None:  # noqa: ARG001
     """cmd_status: report shape + exit 0 on a green tree (T06 coverage)."""
-    rc = main(["status", "--only", "preview_smoke", "--json"])
+    rc = main(["status", "--only", "coverage_base", "--json"])
     assert rc == EXIT_OK
     payload = json.loads(getattr(capsys, "readouterr")().out.strip())
-    assert payload["gates"][0]["id"] == "preview_smoke"
+    assert payload["gates"][0]["id"] == "coverage_base"
     assert payload["pass_total_excludes_advisory"] is True
 
 

@@ -12,12 +12,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from unittest.mock import patch
 
-import pytest
-from fastapi.testclient import TestClient
-
-from autoinfo.api.server import app
 from autoinfo.delivery.rss import (
     ITUNES_NS,
     PodcastRSSDeliveryChannel,
@@ -385,55 +380,6 @@ class TestAudioPersistence:
         path = _make_audio_persist_path(None)
         assert Path(path).as_posix().startswith("exports/all/podcast/ep-")
         assert path.endswith(".mp3")
-
-
-# ---------------------------------------------------------------------------
-# REST API — GET /media/{file_path}
-# ---------------------------------------------------------------------------
-
-
-class TestMediaEndpoint:
-    @pytest.fixture
-    def client(self) -> TestClient:
-        return TestClient(app, raise_server_exceptions=False)
-
-    def test_serves_mp3_from_exports(self, client: TestClient, tmp_path: Path) -> None:
-        mp3_dir = tmp_path / "exports" / "test-podcast" / "podcast"
-        mp3_dir.mkdir(parents=True, exist_ok=True)
-        mp3_file = mp3_dir / "ep-001.mp3"
-        mp3_file.write_bytes(b"fake-mp3-bytes")
-
-        with patch("autoinfo.api.server.Path.cwd", return_value=tmp_path):
-            response = client.get(
-                "/media/exports/test-podcast/podcast/ep-001.mp3",
-            )
-        assert response.status_code == 200
-        assert response.headers["content-type"] == "audio/mpeg"
-        assert response.content == b"fake-mp3-bytes"
-
-    def test_media_404_for_nonexistent_file(self, client: TestClient, tmp_path: Path) -> None:
-        with patch("autoinfo.api.server.Path.cwd", return_value=tmp_path):
-            response = client.get("/media/exports/nonexistent/ep-001.mp3")
-
-        assert response.status_code == 404
-
-    def test_media_404_for_path_traversal(self, client: TestClient, tmp_path: Path) -> None:
-        with patch("autoinfo.api.server.Path.cwd", return_value=tmp_path):
-            response = client.get("/media/../../../etc/passwd")
-
-        assert response.status_code == 404
-
-    def test_serves_file_from_data_dir(self, client: TestClient, tmp_path: Path) -> None:
-        data_dir = tmp_path / "data" / "podcast"
-        data_dir.mkdir(parents=True, exist_ok=True)
-        mp3_file = data_dir / "ep-002.mp3"
-        mp3_file.write_bytes(b"data-mp3-bytes")
-
-        with patch("autoinfo.api.server.Path.cwd", return_value=tmp_path):
-            response = client.get("/media/data/podcast/ep-002.mp3")
-
-        assert response.status_code == 200
-        assert response.content == b"data-mp3-bytes"
 
 
 # ---------------------------------------------------------------------------

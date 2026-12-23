@@ -68,10 +68,10 @@ def test_unexplained_not_run_required_blocks_rule_4() -> None:
 
 def test_full_report_shape_and_green_aggregate() -> None:
     contract = load()
-    report = status_mod.status(contract, {}, only="preview_smoke")
+    report = status_mod.status(contract, {}, only="coverage_base")
     assert report["verdict"]["overall"] in {"green", "amber"}
     assert report["pass_total_excludes_advisory"] is True
-    assert report["gates"][0]["id"] == "preview_smoke"
+    assert report["gates"][0]["id"] == "coverage_base"
 
 
 def test_advisory_never_counts_into_pass_rule_3() -> None:

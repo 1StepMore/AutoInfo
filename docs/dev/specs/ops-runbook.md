@@ -8,7 +8,7 @@ This runbook targets human operators running bash procedures. Agents should use 
 - **Health check:** Agent calls `diagnose_system()` MCP tool. Returns structured health data covering LLM key, sources, disk, and DB. Do not run `autoinfo doctor` CLI.
 - **Backup status:** Agent calls `health_check()` MCP tool and inspects the `last_backup` field to verify the most recent backup timestamp. No MCP tool triggers a new backup; the existing `make backup` target and `scripts/backup-db.sh` are human-operated.
 - **Recovery (restore from backup):** No DR MCP tools exist yet. Agent must escalate to a human operator, who runs `scripts/restore-db.sh` manually. Do not attempt restore via shell commands.
-- **Monitoring:** Agent calls `get_metrics()` or `get_prometheus_metrics()` for runtime metrics, and `get_channel_health()` for delivery channel status. Prometheus endpoint at `http://localhost:8741/metrics` is human-facing.
+- **Monitoring:** Agent calls `get_metrics()` or `get_prometheus_metrics()` for runtime metrics, and `get_channel_health()` for delivery channel status.
 - **Cron health:** Agent calls `get_schedule_status()` to inspect schedule state. The `autoinfo cron health` CLI (heartbeat + missed-schedule detection) is human-facing.
 
 ### Operations that require human intervention
@@ -20,7 +20,7 @@ The following operations have no MCP tool equivalent and must be escalated to a 
 - **Off-site backup replication** — rsync/S3 sync of `/var/backups/autoinfo/` (infrastructure-level)
 - **Cron job installation** — `autoinfo cron install` writes system crontab entries (host-level)
 - **Disk space remediation** — clearing `/var/backups/autoinfo/` retention or expanding storage
-- **Process restart / scaling** — restarting the FastAPI server, MCP server, or scaling horizontally (no scaling MCP tools)
+- **Process restart / scaling** — restarting the MCP server, or scaling horizontally (no scaling MCP tools)
 - **Secret rotation** — LLM API keys, SMTP credentials, webhook secrets (env vars / config file, not agent-managed)
 - **Disaster recovery plan execution** — full DR failover procedure (spec, not implemented)
 
@@ -382,11 +382,11 @@ python -m autoinfo.cli output digest --domain {domain} --period daily --dry-run
 
 ### 3.1 Prometheus Metrics Reference
 
-See `operations.md` §4.3 for the canonical Prometheus metrics reference (endpoint: `http://localhost:8741/metrics`).
+See `operations.md` §4.3 for the canonical Prometheus metrics reference.
 
 **Additional metrics needed** (spec'd, not implemented):
 
-> **Status 2026-08-04:** Prometheus endpoint shipped at `http://localhost:8741/metrics` (see operations.md §4.3). The additional metrics below remain spec-only.
+> **Status 2026-08-04:** Prometheus metrics shipped via the `get_prometheus_metrics` MCP tool (see operations.md §4.3). The additional metrics below remain spec-only.
 
 | Metric | Type | Purpose |
 |--------|------|---------|
@@ -962,7 +962,7 @@ Once PostgreSQL + Redis + CDN are in place, the AutoInfo application can be hori
               ┌─────────────┼─────────────┐
               ▼             ▼             ▼
         ┌──────────┐ ┌──────────┐ ┌──────────┐
-        │  API-1   │ │  API-2   │ │  API-3   │  (FastAPI, stateless)
+        │  API-1   │ │  API-2   │ │  API-3   │  (stateless)
         └──────────┘ └──────────┘ └──────────┘
               │             │             │
               └─────────────┼─────────────┘

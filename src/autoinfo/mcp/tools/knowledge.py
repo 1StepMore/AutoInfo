@@ -684,7 +684,7 @@ def build_tools() -> list[Tool]:
                 "Create a KB entry from scratch in 01-Raw tier. "
                 "Architecture: 01-Raw is the sole entry point — "
                 "all content enters the KB pipeline here. "
-                "No quality gates are applied (matching REST behavior)."
+                "No quality gates are applied."
             ),
             inputSchema={
                 "type": "object",

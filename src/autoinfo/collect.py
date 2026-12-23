@@ -185,7 +185,7 @@ def run_collection(
         Optional callback invoked with each per-source ``CollectionResult``
         as soon as that source finishes. CLI-only, human-facing progress
         reporting — the MCP surface never passes one (its results are
-        polled asynchronously; see docs/dev/cli-mcp-rest-parity.md).
+        polled asynchronously).
     resume_from : str | None
         Optional checkpoint/resume mode for a long collection run
         (R-A-01).  When set, per-source completion is checkpointed to

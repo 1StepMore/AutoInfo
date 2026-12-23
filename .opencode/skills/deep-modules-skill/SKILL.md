@@ -86,7 +86,7 @@ fix existing bad modules):
   modules that are easy to navigate are fine — the pathology is *scattered,
   coupled, thin* clusters.
 - **Preserve the public contract.** `cli/` and `mcp/` surface shapes are
-  parity-bound (`docs/dev/cli-mcp-rest-parity.md`) — internal merges must not
+  parity-bound (MCP ↔ CLI) — internal merges must not
   change tool names, parameters, or the error envelope (ADR-0005).
 - **Tests first for refactors** (characterization): pin current observable
   behavior with boundary tests BEFORE merging; keep them green throughout.

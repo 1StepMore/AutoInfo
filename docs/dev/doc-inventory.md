@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 169 |
-| Total lines | 43232 |
-| Active files | 137 |
+| Total files | 168 |
+| Total lines | 42660 |
+| Active files | 136 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 14 files / 10961 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 49 files / 12279 lines |
+| Category — docs/dev | 48 files / 11707 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -93,7 +93,6 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/autoinfo-dev-roadmap-20260902.md` | 135 | docs/dev | active | — |
 | `dev/autonomy.md` | 132 | docs/dev | active | — |
 | `dev/best-practice-review.md` | 388 | docs/dev | active | best-practice-review |
-| `dev/cli-mcp-rest-parity.md` | 539 | docs/dev | active | — |
 | `dev/coverage-baseline.md` | 67 | docs/dev | active | — |
 | `dev/credential-failures.md` | 27 | docs/dev | active | — |
 | `dev/cross-audit-evidence.md` | 32 | docs/dev | active | — |
@@ -106,7 +105,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/llm-config.md` | 109 | docs/dev | active | — |
 | `dev/matrix-ownership.md` | 41 | docs/dev | active | — |
 | `dev/matrix-verdict-policy.md` | 30 | docs/dev | active | — |
-| `dev/mcp-usage-examples.md` | 324 | docs/dev | active | — |
+| `dev/mcp-usage-examples.md` | 306 | docs/dev | active | — |
 | `dev/new-domain-guide.md` | 942 | docs/dev | active | — |
 | `dev/plans/2026-08-30-AutoInfo-GraphEngineering落地实施方案-修正版.md` | 153 | docs/dev | active | — |
 | `dev/plans/NIGHTLY.md` | 249 | docs/dev | active | — |
@@ -115,8 +114,8 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/plans/agent-oriented-gap-register.md` | 608 | docs/dev | active | plan |
 | `dev/plans/goals-2026-11-06.md` | 108 | docs/dev | active | plan |
 | `dev/repo-boundary.md` | 26 | docs/dev | active | — |
-| `dev/repo-map.md` | 82 | docs/dev | active | — |
-| `dev/required-api-keys.md` | 167 | docs/dev | active | — |
+| `dev/repo-map.md` | 81 | docs/dev | active | — |
+| `dev/required-api-keys.md` | 159 | docs/dev | active | — |
 | `dev/research/综合报告-资讯付费与AI触达研究.md` | 702 | docs/dev | active | — |
 | `dev/source-diagnosis.md` | 176 | docs/dev | active | — |
 | `dev/specs/data-models.md` | 785 | specs | active | — |
@@ -181,7 +180,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/validation-reports/evidence-2026-08-12/ac5-report-standard.md` | 813 | validation-reports | active | — |
 | `dev/validation-reports/evidence-2026-08-12/ac5-tutorial-student.md` | 501 | validation-reports | active | — |
 | `dev/validation-reports/final-report-backup-issues-19-38.md` | 62 | validation-reports | active | — |
-| `dev/validation-scenario-contract.md` | 881 | docs/dev | active | — |
+| `dev/validation-scenario-contract.md` | 875 | docs/dev | active | — |
 | `dev/windows-setup.md` | 86 | docs/dev | active | — |
 | `dev/workflow-charter.md` | 67 | docs/dev | active | workflow-charter |
 | `dev/七阶段AI开发流程-用CodingAgent交付成品的方法论.md` | 234 | docs/dev | active | methodology |

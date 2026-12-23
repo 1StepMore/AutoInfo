@@ -90,8 +90,13 @@ def test_zero_ungated_llm_assert(result):
 
 
 def test_zero_ungated_http_steps(result):
-    assert result["summary"]["http_steps"] >= 3
+    # Since the rest-api surface was removed (2026-12-23) the scenario library
+    # holds no http steps.  The invariant stays: any future http step must
+    # declare requires_http, so it reports unconfigured instead of silently
+    # passing.
     assert result["summary"]["http_ungated"] == 0
+    if result["summary"]["http_steps"]:
+        assert result["summary"]["scenarios_with_http_gate"] >= 1
 
 
 def test_llm_env_gate_declared(result):

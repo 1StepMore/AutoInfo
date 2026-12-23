@@ -49,7 +49,7 @@ GNU make 不是 Windows 自带件；Makefile 只是 POSIX 薄别名层（见 Mak
 ② `make doc-check` = `python -m autoinfo.gov check --json` +
 `python scripts/coverage_matrix.py --check-enduser-doc docs/dev/enduser-coverage-matrix.md` +
 `python scripts/gen_demo_domains_table.py --check`。改 docs/ 之外还要追加
-`python3 scripts/doc_inventory.py` + `python3 scripts/surface_parity.py --check`——
+`python3 scripts/doc_inventory.py`——
 `make doc-check` **不含** doc_inventory，只跑它是最常见的假绿（`harness-run-facts.md`「门禁顺序」）。
 
 ## 编码与环境变量

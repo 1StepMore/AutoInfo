@@ -64,11 +64,11 @@ def unprefixed_evidence_ids(ids: list[str]) -> list[str]:
 
 
 def test_contract_2_5_evidence_ids_are_namespaced() -> None:
-    """§2.5 has 51 evidence rows, all ``EV-*``, none colliding with A/B keystone."""
+    """§2.5 has 50 evidence rows, all ``EV-*``, none colliding with A/B keystone."""
     text = CONTRACT.read_text(encoding="utf-8")
     ids = extract_evidence_row_ids(text)
 
-    assert len(ids) == 51, f"expected 51 evidence rows in §2.5, got {len(ids)}: {ids}"
+    assert len(ids) == 50, f"expected 50 evidence rows in §2.5, got {len(ids)}: {ids}"
     assert unprefixed_evidence_ids(ids) == [], (
         "un-prefixed evidence IDs reintroduced in §2.5 (must be EV-*): "
         f"{unprefixed_evidence_ids(ids)}"

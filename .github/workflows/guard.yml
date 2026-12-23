@@ -126,8 +126,6 @@ jobs:
       # class, a code location, and a test that exists. exit 1 = the card rotted.
       - name: Rule card claims resolve (docs/rules -> code + tests)
         run: python scripts/check_decision_layer.py
-      - name: REST surface parity (surface_parity --check)
-        run: python scripts/surface_parity.py --check
       - name: End-user coverage matrix parity (coverage_matrix --check-enduser-doc)
         run: python scripts/coverage_matrix.py --check-enduser-doc docs/dev/enduser-coverage-matrix.md
       # Governance (plan 2026-11-06, T09) — BLOCKING as of the observation

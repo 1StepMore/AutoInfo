@@ -182,19 +182,6 @@ Agent subscription pattern: register once, receive pushes without polling.
 
 Digest generated as HTML and emailed to subscribers.
 
-## Use the REST API
-
-```
-1. Start the FastAPI server: uvicorn autoinfo.api.server:app --port 8741
-2. curl http://localhost:8741/health → {"status": "ok"}
-3. curl http://localhost:8741/api/v1/entries?domain=medical-research → paginated entries
-4. curl 'http://localhost:8741/api/v1/search?q=embryo' → hits (the route is GET; a POST returns 405)
-```
-
-Full KB CRUD over HTTP, no auth required (localhost security). Errors use the
-same `{success, error: {code, message, actionable}}` envelope as MCP —
-nonexistent domains return `DomainNotFound` with remediation hint.
-
 ## Configure the LLM (detailed)
 
 ```
@@ -264,14 +251,14 @@ targeting.
 ## Run MCP-native validation
 
 ```
-1. list_validation_scenarios() → returns 189 scenarios (86 functional + 103 regression); each entry carries regression: true/false (regression entries also carry regression_issue: '#NNN')
-2. run_validation_scenario(scenario="system-health") → executes steps in-process (real tool calls, real subprocesses for CLI steps, real HTTP requests for REST steps), returns {success, data: {scenario, status: passed|failed|unconfigured, summary, steps}}
+1. list_validation_scenarios() → returns 186 scenarios (83 functional + 103 regression); each entry carries regression: true/false (regression entries also carry regression_issue: '#NNN')
+2. run_validation_scenario(scenario="system-health") → executes steps in-process (real tool calls, real subprocesses for CLI steps), returns {success, data: {scenario, status: passed|failed|unconfigured, summary, steps}}
 3. Scenarios with requires_env (e.g. llm-gated needs AUTOINFO_LLM_API_KEY) return status "unconfigured" when env vars are missing — never silently skipped, never fake-passed. Director User must provide BYOK keys during onboarding.
 4. Steps may use llm_assert — a real LLM call judges the tool output against a natural-language assertion (semantic validation, not just structure checks)
 ```
 
 Agent-native validation: scenarios execute MCP tools through the MCP surface
-(plus CLI subprocess + REST HTTP steps) and assert on the standard
+(plus CLI subprocess steps) and assert on the standard
 `{success, data}` envelope. Real calls only — no mocks, no compromise.
 
 ## Monitor long-running collection or processing
@@ -317,8 +304,3 @@ Design notes:
 - **CLI `--json` noop parity**: `autoinfo process --json` on a noop run prints
   the same `{status: "noop", ...}` object as the MCP tool, so script consumers
   get identical structure from both surfaces.
-
-> **Parity matrix note (for task 49)**: the canonical parity matrix
-> `docs/dev/cli-mcp-rest-parity.md` must reference this asymmetry table
-> (cross-link here) when it is created. Do not move this content — it is the
-> source of truth; the matrix should point at it.

@@ -19,7 +19,7 @@ LLM-based structured extraction, summarization, and a queryable knowledge base.
 - **Product generation** — 8 product families (incl. premium-briefing, enterprise-briefing, magazine-digest) across Markdown/HTML/JSON/PDF/Audio/Agent/EPUB/MOBI/Audiobook/Video; digest, report, tutorial, presentation, export.
 - **Delivery & end users** — 13 delivery channels (SMTP, webhook, REST, file export, Discord, Telegram, WeChat Work/OA, DingTalk, FeiShu, RSS, social publish, push) with retry/fallback, cron schedules, per-user lifecycle/subscription, portal, and delivery logs.
 - **Cost, audit & observability** — per-domain/per-user cost metering and allocation, budget alerts, append-only audit log, per-item trace IDs, structured pipeline logs, Prometheus metrics, and `doctor` diagnostics.
-- **Agent-native surfaces** — 151 MCP tools across 35 categories, 31 CLI groups, REST API (port 8741), read-only MCP mode (4-tool subset), and 189 validation scenarios (86 functional + 103 regression) that execute real MCP/CLI/REST calls with per-step traces.
+- **Agent-native surfaces** — 151 MCP tools across 35 categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 186 validation scenarios (83 functional + 103 regression) that execute real MCP/CLI calls with per-step traces.
 - **Data lifecycle & compliance** — source ToS classification/tier controls, soft-delete + restore + 30-day cleanup, tier-based retention, GDPR export/delete, and append-only knowledge lifecycle (TTL/freshness/decay, versioned re-collection).
 - **BYOK & LLM governance** — multi-provider via LiteLLM, per-task model routing, fallback chains, per-provider concurrency limiting with 429/5xx backoff, and a single documented default (`openrouter` + `deepseek/deepseek-chat`).
 
@@ -64,8 +64,6 @@ please open an issue with `uname -a` + the command + the output:
 | Video output | ✅ HyperFrames HTML+GSAP→MP4 (`report format="video"`): TTS narration + themed scene compositions, 36+8 themes, 6 layouts with adjacent-scene diversity; MCP `generate_report`/`generate_cross_domain_report` expose `video` |
 | Translation | ✅ LLM-based source→target |
 | Knowledge graph | ✅ Entity extraction + relation discovery |
-| REST API | ✅ FastAPI CRUD (port 8741, /api/v1/entries, /health, /dashboard) |
-| Web UI Dashboard | ✅ Bootstrap 5 read-only KB browser (search, domain/tier filters, entry detail, dark mode) |
 | MCP server | ✅ 151 tools across 35 categories |
 | Domain management | ✅ `add_domain`/`remove_domain` MCP tools, `autoinfo domain` CLI (add/list/show/remove/activate/deactivate) |
 | Webhook push | ✅ Per-item webhook notification on collection via `set_domain_webhooks`/`get_domain_webhooks` |
@@ -77,7 +75,7 @@ please open an issue with `uname -a` + the command + the output:
 | Multi-channel delivery | ✅ 13 channels: SMTP, Webhook, REST API, File Export, Discord, Telegram, WeChat Work, WeChat OA, DingTalk, FeiShu, RSS, Social Publish, Push. Email as fallback. |
 | End user lifecycle | ✅ Profile + Subscription CRUD. State machine: trial→active→suspended→cancelled. |
 | Delivery reliability | ✅ Per-subscription DeliveryLog with SLA tracking, retry chain, fallback channels. |
-| End user portal | 🟡 CLI-based self-service: preferences (untyped JSON) + history; REST API portal surfaces typed preferences (content_preference, QuietHours, identity_anchor) via merge with legacy; no typed preference editor or product archive in portal CLI |
+| End user portal | 🟡 CLI-based self-service: preferences (untyped JSON) + history; no typed preference editor or product archive in portal CLI |
 | Immutable audit log | ✅ Append-only audit log for all operations. MCP + CLI query with full filters. |
 | Structured pipeline logging | ✅ JSON structured logging per pipeline event with daily rotation. |
 | Per-item traceability | ✅ UUID trace_id from collection through delivery. CLI trace command. |
@@ -93,7 +91,7 @@ please open an issue with `uname -a` + the command + the output:
 | Domain decay metrics | ✅ Staleness ratio, avg TTL, decay grade (Green/Yellow/Red). |
 | Cross-collection dedup & merge | 🟡 URL dedup + cross-source similarity (find_similar_items); no LLM-assisted merge (merge_items in quality.py has only simple/title_first strategies) |
 | Enhanced diagnostics | ✅ `doctor --verbose` with health score, error rates, latency p95/p99. |
-| Prometheus metrics | ✅ `http://localhost:8741/metrics` endpoint (configurable). |
+| Prometheus metrics | ✅ `get_prometheus_metrics` MCP tool exposes Prometheus text format (configurable). |
 | Multi-user foundation | 🟡 Advisory user_id fields only (MultiUserConfig enabled=False); no auth/teams/RBAC |
 | Export | ✅ Markdown, JSON, SQLite, PDF, CSV, GraphML |
 | Schema versioning | ✅ DB schema version markers in SQLite |
@@ -122,7 +120,7 @@ please open an issue with `uname -a` + the command + the output:
 | Demo domains | ✅ 21 demo domains (medical-research, ai-commercial, financial-intelligence, tech-ai-developer, language-learning, online-video, financial-news, online-education, legal-compliance, general-news, gaming, b2b, retail, plus english/french/hindi/italian/korean/portuguese/russian/spanish-learning) |
 | Delivery schedules | ✅ add_delivery_schedule, list_delivery_schedules, remove_delivery_schedule MCP tools, cron-integrated |
 
-| Validation scenarios | ✅ 189 scenarios (86 functional + 103 regression in `src/autoinfo/mcp/scenarios/regression/`, `regression: true` key, recursive-glob auto-load) |
+| Validation scenarios | ✅ 186 scenarios (83 functional + 103 regression in `src/autoinfo/mcp/scenarios/regression/`, `regression: true` key, recursive-glob auto-load) |
 | Validation execution | ✅ Per-step `timeout_seconds`; per-step `recovery_steps` + partial-pass (`min_passing`/`pass_ratio`); per-step trace (step_index/duration/arguments/trace_id + llm_meta); root-cause report (`## Blockers` / `## Per-step trace` / `## Regression failures`) |
 | Regression flywheel | ✅ `src/autoinfo/mcp/scenarios/regression/` (103 regression scenarios) + `coverage_audit.py` "Regression scenarios: N" metric + `.github/ISSUE_TEMPLATE/bug_report.md` mandatory 回归场景 field |
 
@@ -133,7 +131,7 @@ please open an issue with `uname -a` + the command + the output:
 | LLM fallback chain | ✅ Shared `llm.call_with_fallback` — every LLM call site (extraction + 17 standalone) walks `[primary] + config.llm.fallback`; an empty `provider` inherits the primary provider, an empty `api_key` inherits the primary key only on the same gateway (a cross-endpoint fallback needs its own explicit `${ENV}` key); first successful model wins; per-provider shared rate limiting (`AUTOINFO_LLM_MAX_CONCURRENCY`, default 4) + jittered 429/5xx backoff on every chain entry and all fan-out paths |
 | Dead-source detection | ✅ Semantic Scholar 429 → `SourceFailure` (fail-fast); arXiv rss/bio → rss/q-bio fix |
 | CLI module entry | ✅ `python -m autoinfo.cli` runs the same Typer app; `collect` live per-source progress printer |
-| Test suite | ✅ ~7635 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + REST/build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
+| Test suite | ✅ ~7492 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
 
 ## Quick Start
 
@@ -179,11 +177,11 @@ AutoInfo is agent-first: every capability is an MCP tool. Connect your agent
 1. **Health** — `health_check()` → `{status, version, tools_count}`
 2. **Discover** — `list_domains()` → `get_domain_schema("<domain>")` → `list_available_models()`
 
-3. **Validate** — `list_validation_scenarios()` (189 scenarios: 86 functional + 103 regression) → `run_validation_scenario(scenario="system-health")`
+3. **Validate** — `list_validation_scenarios()` (186 scenarios: 83 functional + 103 regression) → `run_validation_scenario(scenario="system-health")`
 
 
 Validation is the fastest way to prove the system works: each scenario makes
-real MCP / CLI / REST calls and asserts on the `{success, data}` envelope.
+real MCP / CLI calls and asserts on the `{success, data}` envelope.
 Env-gated steps report `unconfigured` (never silently skipped); `llm_assert`
 steps run a real model call. Every step carries a per-step execution trace
 (step_index/duration/arguments/trace_id + llm_meta), and failing runs surface
@@ -191,12 +189,8 @@ a root-cause report (`## Blockers` / `## Per-step trace` / `## Regression
 failures`). No LLM key yet? The 16 LLM-required tools return
 `LLM_NOT_CONFIGURED` — set `AUTOINFO_LLM_API_KEY` or call `configure_llm()`.
 
-Non-MCP testers can smoke-test over REST instead:
-
-```bash
-curl http://localhost:8741/health
-curl http://localhost:8741/api/v1/entries?limit=5
-```
+Non-MCP testers can smoke-test through the CLI instead: `autoinfo status` and
+`autoinfo kb search "your query"`.
 
 ## Run the AutoInfo MCP server
 
@@ -310,9 +304,8 @@ Sources (RSS/API/Web)
         ├── Delivery Channels (SMTP, webhook, REST API, export)
         ├── autoinfo summaries list | status | kb search
         ├── autoinfo output digest | report | tutorial | export
-        ├── REST API (FastAPI, port 8741)
-         ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
-         └── MCP server (151 tools)
+        ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
+        └── MCP server (151 tools)
 ```
 
 ## Tech Stack
@@ -321,14 +314,12 @@ Sources (RSS/API/Web)
 |-------|-----------|
 | Language | Python ≥ 3.11 |
 | CLI | typer (31 command groups) |
-| REST API | FastAPI + uvicorn (port 8741) |
 | MCP server | mcp (Model Context Protocol) — 151 tools over stdio |
 | LLM layer | LiteLLM — multi-provider (OpenRouter, OpenAI-compatible, Ollama, Azure) via BYOK |
 | Storage | SQLite + FTS5 (keyword search) + sqlite-vec (vector embeddings) |
 | KB files | Markdown + python-frontmatter, git-versioned |
 | Collection | httpx, feedparser (RSS), trafilatura + lxml + beautifulsoup4 (web), Playwright (browser, optional), PyMuPDF (PDF, optional) |
 | Output & templates | Jinja2, weasyprint (PDF, optional), edge-tts (TTS audio, optional — `local` engine, default), Azure Speech (TTS audio, optional — `azure` engine, `tts.engine: azure`), Reveal.js (presentations, CDN) |
-| Web UI | Bootstrap 5 (built-in dashboard) |
 | Billing | Stripe |
 | Scheduling | croniter + crond |
 | Config | PyYAML |
@@ -467,7 +458,6 @@ make lint        # ruff check + mypy
 
 - **MOBI** requires calibre; CI and nightly do not install it, so the success path is not automatically exercised (see `docs/known-limitations/demo-quality-residuals.md`).
 - **`tools/list` omits `outputSchema`** by design: the canonical envelope is documented once (ADR 0010); per-tool schemas are a follow-up (#581/#588).
-- **REST API has no auth** and binds `127.0.0.1` by default — non-loopback binds are refused at startup (exit 2) unless `AUTOINFO_ALLOW_NON_LOOPBACK=1`, and a confirmed non-loopback bind never serves allow-all CORS (configure `rest_api.cors_origins` / `AUTOINFO_CORS_ORIGINS`; see `docs/dev/required-api-keys.md`, ADR-0012).
 
 > The historical wave-by-wave scenario-count chronicle moved to
 > `docs/archive/readme-known-limitations-chronicle.md`.

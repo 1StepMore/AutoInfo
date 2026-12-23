@@ -8,7 +8,7 @@
 > Basis: `docs/dev/research/综合报告-资讯付费与AI触达研究.md`.
 > Historical update log, feasibility verdicts and the gap roadmap are preserved in the archived snapshot `docs/archive/enduser-coverage-matrix-analysis.md` (H-section also absorbed into `docs/dev/cross-dimensional-catalog.md` §Feasibility Verdicts).
 
-**Code 90% (89/99) · Validation 90% (89/99) · Two-way 87% (86/99)**
+**Code 89% (88/99) · Validation 89% (88/99) · Two-way 86% (85/99)**
 
 *(The D dimension's two-way figure counts its 13 rows with a dedicated demo domain; its 16 rows are report use-case rows, not 16 domains. The matrix domain basis is the 13 `domains:` in the spec.)*
 
@@ -108,14 +108,14 @@
 |:-:|---|---|---|---|---|---|
 | C1 | **社交+视频网络（算法分发）** | #1 (54%) | C 算法分发 | ✅ `social_publish` 渠道（mastodon/bluesky/linkedin/threads/x）(delivery/social.py) | ✅ tests/delivery/test_social.py | ✅ |
 | C2 | **搜索引擎+AI 概览** | #2 | A 主动拉取 | ✅ export_kb format="sitemap"（sitemap.xml）+ JSON-LD 结构化数据 | ✅ Part 2 Q9.19（CLI sitemap）+ Part 4 Q36i.1/Q36i.2（export_kb sitemap + JSON-LD，新增场景） | ✅ |
-| C3 | **自有网站/APP** | #5 (51%) | A 主动拉取 | ✅ REST API (FastAPI, 8741) + Web UI Dashboard | ✅ Part 7 Q47/Q48 | ✅ |
+| C3 | **自有网站/APP** | #5 (51%) | A 主动拉取 | ❌ 无自有网站/APP（REST API + Web UI 已删 2026-12-23） | ❌ 未测试 | ❌ |
 | C4 | **AI 聊天机器人/答案引擎** | #4 (10%) | D AI 代理 | ✅ MCP Server (151 tools) | ✅ Part 3+4 | ✅ |
 | C5 | **推送通知** | #6 | B 被动推送 | ✅ Push 推送通道 (PushDeliveryChannel + scheduler) | ✅ Part 13 Q63.20（push 渠道分发，新增场景）+ 单元测试 tests/delivery/test_push.py（23 tests） | ✅ |
 | C6 | **邮件订阅** | #7 | B 被动推送 | ✅ SMTP 渠道 | ✅ Part 9 Q56a 56a.4（env-gated：`SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`，无凭证 SKIPPED 不 FAIL；2026-08-02 已加场景，凭证未提供故 SKIPPED） | ⚠️ 待 SMTP 凭证（场景就绪；提供 Mailtrap/Resend 免费层或 Gmail app password 后重跑 56a.4 → ✅） |
 | C7 | **RSS Feed** | #10 (6%) | A 主动拉取 | ✅ export_rss | ✅ Part 4 Q34.9 | ✅ |
 | C8 | **AI Agent 主动推送 (MCP/A2A)** | #13 (新兴) | D AI 代理 | ✅ MCP Server（MCP 侧完整；A2A 原生协议未实现，见 E15） | ✅ Part 3+4 | ✅ |
 | C9 | **电视/广播+智能电视** | #3 (52%) | B 被动推送 | ❌ 无 TV 输出能力 | ❌ 未测试 | ❌ |
-| C10 | **移动 App+应用商店** | #8 | A 主动拉取 | ❌ 无移动端 App（REST API 可被第三方 App 消费） | ❌ 未测试 | ❌ |
+| C10 | **移动 App+应用商店** | #8 | A 主动拉取 | ❌ 无移动端 App | ❌ 未测试 | ❌ |
 | C11 | **播客平台目录** | #9 | B 被动推送 | ✅ RSS 2.0 播客目录发布（`<enclosure>` + `itunes:*` 命名空间，音频输出自动持久化 MP3） | ✅ Part 4 Q36h（36h.1 播客 RSS 发布 E2E） | ✅ |
 | C12 | **浏览器/默认首页/导航** | #11 | A 主动拉取 | ❌ 不适用（无浏览器产品） | ❌ 未测试 | ❌ |
 | C13 | **联盟/推荐链接** | #12 | A 主动拉取 | ❌ 不适用（无联盟系统） | ❌ 未测试 | ❌ |
@@ -126,10 +126,10 @@
 | 指标 | 数值 |
 |------|:----:|
 | 报告维度数（item 行） | 14 |
-| AutoInfo Code 已覆盖 | 10/14 (71%) |
-| Validation Plan 已测试 | 10/14 (71%) |
-| 双向覆盖（Code + Plan） | 10/14 (71%) |
-| 完全未覆盖 | 4/14 (29%) |
+| AutoInfo Code 已覆盖 | 9/14 (64%) |
+| Validation Plan 已测试 | 9/14 (64%) |
+| 双向覆盖（Code + Plan） | 9/14 (64%) |
+| 完全未覆盖 | 5/14 (36%) |
 
 ---
 
@@ -206,15 +206,15 @@
 |:----|:---------:|:---------:|:------:|:---------:|:------:|:--------:|:------:|
 | **A. 原始资讯源覆盖** | 29 | 28 | **97%** | 28 | **97%** | 28 | **97%** |
 | **B. 输出产品/资讯格式覆盖** | 25 | 22 | **88%** | 22 | **88%** | 22 | **88%** |
-| **C. 分发渠道覆盖** | 14 | 10 | **71%** | 10 | **71%** | 10 | **71%** |
+| **C. 分发渠道覆盖** | 14 | 9 | **64%** | 9 | **64%** | 9 | **64%** |
 | **D. 领域/Use Case 覆盖** | 16 | 16 | **100%** | 16 | **100%** | 13 | **81%** |
 | **E. Agent 触达与商业化** | 15 | 13 | **87%** | 13 | **87%** | 13 | **87%** |
-| **总计** | **99** | **89** | **90%** | **89** | **90%** | **86** | **87%** |
+| **总计** | **99** | **88** | **89%** | **88** | **89%** | **85** | **86%** |
 
 ---
 
 ## Gap summary (derived)
 
-- Fully uncovered (Code ❌ + Validation ❌): 10 — A28, B21, B22, B25, C9, C10, C12, C13, E13, E15
+- Fully uncovered (Code ❌ + Validation ❌): 11 — A28, B21, B22, B25, C3, C9, C10, C12, C13, E13, E15
 - Implemented but unvalidated (Code non-❌, Validation ❌): 0 — none
 - Partially covered (⚠️): 16 — A6, A7, A19, A20, A22, A26, A27, B24, C6, D10, D11, D12, D13, D14, D15, D16

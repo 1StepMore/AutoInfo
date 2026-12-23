@@ -281,7 +281,7 @@
 - **条款**：`check_access` 对 `premium` / `enterprise` 级别逐级比对用户 tier；带 `article_id` 且已购单篇时优先放行。
 - **为什么**：这是计费与授权事实的唯一判定点。放过去等于把付费内容免费发出，而内容一旦被读到就无法回收。
 - **代码位置**：`src/autoinfo/billing.py:705::check_access`
-- **证据**：`tests/cli/test_cli_mvp.py::TestMvpInitHappyPath::test_check_access_premium_allowed_without_stripe`、`tests/api/test_storefront.py::TestProductDetail::test_detail_with_user_id_blocks_access_for_premium`
+- **证据**：`tests/cli/test_cli_mvp.py::TestMvpInitHappyPath::test_check_access_premium_allowed_without_stripe`、`tests/cost/test_stripe.py::TestCheckAccessTierFastPath::test_free_user_denied_premium_template`
 
 ### H5-4 处理并发上限 16
 

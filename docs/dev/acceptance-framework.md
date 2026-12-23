@@ -178,7 +178,7 @@ Two orientations, one hierarchy. The **agent track** proves the tool is operable
 
 ### Binary acceptance criteria
 
-1. **Full-surface agent operability.** An agent can exercise the entire feature surface — MCP tools (151/151), CLI groups (31/31), REST endpoints (8/8), delivery channels (13/13), collector reachability (30/30) — via real calls and record per-feature verdicts. Any surface row with neither a scenario nor a real artifact = FAIL.
+1. **Full-surface agent operability.** An agent can exercise the entire feature surface — MCP tools (151/151), CLI groups (31/31), delivery channels (13/13), collector reachability (30/30) — via real calls and record per-feature verdicts. Any surface row with neither a scenario nor a real artifact = FAIL.
 2. **Self-discovering coverage.** An agent can enumerate coverage and features using only MCP tools and in-repo audit scripts, with no human help. False = FAIL.
 
 ### 3.2 Human track (deliverable acceptability) — the higher bar
@@ -387,7 +387,7 @@ AutoInfo is an agent-facing tool: the primary consumer of its documentation is a
 
 Two layers, judged separately:
 
-- **(a) Test layer** — the pytest suite (~7635 tests) that verifies the code itself. Industry best practice: organized by subject, mirroring the `src/` package structure; named by subject, not issue number; pyramid-shaped (many fast unit tests, few integration, very few end-to-end).
+- **(a) Test layer** — the pytest suite (~7492 tests) that verifies the code itself. Industry best practice: organized by subject, mirroring the `src/` package structure; named by subject, not issue number; pyramid-shaped (many fast unit tests, few integration, very few end-to-end).
 - **(b) Validation layer** — the agent-facing scenario suite (116 scenarios, 65 functional + 51 regression) executed through the MCP surface by an agent (agent as tester / validator). This layer is the executable specification at the top of the pyramid: real-surface calls, `unconfigured` never passes, per-step trace + root-cause report, regression flywheel. **Judged compliant with best practice as of 2026-08-08** (current: 186 scenarios, 86 functional + 100 regression); it is retained as positive acceptance evidence. <!-- counts-ignore: historical 2026-08-08 snapshot -->
 
 ### Binary acceptance criteria
@@ -478,7 +478,7 @@ Re-runnable per version, run from the project root. This catalog **replaces** th
 | A16 | Lifecycle E2E | `enduser-journey` scenario; `activate_trial` → … → cancel | lifecycle transitions with UX metrics | AC6 |
 | A17 | Payment path | Stripe checkout (subscription + single-article) + webhook, stripe-mock or test keys | session creation, webhook verification, S1 disposition | AC6 |
 | A18 | Billing/cost visibility | `get_billing_summary`, `cost_dashboard` | billing summary + cost output | AC6 |
-| A19 | REST smoke | `curl http://localhost:8741/health`, `/api/v1/entries?limit=5` | envelope JSON | AC1, AC3 |
+| A19 | CLI smoke | `autoinfo status`, `autoinfo kb list` | command output | AC1, AC3 |
 | A20 | Git cleanliness | `git status --porcelain` | untracked/modified list; no runtime artifacts swept into the run | AC7 |
 | A21 | Doc inventory + consistency | `python3 scripts/doc_inventory.py --check` | `docs/dev/doc-inventory.md` + README/AGENTS fact-match report (exit non-zero on mismatch / `test_bug_*` / stale inventory) | AC8 |
 | A22 | Test-suite structure audit | `find tests -name "*.py"` grouped by package; grep for `test_bug_*` | per-package file counts; bug-numbered test count | AC9 |

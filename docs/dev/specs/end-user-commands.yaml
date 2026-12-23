@@ -533,7 +533,7 @@ items:
     - tool: get_channel_health
       expect:
       - rest_api
-    note: REST API 渠道（Web UI dashboard 无独立命令，见 note）
+    note: REST API delivery 渠道（Web UI dashboard 已删 2026-12-23）
   C4:
     status: implemented
     checks:
@@ -576,7 +576,7 @@ items:
   C10:
     status: not-implemented
     checks: []
-    note: 无移动端 App（REST API 可被第三方 App 消费）
+    note: 无移动端 App
   C11:
     status: implemented
     checks:

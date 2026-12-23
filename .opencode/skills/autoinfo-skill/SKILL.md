@@ -221,11 +221,11 @@ server restarts, and failed pushes are requeued at process start.
 
 ### Run Agent-native validation
 ```
-list_validation_scenarios() → 189 scenarios (86 functional + 103 regression)
+list_validation_scenarios() → 186 scenarios (83 functional + 103 regression)
 run_validation_scenario(scenario="sources-gap-closure") → {status, summary, steps}
 ```
-Each scenario executes real MCP calls (plus real CLI subprocesses and REST HTTP
-requests) and asserts on the `{success, data}` envelope. Env-gated steps report
+Each scenario executes real MCP calls (plus real CLI subprocesses) and asserts
+on the `{success, data}` envelope. Env-gated steps report
 `unconfigured` when BYOK keys are missing — never silently skipped, never
 fake-passed. `llm_assert` steps run a real model call for semantic checks.
 `requires_env` at scenario level (e.g. `AUTOINFO_LLM_API_KEY`, `FRED_API_KEY`,

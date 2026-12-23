@@ -1589,9 +1589,9 @@ report_demand:
       - '**自有网站/APP**'
       - '#5 (51%)'
       - A 主动拉取
-      - ✅ REST API (FastAPI, 8741) + Web UI Dashboard
-      - ✅ Part 7 Q47/Q48
-      - ✅
+      - ❌ 无自有网站/APP（REST API + Web UI 已删 2026-12-23）
+      - ❌ 未测试
+      - ❌
     - id: C4
       cells:
       - '**AI 聊天机器人/答案引擎**'
@@ -1646,7 +1646,7 @@ report_demand:
       - '**移动 App+应用商店**'
       - '#8'
       - A 主动拉取
-      - ❌ 无移动端 App（REST API 可被第三方 App 消费）
+      - ❌ 无移动端 App
       - ❌ 未测试
       - ❌
       gap_class: P4

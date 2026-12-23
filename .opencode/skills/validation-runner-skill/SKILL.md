@@ -24,7 +24,7 @@ the loadable procedure — read the contract doc when authoring scenarios.
   auto-loads them).
 - **Acceptance run** → produce `docs/dev/validation-reports/acceptance-*.md`.
 
-## Scenario library (189 = 86 functional + 103 regression)
+## Scenario library (186 = 83 functional + 103 regression)
 
 Functional (`src/autoinfo/mcp/scenarios/*.yaml`): system-health, discovery,
 domain-management, source-management, topic-management, keyword-management,
@@ -91,8 +91,7 @@ regression-378-agent-outbox-shutdown (#378), regression-663-process-newest-first
    save_results=true)`. Persisted results land in `validation-runs/<date>/scenarios.json`.
    Per-step trace + root-cause report (`## Blockers` / `## Per-step trace`) is part of the output.
 4. A failing scenario may declare `recovery_steps`; scenarios can partial-pass
-   via `min_passing` / `pass_ratio`; `requires_http` gates need a live REST
-   server on port 8741 (reports `unconfigured` when offline).
+   via `min_passing` / `pass_ratio`.
 
 ## Bug → regression flywheel (mandatory)
 

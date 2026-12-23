@@ -94,7 +94,7 @@ MAX_LLM_ATTEMPTS = 3
 # (plus any time already spent in failed requests) may never extend past this
 # deadline; once it is exhausted the last error surfaces instead of retrying.
 # Override with AUTOINFO_LLM_RETRY_BUDGET (seconds) for tests / tight jobs.
-MAX_LLM_RETRY_BUDGET_SECONDS = 60.0
+MAX_LLM_RETRY_BUDGET_SECONDS = 90.0
 LLM_RETRY_BUDGET_ENV = "AUTOINFO_LLM_RETRY_BUDGET"
 
 # Offline fake LLM (#1008): AUTOINFO_FAKE_LLM=1 short-circuits every LLM call
@@ -168,7 +168,7 @@ def _fake_llm_response() -> Any:
 
 
 def _retry_budget_seconds() -> float:
-    """Resolve the retry budget (env override, default 60s)."""
+    """Resolve the retry budget (env override, default 90s)."""
     raw = os.environ.get(LLM_RETRY_BUDGET_ENV, "")
     if raw:
         try:
@@ -177,11 +177,16 @@ def _retry_budget_seconds() -> float:
             pass
     return MAX_LLM_RETRY_BUDGET_SECONDS
 
+
 # Exponential backoff: base 1.0s, factor 2, cap 8s, jitter +/-25%.
 BACKOFF_BASE_SECONDS = 1.0
 BACKOFF_FACTOR = 2.0
 BACKOFF_CAP_SECONDS = 8.0
 BACKOFF_JITTER = 0.25
+
+# Provider-specified waits (Retry-After header / "retry in N seconds") are
+# honored, but never beyond this cap: a bogus huge hint must not stall a run.
+RETRY_AFTER_MAX_SECONDS = 60.0
 
 # Registry of shared semaphores keyed by (provider, base_url).  Get-or-create
 # is guarded by a module-level lock so concurrent first-time callers never
@@ -299,6 +304,49 @@ def _is_retryable_error(exc: Exception) -> bool:
     if status == 429:
         return True
     return 500 <= status <= 599
+
+
+# Provider 429 messages often embed the suggested wait: "Please retry in 10
+# seconds" (English) or "请 10 秒后重试" (Chinese).
+_RETRY_AFTER_TEXT_PATTERNS = (
+    re.compile(r"retry in (\d+(?:\.\d+)?) seconds?", re.IGNORECASE),
+    re.compile(r"(\d+)\s*秒后重试"),
+)
+
+
+def _retry_after_seconds(exc: Exception) -> float | None:
+    """Provider-suggested wait before retrying, when the error carries one.
+
+    Prefers the ``Retry-After`` response header (case-insensitive key; only a
+    plain numeric-seconds value is usable -- HTTP-date values yield ``None``),
+    then falls back to the wait embedded in the error text.  Missing,
+    unparsable or non-positive hints return ``None``.
+    """
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None)
+    if headers is not None:
+        raw = None
+        try:
+            items = headers.items()
+        except AttributeError:
+            items = ()
+        for key, value in items:
+            if str(key).lower() == "retry-after":
+                raw = value
+                break
+        if raw is not None:
+            try:
+                seconds = float(str(raw).strip())
+            except ValueError:
+                return None
+            return seconds if seconds > 0 else None
+    text = str(exc)
+    for pattern in _RETRY_AFTER_TEXT_PATTERNS:
+        match = pattern.search(text)
+        if match:
+            seconds = float(match.group(1))
+            return seconds if seconds > 0 else None
+    return None
 
 
 def _backoff_delay(attempt: int) -> float:
@@ -1648,6 +1696,9 @@ def call_with_fallback(
                 if not _is_retryable_error(exc) or attempt >= MAX_LLM_ATTEMPTS - 1:
                     break
                 delay = _backoff_delay(attempt)
+                suggested = _retry_after_seconds(exc)
+                if suggested is not None:
+                    delay = max(delay, min(suggested, RETRY_AFTER_MAX_SECONDS))
                 remaining = retry_deadline - time.monotonic()
                 if remaining <= 0.0 or delay > remaining:
                     logger.warning(

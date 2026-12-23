@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.3](https://github.com/1StepMore/AutoInfo/compare/v1.42.2...v1.42.3) (2026-12-23)
+
+
+### Tests
+
+* **gov:** mark the 9 slow governance tests with [@pytest](https://github.com/pytest).mark.slow ([#1197](https://github.com/1StepMore/AutoInfo/issues/1197)) ([#1198](https://github.com/1StepMore/AutoInfo/issues/1198)) ([a733a21](https://github.com/1StepMore/AutoInfo/commit/a733a21c2ed1797af24de91c69a377e7b24d34bd))
+
 ## [1.42.2](https://github.com/1StepMore/AutoInfo/compare/v1.42.1...v1.42.2) (2026-12-23)
 
 

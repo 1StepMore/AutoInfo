@@ -555,7 +555,7 @@ MCP tool: `trace_item(trace_id)` returns full pipeline timeline for an item.
 
 ### 4.3 Prometheus Metrics
 
-Available at `http://localhost:8741/metrics` (configurable port):
+Available via the `get_prometheus_metrics` MCP tool:
 
 | Metric | Type | Description |
 |--------|------|-------------|

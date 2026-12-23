@@ -34,7 +34,6 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
 
 # ---------------------------------------------------------------------------
 # B-02 — portal field rename: delivery_prefs → delivery_preferences
@@ -88,54 +87,6 @@ class TestB02PortalPreferenceRename:
         result = runner.invoke(portal_cli.app, ["preferences", "show", "--user-id", "b11-user"])
         assert result.exit_code == 0, result.exception
         assert "digest: False" in result.output
-
-    def test_api_portal_preferences_roundtrip(self, tmp_path: Path) -> None:
-        """GET/PUT /api/v1/portal/preferences roundtrip on delivery_preferences."""
-        from autoinfo.api.server import app
-        from autoinfo.models import UserProfile
-        from autoinfo.user_store import get_profile, update_profile  # noqa: F401 — patch target
-
-        profile = UserProfile(
-            user_id="b11-api",
-            name="B11 API",
-            email="b11@example.com",
-            delivery_preferences={"format": "html"},
-        )
-
-        def _update(user_id: str, **kwargs: Any) -> UserProfile:
-            nonlocal profile
-            profile = UserProfile(
-                user_id=user_id,
-                name=profile.name,
-                email=kwargs.get("email", profile.email),
-                delivery_preferences=kwargs.get("delivery_prefs", profile.delivery_preferences),
-            )
-            return profile
-
-        with (
-            patch("autoinfo.user_store.get_profile", side_effect=lambda uid: profile),
-            patch("autoinfo.user_store.update_profile", side_effect=_update),
-        ):
-            with TestClient(app) as client:
-                resp = client.get("/api/v1/portal/preferences", params={"user_id": "b11-api"})
-                assert resp.status_code == 200
-                data = resp.json()["data"]
-                assert "delivery_preferences" in data
-                assert data["delivery_preferences"] == {"format": "html"}
-
-                resp2 = client.put(
-                    "/api/v1/portal/preferences",
-                    params={"user_id": "b11-api"},
-                    json={"delivery_preferences": {"format": "json"}},
-                )
-                assert resp2.status_code == 200
-                data2 = resp2.json()["data"]
-                assert "delivery_preferences" in data2
-                assert data2["delivery_preferences"] == {"format": "json"}
-
-                # read-back roundtrip
-                resp3 = client.get("/api/v1/portal/preferences", params={"user_id": "b11-api"})
-                assert resp3.json()["data"]["delivery_preferences"] == {"format": "json"}
 
 
 # ---------------------------------------------------------------------------

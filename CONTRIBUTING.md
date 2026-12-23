@@ -54,7 +54,7 @@ make lint
   `.venv\Scripts\Activate.ps1` and call the commands behind the make aliases directly; the
   full equivalence table, encoding notes (`PYTHONUTF8=1`), and known pitfalls
   (`mypy --platform linux`) live in [`docs/dev/windows-setup.md`](docs/dev/windows-setup.md).
-- `make test` runs the full suite (`pytest -v`). The suite is roughly 6905
+- `make test` runs the full suite (`pytest -v`). The suite is roughly 7492
   tests; every test is bounded by pytest-timeout at 180 seconds so a hang
   fails fast instead of stalling the run.
 - `make lint` runs `ruff check src/ tests/` followed by `mypy src/`.
@@ -66,11 +66,11 @@ For a faster loop during development, run the fast subset with
 and need API keys), or `pytest -m "not slow"` to skip the slow nested
 subprocess re-runs. See the README [Quick Start](README.md#quick-start) for
 a walkthrough of the first commands (`autoinfo init`, `autoinfo collect`,
-`autoinfo process`), and smoke-test a running instance over REST:
+`autoinfo process`), and smoke-test a running instance through the CLI:
 
 ```bash
 autoinfo init --demo medical-research
-curl http://localhost:8741/health
+autoinfo status
 ```
 
 ## Finding work
@@ -185,7 +185,7 @@ AutoInfo has a practice that is rare in open source, and we are proud of it:
 **every bug fix must ship a validation scenario that guards against the bug
 returning.**
 
-The project maintains 189 validation scenarios (86 functional + 103 regression)
+The project maintains 186 validation scenarios (83 functional + 103 regression)
 under `src/autoinfo/mcp/scenarios/`. Regression scenarios live in
 `src/autoinfo/mcp/scenarios/regression/` and are marked `category: regression`
 plus `regression: true`. They auto-load via recursive glob and run through

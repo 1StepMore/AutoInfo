@@ -125,7 +125,6 @@ _READONLY_SCENARIOS = frozenset(
         "output-discovery",
         "output-simplify-recommend",
         "projects-config",
-        "rest-api",
         "system-health",
     }
 )

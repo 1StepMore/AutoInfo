@@ -6,182 +6,172 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>acceptance-framework</title>
   <style>
-
-html {
-color: #1a1a1a;
-background-color: #fdfdfd;
-}
-body {
-margin: 0 auto;
-max-width: 36em;
-padding-left: 50px;
-padding-right: 50px;
-padding-top: 50px;
-padding-bottom: 50px;
-hyphens: auto;
-overflow-wrap: break-word;
-text-rendering: optimizeLegibility;
-font-kerning: normal;
-}
-@media (max-width: 600px) {
-body {
-font-size: 0.9em;
-padding: 12px;
-}
-h1 {
-font-size: 1.8em;
-}
-}
-@media print {
-html {
-background-color: white;
-}
-body {
-background-color: transparent;
-color: black;
-}
-p, h2, h3 {
-orphans: 3;
-widows: 3;
-}
-h2, h3, h4 {
-page-break-after: avoid;
-}
-}
-p {
-margin: 1em 0;
-}
-a {
-color: #1a1a1a;
-}
-a:visited {
-color: #1a1a1a;
-}
-img {
-max-width: 100%;
-}
-svg {
-height: auto;
-max-width: 100%;
-}
-h1, h2, h3, h4, h5, h6 {
-margin-top: 1.4em;
-}
-h5, h6 {
-font-size: 1em;
-font-style: italic;
-}
-h6 {
-font-weight: normal;
-}
-ol, ul {
-padding-left: 1.7em;
-margin-top: 1em;
-}
-li > ol, li > ul {
-margin-top: 0;
-}
-blockquote {
-margin: 1em 0 1em 1.7em;
-padding-left: 1em;
-border-left: 2px solid #e6e6e6;
-color: #606060;
-}
-code {
-white-space: pre-wrap;
-font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
-font-size: 85%;
-margin: 0;
-hyphens: manual;
-}
-pre {
-margin: 1em 0;
-overflow: auto;
-}
-pre code {
-padding: 0;
-overflow: visible;
-overflow-wrap: normal;
-}
-.sourceCode {
-background-color: transparent;
-overflow: visible;
-}
-hr {
-border: none;
-border-top: 1px solid #1a1a1a;
-height: 1px;
-margin: 1em 0;
-}
-table {
-margin: 1em 0;
-border-collapse: collapse;
-width: 100%;
-overflow-x: auto;
-display: block;
-font-variant-numeric: lining-nums tabular-nums;
-}
-table caption {
-margin-bottom: 0.75em;
-}
-tbody {
-margin-top: 0.5em;
-border-top: 1px solid #1a1a1a;
-border-bottom: 1px solid #1a1a1a;
-}
-th {
-border-top: 1px solid #1a1a1a;
-padding: 0.25em 0.5em 0.25em 0.5em;
-}
-td {
-padding: 0.125em 0.5em 0.25em 0.5em;
-}
-header {
-margin-bottom: 4em;
-text-align: center;
-}
-#TOC li {
-list-style: none;
-}
-#TOC ul {
-padding-left: 1.3em;
-}
-#TOC > ul {
-padding-left: 0;
-}
-#TOC a:not(:hover) {
-text-decoration: none;
-}
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-
-ul.task-list[class]{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-font-size: inherit;
-width: 0.8em;
-margin: 0 0.8em 0.2em -1.6em;
-vertical-align: middle;
-}
-</style>
-  <style>
-body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
-h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
-h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
-h3{color:#333;margin-top:1.5em}
-table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
-th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
-th{background:#f6f6f6}
-tr:nth-child(even) td{background:#fafafa}
-code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
-pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
-blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
-</style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
 </head>
 <body>
 <h1 id="autoinfo-acceptance-framework-ac1-ac9">AutoInfo Acceptance
@@ -189,7 +179,7 @@ Framework (AC1-AC9)</h1>
 <blockquote>
 <p><strong>Keystone acceptance document.</strong> The single entry point
 for judging whether a version, feature wave, or the project itself is
-<strong>acceptable</strong> for AutoInfo. It defines what &quot;acceptable&quot;
+<strong>acceptable</strong> for AutoInfo. It defines what “acceptable”
 means across nine dimensions — user model integrity, data-layer
 integrity, dual orientation, coverage commitment, quality, commercial
 viability, process governance, documentation health, and test/validation
@@ -204,40 +194,37 @@ originally <code>docs/dev/launch-validation-framework.md</code>) as the
 top-level validation charter, archived 2026-08-08. The D1-D5 machinery
 (evidence catalog, SUSPECT table, grading legend, run-report skeleton)
 is <strong>retained as evidence-production tooling</strong>, superseded
-in numbering by this framework&#39;s Appendix A. The D1-D5 template is no
+in numbering by this framework’s Appendix A. The D1-D5 template is no
 longer the acceptance authority on its own.</p>
 <p><strong>Change process:</strong> Any change to a dimension
 definition, an acceptance criterion, a grading rule, or the dimension
 set requires director-user (B3) approval — the same discipline the D1-D5
 template enforced. Per-version evidence lives in per-run reports, never
 in this template.</p>
-<p><strong>Relationship to other docs:</strong></p>
-<ul>
-<li><code>docs/dev/specs/user-lifecycle-definition.md</code> — the
-ratified B1/B2/B3 user model this framework grades against (AC1).</li>
-<li><code>docs/dev/enduser-coverage-matrix.md</code> — the A-E 99-item
-end-user service coverage matrix this framework&#39;s coverage commitment
+<p><strong>Relationship to other docs:</strong> -
+<code>docs/dev/specs/user-lifecycle-definition.md</code> — the ratified
+B1/B2/B3 user model this framework grades against (AC1). -
+<code>docs/dev/enduser-coverage-matrix.md</code> — the A-E 99-item
+end-user service coverage matrix this framework’s coverage commitment
 grades against (AC4). Its basis:
 <code>docs/dev/research/综合报告-资讯付费与AI触达研究.md</code>
-(multi-agent research synthesis on what end users pay for).</li>
-<li><code>docs/dev/cross-dimensional-catalog.md</code> — the A1-A7 ×
+(multi-agent research synthesis on what end users pay for). -
+<code>docs/dev/cross-dimensional-catalog.md</code> — the A1-A7 ×
 B1/B2/B3 keystone product matrix; AC1/AC4/AC5 draw their user and
-pipeline context from it.</li>
-<li><code>docs/dev/specs/quality-gates.md</code> — G0-G5 (extraction
-quality) and D1-D3 (delivery quality) gates that AC5 consumes.</li>
-<li><code>docs/dev/validation-scenario-contract.md</code> — how
+pipeline context from it. - <code>docs/dev/specs/quality-gates.md</code>
+— G0-G5 (extraction quality) and D1-D3 (delivery quality) gates that AC5
+consumes. - <code>docs/dev/validation-scenario-contract.md</code> — how
 scenarios are authored <strong>and executed</strong> by the agent-tester
 (real process execution, never mocked); the evidence production layer.
 The former standalone runbook
 (<code>docs/archive/agent-tester-validation.md</code>) was merged into
-it and archived (2026-08-08).</li>
-<li><code>docs/archive/launch-validation-framework.md</code> — D1-D5,
+it and archived (2026-08-08). -
+<code>docs/archive/launch-validation-framework.md</code> — D1-D5,
 archived (2026-08-08); its evidence catalog and SUSPECT-table machinery
-are superseded by this framework&#39;s Appendix A.</li>
-<li><code>docs/dev/specs/market-positioning.md</code> — quality concerns
-per product line (RAW vs PROCESSED) that AC5&#39;s director-review criteria
-operationalize.</li>
-</ul>
+are superseded by this framework’s Appendix A. -
+<code>docs/dev/specs/market-positioning.md</code> — quality concerns per
+product line (RAW vs PROCESSED) that AC5’s director-review criteria
+operationalize.</p>
 </blockquote>
 <hr />
 <h2 id="table-of-contents">Table of Contents</h2>
@@ -248,7 +235,8 @@ Principles, and Operating Model</a></li>
 Integrity</a></li>
 <li><a href="#2-ac2-data-layer-integrity">§2 AC2 Data-Layer
 Integrity</a></li>
-<li><a href="#3-ac3-dual-orientation-agent-operated-tool-human-first-results">§3
+<li><a
+href="#3-ac3-dual-orientation-agent-operated-tool-human-first-results">§3
 AC3 Dual Orientation (Agent-Operated Tool, Human-First Results)</a></li>
 <li><a href="#4-ac4-coverage-commitment">§4 AC4 Coverage
 Commitment</a></li>
@@ -269,23 +257,29 @@ Catalog</a></li>
 <li><a href="#appendix-b-glossary">Appendix B: Glossary</a></li>
 </ol>
 <hr />
-<h2 id="0-purpose-principles-and-operating-model">§0 Purpose,
-Principles, and Operating Model</h2>
-<h3 id="01-purpose">0.1 Purpose</h3>
+<h2 id="purpose-principles-and-operating-model">§0 Purpose, Principles,
+and Operating Model</h2>
+<h3 id="purpose">0.1 Purpose</h3>
 <p>AutoInfo is a universal information tracking and knowledge base
 platform: configure sources and topics, and the platform handles
 collection, LLM-based structured extraction, summarization, and a
 queryable knowledge base. Because the product spans collection →
-processing → knowledge → product → delivery → payment, &quot;it works&quot; is not
+processing → knowledge → product → delivery → payment, “it works” is not
 a single question. This framework answers it as nine independent
 dimensions, each with binary acceptance criteria, so that a version is
 either acceptable or not — with the reasons recorded.</p>
-<h3 id="02-the-three-users-from-the-ratified-spec">0.2 The Three Users
+<h3 id="the-three-users-from-the-ratified-spec">0.2 The Three Users
 (from the ratified spec)</h3>
 <p>The user model is <strong>not</strong> invented by this framework; it
 is the ratified foundation in
 <code>docs/dev/specs/user-lifecycle-definition.md</code>:</p>
 <table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 22%" />
+<col style="width: 22%" />
+<col style="width: 41%" />
+</colgroup>
 <thead>
 <tr>
 <th>User</th>
@@ -325,7 +319,7 @@ off</td>
 <p><strong>Critical nuance (director decision, 2026-08-08):</strong> the
 acceptance lens for deliverables is <strong>always human-first</strong>.
 Even when an agent performs a test or validation, the standard of
-judgment is &quot;a human, as the end user, would find this acceptable.&quot; An
+judgment is “a human, as the end user, would find this acceptable.” An
 agent-delegate end user (B1 subtype) does not weaken this: human
 judgment remains the primary view.</p>
 <p><strong>Coverage spine (T-A-07):</strong> the three user tiers
@@ -339,8 +333,14 @@ F01–F72. <code>get_coverage_report</code> classifies 100% of the 126 +
 implemented-unvalidated / out-of-scope / blocked-with-record /
 documented-limit) with zero unclassified; any unclassified item is a
 coverage FAIL.</p>
-<h3 id="03-the-two-data-layers">0.3 The Two Data Layers</h3>
+<h3 id="the-two-data-layers">0.3 The Two Data Layers</h3>
 <table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 20%" />
+<col style="width: 27%" />
+<col style="width: 40%" />
+</colgroup>
 <thead>
 <tr>
 <th>Layer</th>
@@ -357,7 +357,7 @@ coverage FAIL.</p>
 <td>KB tier 01-Raw (sole entry point; complete source provenance
 required)</td>
 <td><strong>RAW product</strong>:
-<code>variants: [&quot;api_feed&quot;, &quot;webhook&quot;, &quot;bulk_export&quot;]</code></td>
+<code>variants: ["api_feed", "webhook", "bulk_export"]</code></td>
 </tr>
 <tr>
 <td><strong>Processed data</strong></td>
@@ -371,12 +371,12 @@ derivatives</td>
 </tr>
 </tbody>
 </table>
-<p>Two meanings of &quot;raw&quot; must never be conflated: the <strong>internal
+<p>Two meanings of “raw” must never be conflated: the <strong>internal
 data layer</strong> (01-Raw, pipeline provenance) and the
 <strong>shipped RAW product</strong> (a sellable data feed). AC2 grades
 both.</p>
 <p><strong>KB orientation (director correction, 2026-08-08):</strong>
-AutoInfo&#39;s knowledge base is a <strong>database</strong> for
+AutoInfo’s knowledge base is a <strong>database</strong> for
 raw/processed data production — not a human-curated knowledge base. The
 three-tier model (01-Raw → 02-Draft → 03-Wiki) is borrowed from human
 knowledge-management practice, but in AutoInfo the tiers are
@@ -387,7 +387,7 @@ maximum automation, agent as user. A director-driven promote/approval
 step would cripple production throughput. 03-Wiki remains append-only
 (no agent demote/delete); deprecation (<code>status: deprecated</code>)
 happens only upon explicit human command.</p>
-<h3 id="04-the-two-orientations-the-founding-principle">0.4 The Two
+<h3 id="the-two-orientations-the-founding-principle">0.4 The Two
 Orientations (the founding principle)</h3>
 <ol type="1">
 <li><strong>Tool design is Agent-oriented.</strong> Every capability is
@@ -403,10 +403,10 @@ view</strong>.</li>
 <p>The hierarchy matters: the agent track proves the tool is operable;
 the human track proves the result is acceptable. Agent evidence without
 human evidence is, at best, RISK. This corrects the parallel
-&quot;dual-track&quot; framing in the superseded D1-D5 D3 dimension, which treated
+“dual-track” framing in the superseded D1-D5 D3 dimension, which treated
 human and agent tracks as equal end users.</p>
-<h3 id="05-scope-basis-why-the-coverage-matrix-is-authoritative">0.5
-Scope Basis (why the coverage matrix is authoritative)</h3>
+<h3 id="scope-basis-why-the-coverage-matrix-is-authoritative">0.5 Scope
+Basis (why the coverage matrix is authoritative)</h3>
 <p>The service-coverage scope of this project is grounded in an end-user
 willingness-to-pay research synthesis,
 <code>docs/dev/research/综合报告-资讯付费与AI触达研究.md</code>
@@ -416,10 +416,15 @@ willingness-to-pay research synthesis,
 across five dimensions</strong> (A sources 29, B output products 25, C
 channels 14, D use-case rows 16 — of which 13 map to a demo domain, E
 agent/commercial capabilities 15) to code and validation coverage. The
-coverage matrix is the operationalization of &quot;what end users want to pay
-for&quot;; AC4 grades commitment against it.</p>
-<h3 id="06-five-principles">0.6 Five Principles</h3>
+coverage matrix is the operationalization of “what end users want to pay
+for”; AC4 grades commitment against it.</p>
+<h3 id="five-principles">0.6 Five Principles</h3>
 <table>
+<colgroup>
+<col style="width: 13%" />
+<col style="width: 47%" />
+<col style="width: 39%" />
+</colgroup>
 <thead>
 <tr>
 <th>#</th>
@@ -461,12 +466,17 @@ Blockers are findings only — remediation is a B3 decision.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="07-dimension-provenance-how-this-framework-was-formed">0.7
+<h3 id="dimension-provenance-how-this-framework-was-formed">0.7
 Dimension Provenance (how this framework was formed)</h3>
 <p>The dimension set was proposed by the director (2026-08-08),
 evaluated against the codebase and existing docs, and ratified with the
 following adjustments:</p>
 <table>
+<colgroup>
+<col style="width: 58%" />
+<col style="width: 18%" />
+<col style="width: 22%" />
+</colgroup>
 <thead>
 <tr>
 <th>Director-proposed dimension</th>
@@ -484,14 +494,14 @@ spec; added the human-lens nuance.</td>
 <tr>
 <td>Raw/Processed data</td>
 <td>✅ Kept</td>
-<td>Formalized as <strong>AC2</strong>; split the &quot;raw&quot; ambiguity into
+<td>Formalized as <strong>AC2</strong>; split the “raw” ambiguity into
 internal layer vs shipped product.</td>
 </tr>
 <tr>
 <td>Dual orientation</td>
 <td>✅ Kept, strengthened</td>
 <td>Formalized as <strong>AC3</strong> with an explicit human-first
-hierarchy (supersedes D3&#39;s parallel dual-track).</td>
+hierarchy (supersedes D3’s parallel dual-track).</td>
 </tr>
 <tr>
 <td>Coverage scope</td>
@@ -503,7 +513,7 @@ acceptance criterion (unclassified gaps = 0).</td>
 <td><em>(supplement)</em> Quality &amp; deliverables</td>
 <td>➕ Added</td>
 <td><strong>AC5</strong>: automated gates (G0-G5/D1-D3) + director
-sampling review — operationalizes &quot;the end user tests quality.&quot;</td>
+sampling review — operationalizes “the end user tests quality.”</td>
 </tr>
 <tr>
 <td><em>(supplement)</em> Commercial viability</td>
@@ -539,7 +549,7 @@ acceptance evidence.</td>
 <td><em>(2026-08-08 director correction)</em> KB orientation</td>
 <td>➕ Amended</td>
 <td><strong>AC1 criterion 3</strong>: Draft→Wiki promotion is an
-<strong>agent operation</strong> — AutoInfo&#39;s KB is a database for
+<strong>agent operation</strong> — AutoInfo’s KB is a database for
 raw/processed production (max automation, agent as user); a human
 promote gate would cripple production. Human-exclusive class narrowed to
 destructive ops (permanent purge, domain/source removal).</td>
@@ -555,7 +565,7 @@ invoicing) become binding at V2 launch.</td>
 </tbody>
 </table>
 <hr />
-<h2 id="1-ac1-user-model-integrity">§1 AC1 User Model Integrity</h2>
+<h2 id="ac1-user-model-integrity">§1 AC1 User Model Integrity</h2>
 <h3 id="definition">Definition</h3>
 <p>The system must honor the three-user model everywhere: B1 pays and
 consumes, B2 operates via the agent surface, B3 directs and adjudicates.
@@ -577,14 +587,14 @@ False = FAIL.</li>
 agent as routine actions.</strong> Operations the director owns —
 permanent purge (<code>soft_delete_entry purge</code>), domain/source
 removal — are either absent from the agent surface or explicitly
-gated/escorted (e.g. <code>confirm</code> flag), and the constraint is
+gated/escorted (e.g. <code>confirm</code> flag), and the constraint is
 enforced at the code level, not just in documentation. A demonstrable
 bypass = FAIL. <strong>KB Draft→Wiki promotion is NOT in this
 class</strong>: it is an agent operation by design (see §0.3 KB
 orientation).</li>
 <li><strong>B1 intent is expressed through subscription configuration,
 not ad-hoc commands</strong> (per
-<code>user-lifecycle-definition.md</code> §6.1). B1&#39;s
+<code>user-lifecycle-definition.md</code> §6.1). B1’s
 <code>content_preference</code>
 (<code>raw_only</code>/<code>processed_only</code>/<code>both</code>),
 tier, channels, and frequency are honored in delivery. A delivered
@@ -608,7 +618,7 @@ operation list (evidence catalog A9).</li>
 representative failures.</li>
 </ul>
 <hr />
-<h2 id="2-ac2-data-layer-integrity">§2 AC2 Data-Layer Integrity</h2>
+<h2 id="ac2-data-layer-integrity">§2 AC2 Data-Layer Integrity</h2>
 <h3 id="definition-1">Definition</h3>
 <p>Raw data and processed data are distinct layers with a one-to-one
 mapping to shipped products. Provenance is mandatory: every process
@@ -618,6 +628,11 @@ complete source metadata.</p>
 2026-08-08):</strong> the three internal tiers are <strong>production
 stages</strong>, not human knowledge-management stages:</p>
 <table>
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 26%" />
+<col style="width: 47%" />
+</colgroup>
 <thead>
 <tr>
 <th>Tier</th>
@@ -710,7 +725,7 @@ A5/A10).</li>
 reject paths (evidence catalog A2).</li>
 </ul>
 <hr />
-<h2 id="3-ac3-dual-orientation-agent-operated-tool-human-first-results">§3
+<h2 id="ac3-dual-orientation-agent-operated-tool-human-first-results">§3
 AC3 Dual Orientation (Agent-Operated Tool, Human-First Results)</h2>
 <h3 id="definition-2">Definition</h3>
 <p>Two orientations, one hierarchy. The <strong>agent track</strong>
@@ -718,21 +733,21 @@ proves the tool is operable by an agent (P1). The <strong>human
 track</strong> proves the results are acceptable to a human end user
 (P2). Human evidence is the higher bar: an agent-verified feature that
 no human has read is not accepted.</p>
-<h3 id="31-agent-track-tool-operability">3.1 Agent track (tool
+<h3 id="agent-track-tool-operability">3.1 Agent track (tool
 operability)</h3>
 <h3 id="binary-acceptance-criteria-2">Binary acceptance criteria</h3>
 <ol type="1">
 <li><strong>Full-surface agent operability.</strong> An agent can
 exercise the entire feature surface — MCP tools (151/151), CLI groups
-(31/31), REST endpoints (8/8), delivery channels (13/13), collector
-reachability (30/30) — via real calls and record per-feature verdicts.
-Any surface row with neither a scenario nor a real artifact = FAIL.</li>
+(31/31), delivery channels (13/13), collector reachability (30/30) — via
+real calls and record per-feature verdicts. Any surface row with neither
+a scenario nor a real artifact = FAIL.</li>
 <li><strong>Self-discovering coverage.</strong> An agent can enumerate
 coverage and features using only MCP tools and in-repo audit scripts,
 with no human help. False = FAIL.</li>
 </ol>
-<h3 id="32-human-track-deliverable-acceptability--the-higher-bar">3.2
-Human track (deliverable acceptability) — the higher bar</h3>
+<h3 id="human-track-deliverable-acceptability-the-higher-bar">3.2 Human
+track (deliverable acceptability) — the higher bar</h3>
 <h3 id="binary-acceptance-criteria-3">Binary acceptance criteria</h3>
 <ol start="3" type="1">
 <li><strong>Every PROCESSED product form shipped this version has a
@@ -742,14 +757,14 @@ derivatives, EPUB/MOBI/audiobook — each form produced by a real
 generation path, not a mock. A form with only machine-readable output =
 RISK at best; a form with no artifact at all = FAIL.</li>
 <li><strong>Empty-KB states are honest, never fabricated.</strong>
-Generating a product on an empty KB yields an honest &quot;no content&quot; state,
+Generating a product on an empty KB yields an honest “no content” state,
 not a fabricated page. Fabrication = FAIL.</li>
 <li><strong>The director reads.</strong> For each PROCESSED product
 form, at least one real sample is read by the director
 (human-as-end-user) with a recorded verdict (see AC5). A form with no
 director verdict = RISK at best.</li>
 </ol>
-<h3 id="33-hierarchy-rule">3.3 Hierarchy rule</h3>
+<h3 id="hierarchy-rule">3.3 Hierarchy rule</h3>
 <p>Agent evidence alone is never sufficient for a deliverable-type
 acceptance. Where the agent track passes but the human track has no
 evidence, the verdict is RISK — and RISK blocks sign-off until a human
@@ -764,7 +779,7 @@ A1/A2).</li>
 <li>Director verdict table (evidence catalog A13).</li>
 </ul>
 <hr />
-<h2 id="4-ac4-coverage-commitment">§4 AC4 Coverage Commitment</h2>
+<h2 id="ac4-coverage-commitment">§4 AC4 Coverage Commitment</h2>
 <h3 id="definition-3">Definition</h3>
 <p>The service-coverage scope is fixed by the end-user
 willingness-to-pay research synthesis, operationalized by
@@ -775,6 +790,11 @@ and the set of unclassified items must be empty.</p>
 <h3 id="item-state-machine-committed-states">Item state machine
 (committed states)</h3>
 <table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 36%" />
+<col style="width: 36%" />
+</colgroup>
 <thead>
 <tr>
 <th>State</th>
@@ -826,7 +846,7 @@ rationale recorded in the matrix or its companion
 passed. A matrix that reports <code>unconfigured</code> as coverage =
 FAIL.</li>
 <li><strong>Coverage rates are informational; commitment is
-binding.</strong> The matrix&#39;s Code/Validation/two-way percentages are
+binding.</strong> The matrix’s Code/Validation/two-way percentages are
 reported per version for trend visibility, but acceptance hinges on
 criterion 1, not on a percentage threshold.</li>
 <li><strong>The matrix is regenerated per version</strong> from
@@ -843,14 +863,14 @@ with no regeneration record = RISK.</li>
 with disposition.</li>
 </ul>
 <hr />
-<h2 id="5-ac5-quality-and-deliverable-acceptance">§5 AC5 Quality and
+<h2 id="ac5-quality-and-deliverable-acceptance">§5 AC5 Quality and
 Deliverable Acceptance</h2>
 <h3 id="definition-4">Definition</h3>
-<p>&quot;Only the end user can test the quality of raw and processed data&quot; is
+<p>“Only the end user can test the quality of raw and processed data” is
 operationalized as two complementary evidence streams: automated gates
 (machine-verifiable, run every time) and director sampling review
 (human-as-end-user, run per version).</p>
-<h3 id="51-automated-gates">5.1 Automated gates</h3>
+<h3 id="automated-gates">5.1 Automated gates</h3>
 <h3 id="binary-acceptance-criteria-5">Binary acceptance criteria</h3>
 <ol type="1">
 <li><strong>Hard gates cannot be bypassed.</strong> G0 (schema
@@ -859,7 +879,7 @@ unconditionally, with no retries — re-running a schema check cannot flip
 an invalid document to valid. G4 (factual consistency) is an LLM-judged
 gate: 3× retry with escalating context, then block. Blocked items are
 written to <code>_failed/</code>. A path that silently passes a
-hard-gate failure = FAIL. (&quot;Hard&quot; describes enforcement <em>when the
+hard-gate failure = FAIL. (“Hard” describes enforcement <em>when the
 gate runs</em>; activation is a separate axis: G4 is process-level
 opt-in — <code>check_factual</code> flag, default off — and additionally
 runs unconditionally in the Draft→Wiki CurationGate; D1-D3 run only
@@ -920,12 +940,17 @@ first (the shared <code>retry_with_escalation()</code> helper runs
 <code>1 + max(retries, 0)</code> total), so G0 (<code>retries=0</code>)
 makes exactly one deterministic attempt and G4 (<code>retries=3</code>)
 makes four.</p>
-<h3 id="52-director-sampling-review-human-as-end-user">5.2 Director
+<h3 id="director-sampling-review-human-as-end-user">5.2 Director
 sampling review (human-as-end-user)</h3>
 <p>For every PROCESSED product form shipped this version, the director
 reads at least one real sample and records a verdict against the four
 quality concerns from <code>market-positioning.md</code>:</p>
 <table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 30%" />
+<col style="width: 40%" />
+</colgroup>
 <thead>
 <tr>
 <th>Quality concern</th>
@@ -936,7 +961,7 @@ quality concerns from <code>market-positioning.md</code>:</p>
 <tbody>
 <tr>
 <td><strong>Completeness / accuracy</strong></td>
-<td>Coverage of the domain&#39;s sources; no key items missing</td>
+<td>Coverage of the domain’s sources; no key items missing</td>
 <td>Factual accuracy: no errors, hallucination, or misattribution</td>
 </tr>
 <tr>
@@ -957,7 +982,7 @@ quality concerns from <code>market-positioning.md</code>:</p>
 record for the version</strong> (PASS / RISK / FAIL per the four
 concerns). Missing verdict for any shipped form = RISK at best.</li>
 <li><strong>A FAIL verdict on any sample blocks the version</strong>
-until the director&#39;s remediation decision is recorded and
+until the director’s remediation decision is recorded and
 re-verified.</li>
 </ol>
 <h3 id="evidence-requirements-4">Evidence requirements</h3>
@@ -968,7 +993,7 @@ behavior (evidence catalog A15).</li>
 A13).</li>
 </ul>
 <hr />
-<h2 id="6-ac6-commercial-viability">§6 AC6 Commercial Viability</h2>
+<h2 id="ac6-commercial-viability">§6 AC6 Commercial Viability</h2>
 <h3 id="definition-5">Definition</h3>
 <p>B1 is a paying customer; the money path must be real — <strong>but
 the payment chain is a V2 requirement</strong> (director decision,
@@ -980,6 +1005,11 @@ viability means the <em>in-scope</em> mechanism works, not that the
 numbers are final.</p>
 <h3 id="phase-split">Phase split</h3>
 <table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 28%" />
+<col style="width: 44%" />
+</colgroup>
 <thead>
 <tr>
 <th>Phase</th>
@@ -1004,7 +1034,7 @@ entitlement enforcement, invoicing</td>
 </tr>
 </tbody>
 </table>
-<h3 id="binary-acceptance-criteria--v1-binding-now">Binary acceptance
+<h3 id="binary-acceptance-criteria-v1-binding-now">Binary acceptance
 criteria — V1 (binding now)</h3>
 <ol type="1">
 <li><strong>RAW and PROCESSED products are producible from real
@@ -1022,7 +1052,7 @@ preparation): <code>check_access</code>/G15 gating code and tiered
 product templates exist; gating is not required to have live payment
 evidence in V1. Absent infrastructure = RISK (blocks V2 readiness).</li>
 </ol>
-<h3 id="binary-acceptance-criteria--v2-binding-at-v2-launch">Binary
+<h3 id="binary-acceptance-criteria-v2-binding-at-v2-launch">Binary
 acceptance criteria — V2 (binding at V2 launch)</h3>
 <ol start="4" type="1">
 <li><strong>The end-user lifecycle state machine works.</strong> trial →
@@ -1032,7 +1062,7 @@ active → suspended → cancelled transitions are executable and recorded;
 = FAIL.</li>
 <li><strong>At least one payment path is real and honest.</strong>
 Stripe checkout (subscription mode and single-article
-<code>mode=&quot;payment&quot;</code>) with signature-verified webhooks; the
+<code>mode="payment"</code>) with signature-verified webhooks; the
 SUSPECT S1 discipline applies — with no <code>STRIPE_API_KEY</code>,
 billing must fail closed with an explicit configuration error, never
 present fake charges as real. Fake-as-real = FAIL.</li>
@@ -1050,9 +1080,13 @@ checkout + webhook flow with stripe-mock or test keys + S1 disposition
 (A17); billing summary (A18).</li>
 </ul>
 <hr />
-<h2 id="7-ac7-process-and-governance">§7 AC7 Process and Governance</h2>
-<h3 id="71-roles">7.1 Roles</h3>
+<h2 id="ac7-process-and-governance">§7 AC7 Process and Governance</h2>
+<h3 id="roles">7.1 Roles</h3>
 <table>
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 72%" />
+</colgroup>
 <thead>
 <tr>
 <th>Role</th>
@@ -1073,14 +1107,18 @@ evidence (e.g., expired source key).</td>
 </tr>
 <tr>
 <td><strong>B1 lens</strong></td>
-<td>Applied by the director on every dimension: &quot;does this serve a
-paying human end user?&quot; — AC3/AC5 make it explicit; AC1/AC4/AC6 make it
+<td>Applied by the director on every dimension: “does this serve a
+paying human end user?” — AC3/AC5 make it explicit; AC1/AC4/AC6 make it
 structural.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="72-triggers">7.2 Triggers</h3>
+<h3 id="triggers">7.2 Triggers</h3>
 <table>
+<colgroup>
+<col style="width: 56%" />
+<col style="width: 43%" />
+</colgroup>
 <thead>
 <tr>
 <th>Trigger</th>
@@ -1108,9 +1146,13 @@ surface changed.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="73-verdict-semantics-adopted-from-d1-d5">7.3 Verdict semantics
+<h3 id="verdict-semantics-adopted-from-d1-d5">7.3 Verdict semantics
 (adopted from D1-D5)</h3>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>Verdict</th>
@@ -1141,25 +1183,25 @@ configured.</td>
 </tbody>
 </table>
 <p>An overall FAIL or RISK in any dimension blocks sign-off.</p>
-<h3 id="74-blocker-discipline">7.4 Blocker discipline</h3>
+<h3 id="blocker-discipline">7.4 Blocker discipline</h3>
 <p>Blockers are findings only — no auto-fix, no remediation code, no
 suggested patch. A blocker entry records what was observed, where, and
 which criterion it violates. The director decides remediation; the agent
 grades, the human disposes.</p>
-<h3 id="75-deliverable">7.5 Deliverable</h3>
+<h3 id="deliverable">7.5 Deliverable</h3>
 <p>Each run produces one report at
 <code>docs/dev/validation-reports/acceptance-&lt;version&gt;.md</code>
 following the §10 skeleton: per-dimension verdicts, blocker list,
 executive summary, evidence pointers. The report body is English (repo
 convention, source of truth); a Chinese-language summary of verdicts,
 blockers, and executive summary is included for the director.</p>
-<h3 id="76-change-control">7.6 Change control</h3>
+<h3 id="change-control">7.6 Change control</h3>
 <p>Template-level changes (dimension definitions, criteria, grading
 rules, the dimension set itself) require B3 approval and a note in
-§0.7&#39;s provenance. Adding evidence rows or updating counts is routine
+§0.7’s provenance. Adding evidence rows or updating counts is routine
 per-version work.</p>
 <hr />
-<h2 id="8-ac8-documentation-health">§8 AC8 Documentation Health</h2>
+<h2 id="ac8-documentation-health">§8 AC8 Documentation Health</h2>
 <h3 id="definition-6">Definition</h3>
 <p>AutoInfo is an agent-facing tool: the primary consumer of its
 documentation is an AI agent that must orient quickly and trust what it
@@ -1174,7 +1216,7 @@ duplicate content loses authority.</p>
 <p><strong>Knowledge-reachability note (director decision,
 2026-08-08):</strong> critical knowledge must be <em>reachable by
 default</em> — in AGENTS.md or enforced by an acceptance dimension — not
-dependent on an agent&#39;s reliable invocation of an optional skill. Skills
+dependent on an agent’s reliable invocation of an optional skill. Skills
 are a progressive-disclosure aid, never the sole carrier of mandatory
 knowledge.</p>
 <h3 id="binary-acceptance-criteria-7">Binary acceptance criteria</h3>
@@ -1217,12 +1259,12 @@ inventory + README/AGENTS fact match report (evidence catalog A21).</li>
 check.</li>
 </ul>
 <hr />
-<h2 id="9-ac9-test-and-validation-suite-health">§9 AC9 Test and
-Validation Suite Health</h2>
+<h2 id="ac9-test-and-validation-suite-health">§9 AC9 Test and Validation
+Suite Health</h2>
 <h3 id="definition-7">Definition</h3>
 <p>Two layers, judged separately:</p>
 <ul>
-<li><strong>(a) Test layer</strong> — the pytest suite (~7501 tests)
+<li><strong>(a) Test layer</strong> — the pytest suite (~7492 tests)
 that verifies the code itself. Industry best practice: organized by
 subject, mirroring the <code>src/</code> package structure; named by
 subject, not issue number; pyramid-shaped (many fast unit tests, few
@@ -1290,11 +1332,18 @@ scenario inventory (evidence catalog A23).</li>
 A24).</li>
 </ul>
 <hr />
-<h2 id="10-grading-and-report-template">§10 Grading and Report
+<h2 id="grading-and-report-template">§10 Grading and Report
 Template</h2>
 <h3 id="per-dimension-verdict-table-skeleton">Per-dimension verdict
 table skeleton</h3>
 <table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 9%" />
+<col style="width: 18%" />
+<col style="width: 37%" />
+<col style="width: 13%" />
+</colgroup>
 <thead>
 <tr>
 <th>Dimension</th>
@@ -1418,6 +1467,13 @@ where a row overlaps a D1-D5 command, the same command is reused under
 the acceptance ID. Each row produces the artifact named; attach it to
 the run report.</p>
 <table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 14%" />
+<col style="width: 38%" />
+<col style="width: 20%" />
+<col style="width: 22%" />
+</colgroup>
 <thead>
 <tr>
 <th>#</th>
@@ -1479,7 +1535,7 @@ audio/video/ebook as shipped</td>
 <tr>
 <td>A7</td>
 <td>Agent-format validation</td>
-<td><code>format=&quot;agent&quot;</code> + <code>jsonschema</code> against
+<td><code>format="agent"</code> + <code>jsonschema</code> against
 <code>docs/schemas/*-v1.json</code></td>
 <td>validated JSON-LD, const-pinned
 <code>@context</code>/<code>@type</code></td>
@@ -1520,7 +1576,7 @@ domain/source removal); code-level guard check</td>
 <td>A12</td>
 <td>Empty-KB variance</td>
 <td>generate same artifact on empty and populated KB</td>
-<td>honest &quot;no content&quot; vs real content</td>
+<td>honest “no content” vs real content</td>
 <td>AC3-human</td>
 </tr>
 <tr>
@@ -1571,10 +1627,9 @@ stripe-mock or test keys</td>
 </tr>
 <tr>
 <td>A19</td>
-<td>REST smoke</td>
-<td><code>curl http://localhost:8741/health</code>,
-<code>/api/v1/entries?limit=5</code></td>
-<td>envelope JSON</td>
+<td>CLI smoke</td>
+<td><code>autoinfo status</code>, <code>autoinfo kb list</code></td>
+<td>command output</td>
 <td>AC1, AC3</td>
 </tr>
 <tr>
@@ -1597,7 +1652,7 @@ inventory)</td>
 <tr>
 <td>A22</td>
 <td>Test-suite structure audit</td>
-<td><code>find tests -name &quot;*.py&quot;</code> grouped by package; grep for
+<td><code>find tests -name "*.py"</code> grouped by package; grep for
 <code>test_bug_*</code></td>
 <td>per-package file counts; bug-numbered test count</td>
 <td>AC9</td>
@@ -1629,6 +1684,10 @@ baseline first, then set keys and re-run env-gated checks;
 <hr />
 <h2 id="appendix-b-glossary">Appendix B: Glossary</h2>
 <table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 60%" />
+</colgroup>
 <thead>
 <tr>
 <th>Term</th>

@@ -497,7 +497,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | **Entry-level versioning** | Changes tracked per entry (git). Rollback supported. |
 | **Shareability** | KB collections exportable: Markdown bundle, JSON, SQLite dump. |
 | **Third-party integration** | KB consumable by Obsidian (Markdown + [[links]]), Notion (import), custom apps (JSON API). |
-| **REST API (read-only)** | KB queryable via REST API for embedding into other tools. |
+| **MCP access (read-only)** | KB queryable via MCP tools (`search_knowledge_base`, `export_kb`) for embedding into other tools. |
 | **Monetization potential** | Curated KB collections (e.g., "IVF Research 2026 Weekly Digest") as pre-built assets. Not for v1. |
 
 ### 3.6 Phase 6: Output & Asset Creation
@@ -542,10 +542,10 @@ The research report reveals a clear **polarization** between "engineering-feasib
 
 | UX Detail | Specification |
 |-----------|---------------|
-| **Delivery channels** | Multiple channels supported: SMTP email (HTML+plain MIME multipart), webhook push (HTTP POST per-item), REST API (FastAPI CRUD), local file output, bulk export. Future: RSS feed delivery (scheduled feed generation, subscribable by RSS readers and AI agents), agent push (webhook callback to agent endpoint for proactive agent notification). |
+| **Delivery channels** | Multiple channels supported: SMTP email (HTML+plain MIME multipart), webhook push (HTTP POST per-item), REST API (delivery channel), local file output, bulk export. Future: RSS feed delivery (scheduled feed generation, subscribable by RSS readers and AI agents), agent push (webhook callback to agent endpoint for proactive agent notification). |
 | **Scheduling mechanism** | External crond calls `autoinfo cron run`. No built-in scheduler. Two schedule types: `collection` and `digest`. |
 | **Configurable cadence** | Daily/weekly/monthly digests. Per-domain or per-collection. |
-| **RAW product delivery** | REST API endpoints for raw feeds per domain/topic/time; webhook streams for real-time item push; bulk export (JSON, CSV, SQLite). |
+| **RAW product delivery** | webhook streams for real-time item push; bulk export (JSON, CSV, SQLite). |
 | **PROCESSED product delivery** | Scheduled digest emails (SMTP), thematic report push (webhook), alert streams (configurable thresholds per topic). |
 | **Agent: manage delivery** | `send_email_digest(domain, period, recipients)`, `set_domain_webhooks(urls)`, `list_schedules()`, `add_schedule(type="digest", ...)`. |
 | **RSS delivery channel** | `export_kb(format="rss")` generates RSS/Atom feed for any domain/topic. Feeds are subscribable by humans (RSS readers, podcast apps) and AI agents (feed polling). Scheduled RSS feed generation via cron: `add_schedule(type="rss", domain="medical")`. Audio-capable RSS feeds (podcast RSS) drive podcast distribution. |
@@ -557,7 +557,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | UX Detail | Specification |
 |-----------|---------------|
 | **Definition** | RAW products are the collected information itself — original papers, reports, articles — delivered as-is to paying customers. |
-| **RAW feed per domain** | REST API endpoint provides structured access to all collected items per domain/topic/time range. |
+| **RAW feed per domain** | MCP tools and CLI provide structured access to all collected items per domain/topic/time range. |
 | **RAW bulk export** | CLI `autoinfo output export --domain X --format json/csv/sqlite` and MCP `export_kb()` for full data dumps. |
 | **RAW real-time stream** | Webhook push (per-item on collection) for live feed consumption. |
 | **Source traceability** | Every RAW item includes full provenance: `source_url`, `source_type`, `source_platform`, `collected_at`. |
@@ -587,10 +587,10 @@ The research report reveals a clear **polarization** between "engineering-feasib
 
 | UX Detail | Specification |
 |-----------|---------------|
-| **Current status** | Implemented. Stripe integration (`create_checkout_session`, `handle_webhook`, subscription status), freemium access gating (`check_access()` in `billing.py`, enforced in `output.py`), usage metering (CostMeter in `cost.py`), the Stripe webhook REST endpoint, and stripe-mock dev setup are all coded. **Implemented (2026-08-05):** `POST /api/v1/webhook/stripe` at `src/autoinfo/api/server.py:453` (signature verification; dispatches `checkout.session.completed` / `customer.subscription.updated` / `invoice.paid` / `invoice.payment_failed` to `billing.py:handle_webhook()`); stripe-mock via `docker-compose.yml` + `make stripe-mock`. |
+| **Current status** | Implemented. Stripe integration (`create_checkout_session`, `handle_webhook`, subscription status), freemium access gating (`check_access()` in `billing.py`, enforced in `output.py`), usage metering (CostMeter in `cost.py`), and stripe-mock dev setup are all coded. The HTTP webhook endpoint was removed with the REST API (2026-12-23); `billing.handle_webhook()` remains the dispatch entry point for webhook payloads. stripe-mock via `docker-compose.yml` + `make stripe-mock`. |
 | **Feature gating** | Partially implemented: `check_access()` enforces free/premium/enterprise tiers in `output.py` for `generate_digest`/`generate_report`. MCP tool layer does not enforce gating (user_id optional). |
 | **Usage metering** | Implemented: CostMeter tracks LLM tokens, storage, API calls per domain/user. `get_enduser_usage()` and `get_enduser_invoice()` map internal units to billable line items. |
-| **Billing integration** | Implemented: Stripe checkout sessions and webhook handling coded in `billing.py`; webhook REST endpoint `POST /api/v1/webhook/stripe` in `api/server.py`; stripe-mock dev setup via Docker Compose (`docker-compose.yml`, `make stripe-mock`). Proactive Stripe invoice/charge creation from CostMeter remains future work. |
+| **Billing integration** | Implemented: Stripe checkout sessions and webhook handling coded in `billing.py`; stripe-mock dev setup via Docker Compose (`docker-compose.yml`, `make stripe-mock`). Proactive Stripe invoice/charge creation from CostMeter remains future work. |
 | **Delivery tracking** | Implemented: DeliveryLog per subscription with SLA tracking, bounce handling, retry chain. |
 | **Customer portal** | CLI-based portal exists (`autoinfo portal preferences|history`). Web-based portal not implemented. |
 
@@ -782,7 +782,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | **Scope** | All agent operations logged: MCP tool calls (actor, tool, parameters, result), pipeline executions (collect/process/deliver per run), configuration changes (domain/source/topic CRUD), user management actions, billing/cost operations. |
 | **Log schema** | `audit_log_id, timestamp, actor_type (agent|human|system), actor_id, action, resource_type, resource_id, details (JSON with secrets redacted), result (success|failure|blocked), session_id`. Immutable append-only log. |
 | **Agent operations** | Every MCP tool call recorded: tool name, parameters (API keys and tokens redacted), result status, duration. Actor identity from MCP session metadata. |
-| **Human operations** | CLI commands logged: command name, arguments (secrets redacted), exit code. Portal actions logged via FastAPI middleware. |
+| **Human operations** | CLI commands logged: command name, arguments (secrets redacted), exit code. Portal actions logged the same way via the CLI. |
 | **Retention** | Audit logs retained per tier (authoritative from `operations.md` §2.5): Free 90 days, Premium 90 days, Enterprise 180 days. Exportable via `query_audit_log()` or CLI `autoinfo audit`. |
 | **MCP tool** | `query_audit_log(filters)` — search audit log by actor, action, resource, time range. Returns paginated results with total count. |
 | **CLI** | `autoinfo audit --actor <actor> --action <action> --since <date>` — human-direct audit trail browsing with JSON output support. |
@@ -885,7 +885,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 |-----------|---------------|
 | **Command** | `autoinfo status --metrics` — exports system health and usage indicators as structured JSON to stdout. |
 | **Metrics schema** | `{"timestamp": ISO8601, "domains": [{"name": "medical", "items_collected_24h": 42, "items_processed_24h": 38, "kb_total": 1200, "kb_stale": 180, "avg_ttl_remaining_days": 85, "llm_spend_30d": 28.50, "error_rate_7d": 0.02, "p95_collect_latency_ms": 3400, "p95_process_latency_ms": 8500}], "global": {"total_items": 5200, "total_entries": 2800, "active_users": 5, "total_llm_spend_30d": 45.20, "pipeline_health": "healthy"}}` |
-| **Prometheus endpoint** | Optional: `http://localhost:8741/metrics` in Prometheus text format. Feature-gated: `metrics.enable_prometheus: true` in config. Standard metric names (`autoinfo_items_collected_total`, `autoinfo_llm_spend_usd`, etc.). |
+| **Prometheus endpoint** | MCP `get_prometheus_metrics` returns Prometheus text format. Feature-gated: `metrics.enable_prometheus: true` in config. Standard metric names (`autoinfo_items_collected_total`, `autoinfo_llm_spend_usd`, etc.). |
 | **Use cases** | External monitoring (Grafana dashboards), automated cost tracking, SLA reporting to enterprise customers, capacity planning for storage and LLM budget. |
 | **MCP tool** | `get_metrics(domain=None)` — returns metrics JSON for agent consumption. Agent uses for proactive reporting: "This month: 5200 items collected across 5 active domains, \$45.20 total LLM spend." |
 
@@ -906,37 +906,37 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | **Context** | AutoInfo stores all users' KB entries in a single SQLite database. `user_id` fields exist on entry schemas but are advisory, not enforced. No query filters by tenant. No access control prevents one user from seeing another's data if a query is crafted to bypass the user_id filter. |
 | **User flow** | Director User onboards a second tenant. Today: both tenants share the same KB, same collections, same search results. There is no way to partition data, no per-tenant config, no tenant-scoped source or topic isolation. |
 | **Rationale** | Multi-tenant isolation is a prerequisite for commercial multi-customer deployment. Without it, AutoInfo can only serve a single tenant per instance. Enterprise customers require data isolation guarantees before adoption. |
-| **Acceptance criteria** | (1) Tenant entity model with CRUD. (2) All KB entries, collections, sources, topics, subscriptions scoped to a tenant_id. (3) All MCP tools and REST API endpoints enforce tenant context — no cross-tenant data access. (4) Per-tenant config isolation (LLM keys, schedules, alert rules). (5) Tenant provisioning and deprovisioning workflow. |
+| **Acceptance criteria** | (1) Tenant entity model with CRUD. (2) All KB entries, collections, sources, topics, subscriptions scoped to a tenant_id. (3) All MCP tools enforce tenant context — no cross-tenant data access. (4) Per-tenant config isolation (LLM keys, schedules, alert rules). (5) Tenant provisioning and deprovisioning workflow. |
 | **Dependencies** | F59 (End-User Authentication) — tenant identity requires user identity. F20 (KB Storage) — schema migration to add tenant_id enforcement. Data model changes in `data-models.md`. |
 | **Deferred scope** | Per-tenant compute quotas, per-tenant LLM cost caps, tenant-to-tenant data sharing APIs, tenant hierarchy (sub-tenants under a parent org). |
 
 #### F59 — End-User Authentication ❌
 
-*No authentication system. No login, no sessions, no OAuth, no magic links. The CLI portal uses no auth. The REST API has no auth (localhost security only). End users are identified by manual ID assignment.*
+*No authentication system. No login, no sessions, no OAuth, no magic links. The CLI portal uses no auth. End users are identified by manual ID assignment.*
 
 > **Cross-ref:** CD-002 in [`cross-dimensional-catalog.md`](../cross-dimensional-catalog.md). Related: AUD-05, G15.
 
 | UX Detail | Specification |
 |-----------|---------------|
-| **Context** | End users are identified by a direct `enduser_id` parameter passed to MCP tools. `activate_trial()` takes an `enduser_id` with no identity verification. `send_to_enduser` takes an ID with no session context. The REST API has no auth (localhost security only). The CLI portal (`autoinfo portal`) uses no authentication at all. |
+| **Context** | End users are identified by a direct `enduser_id` parameter passed to MCP tools. `activate_trial()` takes an `enduser_id` with no identity verification. `send_to_enduser` takes an ID with no session context. The CLI portal (`autoinfo portal`) uses no authentication at all. |
 | **User flow** | End user wants to access their portal. Today: they cannot. There is no login page, no magic link, no OAuth flow. An operator must manually pass the user's ID to every tool call. End users have no way to self-serve their profile, preferences, or delivery history without operator intervention. |
 | **Rationale** | Without authentication, end users cannot self-serve. Every action requires operator intervention. This blocks the self-service portal (F40), the end-user cost dashboard (F43), and any consumer-facing product. Authentication is the identity foundation for the entire end-user lifecycle. |
-| **Acceptance criteria** | (1) Email-based magic link authentication (no password). Link expires in 15 minutes, session token valid for 7 days. (2) Optional social login (WeChat OAuth, Telegram OAuth) for push-channel users. (3) Session management with token refresh. (4) All REST API endpoints require auth token (except `/health`). (5) MCP tools accept session context for user-scoped operations. (6) Password reset / magic link regeneration flow. |
+| **Acceptance criteria** | (1) Email-based magic link authentication (no password). Link expires in 15 minutes, session token valid for 7 days. (2) Optional social login (WeChat OAuth, Telegram OAuth) for push-channel users. (3) Session management with token refresh. (4) MCP tools accept session context for user-scoped operations. (5) Password reset / magic link regeneration flow. |
 | **Dependencies** | F58 (Multi-Tenancy Isolation) — auth resolves to a tenant + user. F40 (End User Self-Service Portal) — portal requires auth. Email sending (F27) for magic link delivery. |
 | **Deferred scope** | SSO/SAML for enterprise tenants, MFA/2FA, role-based access control (RBAC) beyond admin vs end-user, API key management for programmatic access, session revocation admin UI. |
 
 #### F60 — Rate Limiting & Abuse Prevention ❌
 
-*No rate limiting on any API surface (MCP, REST API, CLI). No per-tenant or per-user request quotas. No backpressure mechanism. A single user can saturate all resources.*
+*No rate limiting on any API surface (MCP, CLI). No per-tenant or per-user request quotas. No backpressure mechanism. A single user can saturate all resources.*
 
 > **Cross-ref:** CD-003 in [`cross-dimensional-catalog.md`](../cross-dimensional-catalog.md).
 
 | UX Detail | Specification |
 |-----------|---------------|
-| **Context** | `collect_sources`, `process_collection`, and all MCP tools have zero rate limiting code. `batch_run` has no concurrency cap. The REST API has no rate limiting middleware. A single user or agent can trigger unlimited collection runs, exhausting LLM API quotas, source API rate limits, and local compute resources. |
+| **Context** | `collect_sources`, `process_collection`, and all MCP tools have zero rate limiting code. `batch_run` has no concurrency cap. A single user or agent can trigger unlimited collection runs, exhausting LLM API quotas, source API rate limits, and local compute resources. |
 | **User flow** | Agent calls `collect_sources` in a tight loop. Today: each call spawns a full collection run with no throttle. LLM API quota is exhausted. Source APIs (PubMed, arXiv) may IP-ban the instance. No backpressure tells the agent to slow down. |
 | **Rationale** | Without rate limiting, a single misconfigured agent or abusive user can take down the entire instance. Source APIs (PubMed 3 req/s, arXiv 1 req/3s) will IP-ban AutoInfo if rate limits are exceeded. LLM API costs can spike uncontrollably. Rate limiting is a production prerequisite. |
-| **Acceptance criteria** | (1) Per-user and per-tenant request quotas on MCP tools and REST API. (2) Per-source rate limiting respecting each source's ToS (PubMed 3 req/s, arXiv 1 req/3s, etc.). (3) `batch_run` concurrency cap (configurable, default 5). (4) Backpressure: 429 Too Many Requests with Retry-After header on REST API. (5) MCP tools return rate limit warnings in tool result metadata. (6) Configurable quotas per subscription tier. |
+| **Acceptance criteria** | (1) Per-user and per-tenant request quotas on MCP tools. (2) Per-source rate limiting respecting each source's ToS (PubMed 3 req/s, arXiv 1 req/3s, etc.). (3) `batch_run` concurrency cap (configurable, default 5). (4) MCP tools return rate limit warnings in tool result metadata. (5) Configurable quotas per subscription tier. |
 | **Dependencies** | F59 (End-User Authentication) — rate limits are per-user. F58 (Multi-Tenancy Isolation) — quotas are per-tenant. Source handler infrastructure (F13). |
 | **Deferred scope** | Adaptive rate limiting based on system load, circuit breaker pattern for source APIs, per-IP rate limiting (vs per-user), distributed rate limiting (for multi-node deployment), rate limit bypass tokens for admin operations. |
 
@@ -963,11 +963,11 @@ The research report reveals a clear **polarization** between "engineering-feasib
 
 | UX Detail | Specification |
 |-----------|---------------|
-| **Context** | No admin routes in the FastAPI server. The Web UI Dashboard (Bootstrap 5) exists but shows only collection stats and KB search — no admin functions. There is no visual overview of: system health, active users, collection status, delivery metrics, cost trends, error rates, source health across all domains. Directors must use CLI or MCP tools piecemeal. |
+| **Context** | No admin dashboard exists. There is no visual overview of: system health, active users, collection status, delivery metrics, cost trends, error rates, source health across all domains. Directors must use CLI or MCP tools piecemeal. |
 | **User flow** | Director User wants a system overview. Today: they run `autoinfo status`, `autoinfo cost dashboard`, `autoinfo doctor --verbose`, and call multiple MCP tools (`diagnose_system`, `get_collection_stats`, `get_metrics`). No single view. No visual trends. No way to see everything at a glance. |
 | **Rationale** | Directors need operational visibility to manage the platform. CLI and MCP tools are powerful but require multiple commands and produce text output. A visual admin dashboard provides at-a-glance system health, enables faster incident response, and supports non-technical director users who cannot use CLI or MCP. |
 | **Acceptance criteria** | (1) Web-based admin dashboard at `/admin` (auth required — F59). (2) System health overview: composite health score, per-domain status, error rates, latency p95. (3) User activity: active users, trial users, churned users, new signups. (4) Collection status: last run per domain, items collected, source health. (5) Delivery metrics: delivery success rate, SLA compliance, channel health. (6) Cost trends: LLM spend over time, per-domain cost breakdown. (7) Alert feed: recent alerts from budget, cron, source health monitoring. |
-| **Dependencies** | F59 (End-User Authentication) — admin dashboard requires auth. F56 (Enhanced Diagnostics) — data source. F57 (Metrics Export) — data source. F63 (Unified Notification Framework) — alert feed. REST API (existing) — data transport. |
+| **Dependencies** | F59 (End-User Authentication) — admin dashboard requires auth. F56 (Enhanced Diagnostics) — data source. F57 (Metrics Export) — data source. F63 (Unified Notification Framework) — alert feed. |
 | **Deferred scope** | Real-time WebSocket updates, drag-and-drop dashboard customization, saved views per director, export dashboard as PDF report, multi-language admin UI, mobile-responsive admin layout. |
 
 #### F63 — Unified Notification Framework ❌
@@ -996,7 +996,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | **Context** | `list_products` MCP tool exists but returns products for agent use, not for end-user browsing. No public product catalog. No storefront page. No pricing page. End users have no way to discover what products are available, what they cost, or what domains they cover. Product templates (briefing, deep-dive, weekly-roundup, alert) exist in code but are invisible to end users. |
 | **User flow** | Potential end user wants to see what AutoInfo offers. Today: they cannot. There is no product listing, no pricing page, no trial signup page. The only way to discover products is through an operator who calls `list_products` via MCP. End users cannot self-discover, self-select, or self-subscribe to products. |
 | **Rationale** | Product discovery is the top of the funnel for end-user acquisition. Without a storefront, AutoInfo cannot acquire end users at scale. Every consumer product needs a discovery surface. The storefront is the difference between a platform that requires sales outreach and one that supports self-service signup. |
-| **Acceptance criteria** | (1) Public product catalog page listing all available products with: name, description, domain, format, cadence, sample output, pricing tier. (2) Product detail pages with full description, sample output preview, pricing, and subscribe button. (3) Pricing page showing all tiers (Free, RAW Pro, PROCESSED Pro, Enterprise) with feature comparison. (4) Trial signup flow from product page. (5) Search and filter by domain, format, cadence, price. (6) REST API endpoint `/api/v1/catalog` for programmatic product discovery. (7) Product catalog managed via MCP tools (`list_products`, `get_product` extended with public-facing fields). |
+| **Acceptance criteria** | (1) Public product catalog page listing all available products with: name, description, domain, format, cadence, sample output, pricing tier. (2) Product detail pages with full description, sample output preview, pricing, and subscribe button. (3) Pricing page showing all tiers (Free, RAW Pro, PROCESSED Pro, Enterprise) with feature comparison. (4) Trial signup flow from product page. (5) Search and filter by domain, format, cadence, price. (6) Product catalog managed via MCP tools (`list_products`, `get_product` extended with public-facing fields). |
 | **Dependencies** | F59 (End-User Authentication) — signup and subscription require auth. F30 (Subscription & Billing) — checkout flow connects to billing. F58 (Multi-Tenancy Isolation) — catalog is per-tenant for white-label deployments. Product templates (existing `product.py`). |
 | **Deferred scope** | Product reviews and ratings, product recommendations, product bundles, seasonal/limited-time products, affiliate product listings, multi-language product catalog, product A/B testing for catalog layout. |
 
@@ -1021,7 +1021,7 @@ The research report reveals a clear **polarization** between "engineering-feasib
 | **Sample output preview** | Each product in the catalog has a sample output preview — a real (anonymized or dated) example of what the product delivers. B1 can preview before signing up. Reduces trial-to-paid churn by setting expectations upfront. Preview rendered from the product template with sample data. |
 | **User flow** | Potential B1 discovers AutoInfo via search/marketing/referral → lands on product catalog → previews sample outputs → selects a product → trial signup with email → magic link → trial active → onboarding (F66). |
 | **Rationale** | Product discovery is the top of the B1 acquisition funnel. Without a complete discovery journey — including the referral loop and sample preview — AutoInfo cannot acquire B1 users at scale. F64 covers the storefront surface but not the full discovery-to-trial conversion path. |
-| **Acceptance criteria** | (1) Public product catalog with sample output previews (extends F64 acceptance criteria). (2) Referral link generation from end-user portal: `generate_referral_link(user_id)` MCP tool. (3) Referral attribution tracking from signup to first paid conversion. (4) Reward mechanism with configurable rules (credit, trial extension, discount). (5) Trial signup flow from catalog → auth → trial subscription. (6) SEO-friendly marketing pages for inbound discovery. (7) REST API endpoints for catalog browse and referral link resolution. |
+| **Acceptance criteria** | (1) Public product catalog with sample output previews (extends F64 acceptance criteria). (2) Referral link generation from end-user portal: `generate_referral_link(user_id)` MCP tool. (3) Referral attribution tracking from signup to first paid conversion. (4) Reward mechanism with configurable rules (credit, trial extension, discount). (5) Trial signup flow from catalog → auth → trial subscription. (6) SEO-friendly marketing pages for inbound discovery. |
 | **Dependencies** | F64 (Product Catalog/Storefront) — F65 extends F64 with referral and discovery. F59 (End-User Authentication) — trial signup requires auth. F38 (End User Lifecycle State Machine) — trial state. F36 (End User Profile) — profile creation at signup. |
 | **Deferred scope** | Affiliate marketing program (third-party referrers), SEO content marketing automation, A/B testing of catalog landing pages, social sharing buttons, referral fraud detection, multi-tier referral chains. |
 

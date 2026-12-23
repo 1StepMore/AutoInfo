@@ -24,7 +24,6 @@ GATE_DEPS: dict[str, frozenset[str]] = {
     "ruff_full": frozenset({"tooling"}),
     "derived_parity": frozenset({"network", "tooling"}),
     "known_red": frozenset({"network"}),
-    "preview_smoke": frozenset({"network", "local-service"}),
     "coverage_base": frozenset({"network"}),
 }
 

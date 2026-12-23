@@ -141,17 +141,6 @@ def read_derived_parity(contract: Contract, derived: dict[str, Any]) -> dict[str
     }
 
 
-def read_preview_smoke(contract: Contract, derived: dict[str, Any]) -> dict[str, Any]:
-    """preview_smoke: advisory manual instrument; NOT_RUN never blocks."""
-    del derived
-    return {
-        "state": "NOT_RUN",
-        "reason": "advisory manual instrument (scripts/preview_smoke.sh); not part of PR CI",
-        "missing": [],
-        "evidence": None,
-    }
-
-
 def read_known_red(contract: Contract, derived: dict[str, Any]) -> dict[str, Any]:
     """known_red: budget consumer over tests/TRIAGE.md (wired fully in T08)."""
     triage = contract.root / "tests" / "TRIAGE.md"
@@ -321,7 +310,6 @@ READERS: dict[str, Callable[[Contract, dict[str, Any]], dict[str, Any]]] = {
     "facts_parity": read_facts_parity,
     "ruff_full": read_ruff_full,
     "derived_parity": read_derived_parity,
-    "preview_smoke": read_preview_smoke,
     "known_red": read_known_red,
     "coverage_base": read_coverage_base,
     "escalations": read_escalations,

@@ -64,7 +64,7 @@ class TestScriptsRegistry:
 
     @pytest.mark.slow
     def test_status_payload_carries_scripts(self, capsys: Any) -> None:
-        main(["status", "--only", "preview_smoke", "--json"])
+        main(["status", "--only", "coverage_base", "--json"])
         payload = json.loads(capsys.readouterr().out.strip())
         assert payload["scripts"] is not None
         assert payload["scripts"]["total"] >= 44

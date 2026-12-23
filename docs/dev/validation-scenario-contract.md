@@ -5,7 +5,7 @@
 > exact contract for authoring validation scenario YAML files in
 > `src/autoinfo/mcp/scenarios/`; **Part 2** is the result-oriented, full-coverage runbook
 > that teaches the validating agent (B2 direct user) how to execute **every** AutoInfo
-> feature with **real** MCP, CLI, REST, and LLM calls and surface all raw and processed
+> feature with **real** MCP, CLI, and LLM calls and surface all raw and processed
 > data to the human director. Part 2 is **not** a subset, **not** a demo, **not** a
 > starting point — it is the complete coverage runbook.
 >
@@ -53,7 +53,7 @@ Evidence is only evidence if it came from a real surface:
 |---------|---------------------|
 | MCP (stdio) | `{success, data}` envelope JSON from a live tool call |
 | CLI | subprocess exit code + stdout/stderr from a real command |
-| REST | real HTTP status + body from `uvicorn` on port 8741 |
+| HTTP | real HTTP status + body from a reachable endpoint |
 | LLM | real LiteLLM completion output (extraction, judge, generation) |
 | Network | real fetch from a real source; local sinks (HTTP/SMTP/stripe-mock) **labeled as sinks** |
 | Storage | actual files under `collections/`, `knowledge/`, `outputs/`, `exports/`; real rows in `autoinfo.db`; real log lines in `logs/` |
@@ -85,7 +85,7 @@ output-tutorial-presentation, output-video, processing), products-billing needs
 `STRIPE_API_KEY`, and sources-a6-keyed needs `FRED_API_KEY` + `FINNHUB_API_KEY`.
 After configuring keys, re-run those to GREEN (`passed`, never
 `unconfigured`). Observed example (47-scenario suite, 2026-08-05): **37 passed / 0 failed
-/ 10 unconfigured**; the suite has since grown to 187 (86 functional + 103 regression; §1.8) — the baseline shape (all
+/ 10 unconfigured**; the suite has since grown to 186 (83 functional + 103 regression; §1.8) — the baseline shape (all
 env-gated `unconfigured`, nothing failed) is unchanged.
 
 ---
@@ -134,11 +134,11 @@ requires_domain: []                 # optional list of domains a scenario requir
                                     # domain is absent, the scenario reports
                                     # status=unconfigured (missing domain is not a
                                     # code defect)
-requires_http: []                   # optional list of URLs (e.g. http://127.0.0.1:8741/health);
+requires_http: []                   # optional list of URLs (e.g. https://api.example.com/health);
                                     # if ANY URL is unreachable the scenario reports
                                     # status=unconfigured with a reason instead of
                                     # failing (env preconditions are not code defects,
-                                    # #157).  Used for REST-server-gated scenarios.
+                                    # #157).  Used for network-gated scenarios.
 cleanup_steps:                      # optional list of steps (same schema as `steps`)
                                     # run AFTER the main steps on pass AND on fail
                                     # (best-effort); reported under `cleanup` and
@@ -202,7 +202,7 @@ steps:
     command: "autoinfo sources list"  # required: shell command, real subprocess
     # --- for kind=http ---
     method: GET                       # required
-    url: "http://127.0.0.1:8741/health"   # required (REST server must be running)
+    url: "https://api.example.com/health"   # required (endpoint must be reachable)
     http_options: {}                  # optional: httpx kwargs (headers, json, params)
     # --- expect (all optional) ---
     expect:
@@ -239,10 +239,9 @@ steps:
   `status: unconfigured` with per-step unconfigured results (see §0.3 — the Director
   User's BYOK obligation; never silently skip).
 - **`requires_http`**: if any listed URL is unreachable, the scenario returns
-  `status: unconfigured` (not failed) with a reason per precondition. REST-server and
-  network-gated scenarios use this so a missing local server (e.g. uvicorn on port
-  8741) or an offline service does not pollute the failed count — env preconditions
-  are not code defects (#157).
+  `status: unconfigured` (not failed) with a reason per precondition. Network-gated
+  scenarios use this so an offline service does not pollute the failed count — env
+  preconditions are not code defects (#157).
 - **`cleanup_steps`**: top-level list using the same step schema as `steps`; run after
   the main steps **regardless of the main outcome** (pass or fail) so scenario-created
   state is removed even when a middle step failed. Each cleanup step is a real call,
@@ -303,8 +302,8 @@ steps:
   `requires_env: [AUTOINFO_LLM_API_KEY]` at scenario level for LLM-dependent scenarios.
 - **`kind: cli`**: real subprocess via `subprocess.run(command, shell=True)`; must work
   from project root (`autoinfo ...` installed console script).
-- **`kind: http`**: real HTTP request via httpx; the REST server must be running
-  (`uvicorn autoinfo.api.server:app --port 8741`) for these to pass.
+- **`kind: http`**: real HTTP request via httpx; the target endpoint must be
+  reachable for these to pass.
 - **Scenario-leak guard** (engine, after every run): the executor scans 01-Raw for
   fixtures under the reserved `*.autoinfo.test` hostname. Any hit is reported as a
   `SCENARIO_LEAK` warning (the entry is never auto-deleted, and the warning never
@@ -378,7 +377,7 @@ every scenario in `scenarios/regression/` must carry `regression: true` and a
 
 ## 1.8 Scenario inventory (as of 2026-10-26)
 
-189 scenario files in `src/autoinfo/mcp/scenarios/` (86 functional flat in `scenarios/`
+186 scenario files in `src/autoinfo/mcp/scenarios/` (83 functional flat in `scenarios/`
 + 103 regression in `scenarios/regression/`). The list below is a wave-by-wave log, not an
  exhaustive enum — for the live count and the full inventory always call
  `list_validation_scenarios()` or `python3 scripts/coverage_audit.py`:
@@ -419,7 +418,6 @@ every scenario in `scenarios/regression/` must carry `regression: true` and a
   agent-callbacks, webhooks-alerts, quality-gate-config, projects-config
 - **LLM-gated**: llm-gated (classify_cefr, suggest_keywords, cefr_batch)
 - **CLI**: cli-core, cli-content, cli-ops, cli-extra, cli-llm
-- **REST**: rest-api
 - **Regression (scenarios/regression/)**: regression-collect-int-id (#104),
   regression-llm-key-resolution (#119), regression-period-enum (#126),
   regression-report-structure (#121), regression-source-301 (#135),
@@ -450,7 +448,7 @@ every scenario in `scenarios/regression/` must carry `regression: true` and a
   appears with a "(regression)" suffix in verdicts plus a `## Regression failures`
   report section.
 
-Coverage: 151/151 MCP tools (100%), all 31 CLI command groups, 8 REST API endpoints,
+Coverage: 151/151 MCP tools (100%), all 31 CLI command groups,
 plus collector platform reachability probes (collectors-e2e) and G4/G5 gate flags
 (processing, LLM-gated). Status profile depends on BYOK keys: LLM-gated and env-gated
 scenarios (requires_env) report `unconfigured` without the keys (never silently
@@ -465,7 +463,7 @@ the aggregate regression metric.
 ## 2.1 Purpose and scope
 
 Prove, with real calls and real artifacts, that AutoInfo works across its full surface:
-**151 MCP tools (35 categories), 31 CLI command groups, 8 REST endpoints, 13 delivery
+**151 MCP tools (35 categories), 31 CLI command groups, 13 delivery
 channels, 30 collector handlers, and every output format**. Each proof must leave a
 verifiable artifact on disk, in the SQLite store, in the audit log, or on a network
 sink, and that artifact must be shown to the director.
@@ -483,7 +481,7 @@ row:
 | F | Output generation, all formats, schema validation | EV-F1-EV-F9 |
 | G | Delivery, scheduling, cron, agent callbacks | EV-G1-EV-G5 |
 | H | End-user lifecycle, cost, billing, privacy | EV-H1-EV-H5 |
-| I | Governance, observability, REST, validation meta | EV-I1-EV-I6 |
+| I | Governance, observability, validation meta | EV-I1-EV-I6 |
 
 ## 2.2 The Evidence Contract
 
@@ -495,7 +493,7 @@ Every feature row in §2.5 is executed against a fixed five-part contract:
 
 | Part | Meaning | Rule |
 |------|---------|------|
-| **surface** | MCP tool, CLI command, or REST endpoint | The call is made through the real surface, never around it |
+| **surface** | MCP tool or CLI command | The call is made through the real surface, never around it |
 | **real call** | The exact command / tool invocation | Executed for real; no mocks (§0.2) |
 | **expect** | What a correct system returns | Derived from source and documented behavior |
 | **actual** | What the system actually returned | Recorded verbatim, even when it differs from expect |
@@ -666,16 +664,15 @@ but the matrix row additionally requires the real call and the artifact.
 | EV-H4 | Checkout (billing) | MCP `create_checkout_session(product_id, end_user_id, mode="subscription"\|"payment", article_id=...)` against **stripe-mock** (`STRIPE_API_BASE` defaults to `http://localhost:12111`, key `sk_test_mock`); label as mock in evidence | The checkout-session JSON returned by stripe-mock | no | products-billing |
 | EV-H5 | Data privacy / GDPR | MCP `soft_delete_entry(entry_id, purge=false)` then `restore_entry(entry_id)`; `export_user_data(user_id)` → GDPR export JSON; `delete_user_data(user_id)`; then `soft_delete_entry(entry_id, purge=true)` | The restore confirmation, the GDPR export JSON file, and the purge confirmation; deletion-log / audit rows | no | data-privacy |
 
-### Phase I: Governance, Observability, REST, Validation Meta
+### Phase I: Governance, Observability, Validation Meta
 
 | # | Feature | Real-call method | Artifact to show director | LLM key | Scenario(s) |
 |---|---------|------------------|---------------------------|:---:|-------------|
 | EV-I1 | Audit log | MCP `query_audit_log(actor=..., action=...)` and CLI `autoinfo audit query` | The audit rows (actor / action / tool / resource / trace_id) pulled from `autoinfo.db`, proving dispatch-level audit | no | observability |
 | EV-I2 | Per-item trace | MCP `trace_item(trace_id)` and CLI `autoinfo trace <trace_id>` | The full journey for one trace_id: collection → gates → KB → delivery | no | observability |
-| EV-I3 | Metrics | MCP `get_metrics()` and `get_prometheus_metrics()`; REST `curl http://localhost:8741/metrics` | The metrics JSON and the Prometheus text exposition from the REST endpoint | no | observability |
+| EV-I3 | Metrics | MCP `get_metrics()` and `get_prometheus_metrics()` | The metrics JSON and the Prometheus text exposition | no | observability |
 | EV-I4 | Alert rules | MCP `add_alert_rule(domain, topic_keywords, relevance_threshold, channel, kind)` → `get_alert_rules()` → trigger a rule → `remove_alert_rule(...)` | The rules YAML file (persisted), the alert list JSON, and the dispatch log line when the rule fired | no | webhooks-alerts |
-| EV-I5 | REST API | Start `uvicorn autoinfo.api.server:app --port 8741`; `curl` each endpoint: `GET /health`, `GET /api/v1/entries`, `POST /api/v1/entries`, `GET /api/v1/entries/{id}`, `DELETE /api/v1/entries/{id}`, `GET /api/v1/search`, `GET /dashboard`, `GET /metrics` | The envelope JSON for each endpoint (success + error envelopes) and the dashboard HTML | no | rest-api |
-| EV-I6 | Validation meta-coverage | MCP `list_validation_scenarios()`; `run_validation_scenario` for 187; then `python3 scripts/coverage_audit.py` | The 187-scenario inventory JSON, per-scenario results, and the audit report showing **151/151** covered with zero MISSING | no | meta-validation |
+| EV-I6 | Validation meta-coverage | MCP `list_validation_scenarios()`; `run_validation_scenario` for 186; then `python3 scripts/coverage_audit.py` | The 186-scenario inventory JSON, per-scenario results, and the audit report showing **151/151** covered with zero MISSING | no | meta-validation |
 
 ## 2.6 Step-by-Step Walkthrough
 
@@ -695,8 +692,6 @@ Run from the project root (`<repo-root>`). The venv interpreter is
    `configure_llm(...)`; confirm with `get_effective_llm_config()`.
 4. **Re-run the 15 env-gated scenarios to GREEN** (list in §0.4); each must report
    `passed`, not `unconfigured`.
-5. **Start the REST server** for http steps: `uvicorn autoinfo.api.server:app
-   --port 8741` (needed by the `rest-api` scenario and Phase I).
 
 ### 2.6.2 Per-matrix-row loop
 
@@ -724,7 +719,7 @@ Rules inside the loop:
 
 ### 2.6.3 Final sweep
 
-1. Re-run 189 scenarios with keys configured — all must report `passed` (expect 0
+1. Re-run 186 scenarios with keys configured — all must report `passed` (expect 0
    failed, 0 unconfigured).
 2. Run `python3 scripts/coverage_audit.py`; report **151/151 covered, zero MISSING**.
 3. Cleanup sweep: re-run every scenario's `cleanup_steps` result (they run
@@ -793,7 +788,7 @@ Deliver this table to the director at the end of the walkthrough:
 | F Output all formats | `...` | |
 | G Delivery/scheduling/cron/callbacks | `...` | |
 | H End-user/cost/billing/privacy | `...` | |
-| I Governance/observability/REST/meta | `...` | |
+| I Governance/observability/meta | `...` | |
 
 Plus the two hard meta-results:
 
@@ -808,8 +803,7 @@ Before handing off to the director, verify all of the following:
 - [ ] RED was recorded before GREEN for every row.
 - [ ] Every GREEN has a real artifact on disk / DB / log / sink, and that artifact was shown to the director (pasted or absolute path).
 - [ ] No `unconfigured` row was graded as a pass; each missing key was surfaced as a BYOK obligation.
-- [ ] All 189 scenarios re-run GREEN with keys configured (0 failed, 0 unconfigured); `python3 scripts/coverage_audit.py` reports 151/151 with zero MISSING.
-- [ ] All 8 REST endpoints exercised via `curl` against `uvicorn autoinfo.api.server:app --port 8741`.
+- [ ] All 186 scenarios re-run GREEN with keys configured (0 failed, 0 unconfigured); `python3 scripts/coverage_audit.py` reports 151/151 with zero MISSING.
 - [ ] All mutating calls have paired cleanup, verified by `list_*` and `git status --porcelain`.
 - [ ] Runtime artifacts (`collections/`, `knowledge/`, `outputs/`, `exports/`, `autoinfo.db`, `.autoinfo/`, `logs/`, `.omo/`) are NOT committed and the working tree is clean.
 - [ ] Local sinks (HTTP / SMTP / stripe-mock) are labeled as sinks in the evidence.

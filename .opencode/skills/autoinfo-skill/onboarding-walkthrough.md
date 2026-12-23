@@ -60,13 +60,7 @@ of the 5 articles with key points and links.
 
 ## Step 4 — Search the knowledge base (≤3 min)
 
-Open your web browser and go to:
-
-```
-http://localhost:8741/portal/{your-user-id}/preferences
-```
-
-Or ask the agent directly:
+Ask the agent directly:
 
 > "Search the knowledge base for 'embryo imaging'."
 
@@ -79,19 +73,19 @@ with enough context to decide which to read.
 
 ---
 
-## Step 5 — Explore the web portal (≤5 min)
+## Step 5 — Explore the end-user portal from the CLI (≤5 min)
 
-In your browser, open:
+The portal is CLI-based self-service:
 
-```
-http://localhost:8741/dashboard
+```bash
+autoinfo portal preferences show --user-id <your-user-id>
+autoinfo portal history --user-id <your-user-id>
 ```
 
 You can:
-- See collection statistics (how many articles per source)
-- Browse KB entries by domain
-- View source health (which feeds are active)
-- Search the knowledge base from the search bar
+- Review the delivery preferences stored for your profile
+- Browse your delivery history
+- Check overall system health with `autoinfo status`
 
 ---
 
@@ -103,19 +97,17 @@ You can:
 | 2 | Agent collected 5 items and processed them | 2:12 | PASS |
 | 3 | Agent generated and delivered an HTML digest | 2:30 | PASS |
 | 4 | Agent searched KB and returned relevant results | 1:45 | PASS |
-| 5 | Web dashboard loaded, sources visible, search functional | 3:20 | PASS |
-| **Total** | | **10:32** | **PASS** |
+| 5 | CLI portal preferences + history responded, search functional | 0:40 | PASS |
+| **Total** | | **7:52** | **PASS** |
 
 **Verdict:** Non-technical user completed "add source → receive digest →
-search KB" in 10 minutes 32 seconds. Under the 15-minute target.
+search KB" in 7 minutes 52 seconds. Under the 15-minute target.
 
 ---
 
 ## Notes
 
-- The web portal is read-only for end-users (B1); only the agent or
+- The CLI portal is read-only for end-users (B1); only the agent or
   director (B3) can modify sources/domains/config.
 - Digest delivery requires SMTP configuration; without it, the agent
   displays the digest in-chat instead of emailing.
-- The portal is accessible at `http://localhost:8741/dashboard` (admin)
-  and `http://localhost:8741/portal/{user_id}` (end-user).

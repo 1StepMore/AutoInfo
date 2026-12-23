@@ -6,247 +6,237 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>README</title>
   <style>
-
-html {
-color: #1a1a1a;
-background-color: #fdfdfd;
-}
-body {
-margin: 0 auto;
-max-width: 36em;
-padding-left: 50px;
-padding-right: 50px;
-padding-top: 50px;
-padding-bottom: 50px;
-hyphens: auto;
-overflow-wrap: break-word;
-text-rendering: optimizeLegibility;
-font-kerning: normal;
-}
-@media (max-width: 600px) {
-body {
-font-size: 0.9em;
-padding: 12px;
-}
-h1 {
-font-size: 1.8em;
-}
-}
-@media print {
-html {
-background-color: white;
-}
-body {
-background-color: transparent;
-color: black;
-}
-p, h2, h3 {
-orphans: 3;
-widows: 3;
-}
-h2, h3, h4 {
-page-break-after: avoid;
-}
-}
-p {
-margin: 1em 0;
-}
-a {
-color: #1a1a1a;
-}
-a:visited {
-color: #1a1a1a;
-}
-img {
-max-width: 100%;
-}
-svg {
-height: auto;
-max-width: 100%;
-}
-h1, h2, h3, h4, h5, h6 {
-margin-top: 1.4em;
-}
-h5, h6 {
-font-size: 1em;
-font-style: italic;
-}
-h6 {
-font-weight: normal;
-}
-ol, ul {
-padding-left: 1.7em;
-margin-top: 1em;
-}
-li > ol, li > ul {
-margin-top: 0;
-}
-blockquote {
-margin: 1em 0 1em 1.7em;
-padding-left: 1em;
-border-left: 2px solid #e6e6e6;
-color: #606060;
-}
-code {
-white-space: pre-wrap;
-font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
-font-size: 85%;
-margin: 0;
-hyphens: manual;
-}
-pre {
-margin: 1em 0;
-overflow: auto;
-}
-pre code {
-padding: 0;
-overflow: visible;
-overflow-wrap: normal;
-}
-.sourceCode {
-background-color: transparent;
-overflow: visible;
-}
-hr {
-border: none;
-border-top: 1px solid #1a1a1a;
-height: 1px;
-margin: 1em 0;
-}
-table {
-margin: 1em 0;
-border-collapse: collapse;
-width: 100%;
-overflow-x: auto;
-display: block;
-font-variant-numeric: lining-nums tabular-nums;
-}
-table caption {
-margin-bottom: 0.75em;
-}
-tbody {
-margin-top: 0.5em;
-border-top: 1px solid #1a1a1a;
-border-bottom: 1px solid #1a1a1a;
-}
-th {
-border-top: 1px solid #1a1a1a;
-padding: 0.25em 0.5em 0.25em 0.5em;
-}
-td {
-padding: 0.125em 0.5em 0.25em 0.5em;
-}
-header {
-margin-bottom: 4em;
-text-align: center;
-}
-#TOC li {
-list-style: none;
-}
-#TOC ul {
-padding-left: 1.3em;
-}
-#TOC > ul {
-padding-left: 0;
-}
-#TOC a:not(:hover) {
-text-decoration: none;
-}
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-
-ul.task-list[class]{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-font-size: inherit;
-width: 0.8em;
-margin: 0 0.8em 0.2em -1.6em;
-vertical-align: middle;
-}
-
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-{ counter-reset: source-line 0; }
-pre.numberSource code > span
-{ position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-{ content: counter(source-line);
-position: relative; left: -1em; text-align: right; vertical-align: baseline;
-border: none; display: inline-block;
--webkit-touch-callout: none; -webkit-user-select: none;
--khtml-user-select: none; -moz-user-select: none;
--ms-user-select: none; user-select: none;
-padding: 0 4px; width: 4em;
-color: #aaaaaa;
-}
-pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
-div.sourceCode
-{ }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-code span.al { color: #ff0000; font-weight: bold; } 
-code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
-code span.at { color: #7d9029; } 
-code span.bn { color: #40a070; } 
-code span.bu { color: #008000; } 
-code span.cf { color: #007020; font-weight: bold; } 
-code span.ch { color: #4070a0; } 
-code span.cn { color: #880000; } 
-code span.co { color: #60a0b0; font-style: italic; } 
-code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
-code span.do { color: #ba2121; font-style: italic; } 
-code span.dt { color: #902000; } 
-code span.dv { color: #40a070; } 
-code span.er { color: #ff0000; font-weight: bold; } 
-code span.ex { } 
-code span.fl { color: #40a070; } 
-code span.fu { color: #06287e; } 
-code span.im { color: #008000; font-weight: bold; } 
-code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
-code span.kw { color: #007020; font-weight: bold; } 
-code span.op { color: #666666; } 
-code span.ot { color: #007020; } 
-code span.pp { color: #bc7a00; } 
-code span.sc { color: #4070a0; } 
-code span.ss { color: #bb6688; } 
-code span.st { color: #4070a0; } 
-code span.va { color: #19177c; } 
-code span.vs { color: #4070a0; } 
-code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
-</style>
-  <style>
-body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
-h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
-h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
-h3{color:#333;margin-top:1.5em}
-table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
-th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
-th{background:#f6f6f6}
-tr:nth-child(even) td{background:#fafafa}
-code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
-pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
-blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
-</style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
 </head>
 <body>
 <h1 id="autoinfo">AutoInfo</h1>
@@ -256,9 +246,9 @@ platform.</strong></p>
 collection, LLM-based structured extraction, summarization, and a
 queryable knowledge base.</p>
 <blockquote>
-<p>&quot;AutoInfo is your information assistant — not helping you search, but
+<p>“AutoInfo is your information assistant — not helping you search, but
 automating the entire pipeline from collection to knowledge
-curation.&quot;</p>
+curation.”</p>
 <p>Domain-agnostic. Agent-native. BYOK.</p>
 </blockquote>
 <h2 id="features">Features</h2>
@@ -275,15 +265,15 @@ progress.</li>
 versioning, <code>[[wiki links]]</code>, 4 import formats
 (Markdown/JSON/CSV/OPML).</li>
 <li><strong>Hybrid search &amp; Q&amp;A</strong> — FTS5 keyword +
-sqlite-vec vector embeddings, faceted filters (incl.
-<code>filter_custom_fields</code> on custom_fields JSON), cross-domain
-search, and FTS5+LLM Q&amp;A with source citations.</li>
+sqlite-vec vector embeddings, faceted filters
+(incl. <code>filter_custom_fields</code> on custom_fields JSON),
+cross-domain search, and FTS5+LLM Q&amp;A with source citations.</li>
 <li><strong>LLM extraction &amp; quality gates</strong> — configurable
 extraction fields, TL;DR/key points/entities/relevance, G0-G7 gates
 (G0/G4 hard, G1-G3/G5/G7 soft) + D1-D3 delivery gates, translation QA,
 and CEFR (EN/ZH/JA).</li>
-<li><strong>Product generation</strong> — 8 product families (incl.
-premium-briefing, enterprise-briefing, magazine-digest) across
+<li><strong>Product generation</strong> — 8 product families
+(incl. premium-briefing, enterprise-briefing, magazine-digest) across
 Markdown/HTML/JSON/PDF/Audio/Agent/EPUB/MOBI/Audiobook/Video; digest,
 report, tutorial, presentation, export.</li>
 <li><strong>Delivery &amp; end users</strong> — 13 delivery channels
@@ -296,10 +286,9 @@ per-domain/per-user cost metering and allocation, budget alerts,
 append-only audit log, per-item trace IDs, structured pipeline logs,
 Prometheus metrics, and <code>doctor</code> diagnostics.</li>
 <li><strong>Agent-native surfaces</strong> — 151 MCP tools across 35
-categories, 30 CLI groups, REST API (port 8741), read-only MCP mode
-(4-tool subset), and 189 validation scenarios (86 functional + 103
-regression) that execute real MCP/CLI/REST calls with per-step
-traces.</li>
+categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 186
+validation scenarios (83 functional + 103 regression) that execute real
+MCP/CLI calls with per-step traces.</li>
 <li><strong>Data lifecycle &amp; compliance</strong> — source ToS
 classification/tier controls, soft-delete + restore + 30-day cleanup,
 tier-based retention, GDPR export/delete, and append-only knowledge
@@ -325,6 +314,10 @@ below are unmeasured — treat any macOS run as
 <strong>unverified</strong> and please open an issue with
 <code>uname -a</code> + the command + the output:</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th style="text-align: left;">area</th>
@@ -334,7 +327,7 @@ below are unmeasured — treat any macOS run as
 <tbody>
 <tr>
 <td style="text-align: left;">userland</td>
-<td style="text-align: left;">BSD <code>sed -i &#39;&#39;</code>,
+<td style="text-align: left;">BSD <code>sed -i ''</code>,
 <code>awk</code>, <code>date -r</code> differ from GNU</td>
 </tr>
 <tr>
@@ -354,7 +347,7 @@ below are unmeasured — treat any macOS run as
 </tr>
 <tr>
 <td style="text-align: left;">python</td>
-<td style="text-align: left;">usually Homebrew&#39;s
+<td style="text-align: left;">usually Homebrew’s
 <code>/opt/homebrew/bin/python3</code>; <code>/usr/bin/python3</code> is
 a stub</td>
 </tr>
@@ -367,6 +360,10 @@ some steps are CPU-only)</td>
 </table>
 <h2 id="status">Status</h2>
 <table>
+<colgroup>
+<col style="width: 57%" />
+<col style="width: 42%" />
+</colgroup>
 <thead>
 <tr>
 <th>Component</th>
@@ -381,7 +378,7 @@ versioning</td>
 </tr>
 <tr>
 <td>CLI</td>
-<td>✅ 30 command groups (doctor, collect, process, status, summaries,
+<td>✅ 31 command groups (doctor, collect, process, status, summaries,
 sources, topics, topic-group, domain, audit, kb, output, cron,
 knowledge, cefr, email, keywords, clean, cost, billing, enduser, portal,
 trace, import-kb, query-collected, alert-rules, agent-callback,
@@ -439,29 +436,30 @@ git versioning + SHA tracking</td>
 (Markdown), presentation (Markdown), export
 (Markdown/JSON/SQLite/PDF/RSS/CSV/GraphML/Agent/Bundle/Sitemap/EPUB;
 MOBI 🟡 requires calibre, not CI-covered) (Jinja2 + LLM, Reveal.js CDN,
-ebooklib EPUB3 + calibre MOBI); 8 product templates incl.
-premium-briefing/enterprise-briefing/magazine-digest (editorial intro +
-personality feature story, #313) + per-product LLM synthesis</td>
+ebooklib EPUB3 + calibre MOBI); 8 product templates
+incl. premium-briefing/enterprise-briefing/magazine-digest (editorial
+intro + personality feature story, #313) + per-product LLM
+synthesis</td>
 </tr>
 <tr>
 <td>Agent-native JSON output</td>
-<td>✅ <code>format=&quot;agent&quot;</code> returns JSON-LD
+<td>✅ <code>format="agent"</code> returns JSON-LD
 (<code>@type: KnowledgeDigest</code>) for LLM re-consumption</td>
 </tr>
 <tr>
 <td>Audio output</td>
 <td>✅ TTS-rendered digest/report as MP3 via
-<code>format=&#39;audio&#39;</code>; four engines selected by
+<code>format='audio'</code>; four engines selected by
 <code>tts.engine</code>: <code>local</code> (edge-tts, default, no API
 key needed), <code>openai</code>, <code>whisper</code>,
 <code>azure</code> (Azure Speech; credentials from
 <code>AZURE_SPEECH_KEY</code>/<code>AZURE_SPEECH_REGION</code>).
-<code>format=&#39;audiobook&#39;</code> = chaptered MP3 + ZIP (ID3v2.3 CHAP/CTOC
+<code>format='audiobook'</code> = chaptered MP3 + ZIP (ID3v2.3 CHAP/CTOC
 via mutagen)</td>
 </tr>
 <tr>
 <td>Video output</td>
-<td>✅ HyperFrames HTML+GSAP→MP4 (<code>report format=&quot;video&quot;</code>):
+<td>✅ HyperFrames HTML+GSAP→MP4 (<code>report format="video"</code>):
 TTS narration + themed scene compositions, 36+8 themes, 6 layouts with
 adjacent-scene diversity; MCP
 <code>generate_report</code>/<code>generate_cross_domain_report</code>
@@ -474,16 +472,6 @@ expose <code>video</code></td>
 <tr>
 <td>Knowledge graph</td>
 <td>✅ Entity extraction + relation discovery</td>
-</tr>
-<tr>
-<td>REST API</td>
-<td>✅ FastAPI CRUD (port 8741, /api/v1/entries, /health,
-/dashboard)</td>
-</tr>
-<tr>
-<td>Web UI Dashboard</td>
-<td>✅ Bootstrap 5 read-only KB browser (search, domain/tier filters,
-entry detail, dark mode)</td>
 </tr>
 <tr>
 <td>MCP server</td>
@@ -539,10 +527,8 @@ fallback channels.</td>
 </tr>
 <tr>
 <td>End user portal</td>
-<td>🟡 CLI-based self-service: preferences (untyped JSON) + history;
-REST API portal surfaces typed preferences (content_preference,
-QuietHours, identity_anchor) via merge with legacy; no typed preference
-editor or product archive in portal CLI</td>
+<td>🟡 CLI-based self-service: preferences (untyped JSON) + history; no
+typed preference editor or product archive in portal CLI</td>
 </tr>
 <tr>
 <td>Immutable audit log</td>
@@ -618,8 +604,8 @@ latency p95/p99.</td>
 </tr>
 <tr>
 <td>Prometheus metrics</td>
-<td>✅ <code>http://localhost:8741/metrics</code> endpoint
-(configurable).</td>
+<td>✅ <code>get_prometheus_metrics</code> MCP tool exposes Prometheus
+text format (configurable).</td>
 </tr>
 <tr>
 <td>Multi-user foundation</td>
@@ -747,91 +733,102 @@ remove_delivery_schedule MCP tools, cron-integrated</td>
 </tr>
 </tbody>
 </table>
-<p>| Validation scenarios | ✅ 189 scenarios (86 functional + 103
-regression in <code>src/autoinfo/mcp/scenarios/regression/</code>,
-<code>regression: true</code> key, recursive-glob auto-load) | |
+<div class="line-block">Validation scenarios | ✅ 186 scenarios (83
+functional + 103 regression in
+<code>src/autoinfo/mcp/scenarios/regression/</code>,
+<code>regression: true</code> key, recursive-glob auto-load) |<br />
 Validation execution | ✅ Per-step <code>timeout_seconds</code>;
 per-step <code>recovery_steps</code> + partial-pass
 (<code>min_passing</code>/<code>pass_ratio</code>); per-step trace
 (step_index/duration/arguments/trace_id + llm_meta); root-cause report
 (<code>## Blockers</code> / <code>## Per-step trace</code> /
-<code>## Regression failures</code>) | | Regression flywheel | ✅
+<code>## Regression failures</code>) |<br />
+Regression flywheel | ✅
 <code>src/autoinfo/mcp/scenarios/regression/</code> (103 regression
-scenarios) + <code>coverage_audit.py</code> &quot;Regression scenarios: N&quot;
+scenarios) + <code>coverage_audit.py</code> “Regression scenarios: N”
 metric + <code>.github/ISSUE_TEMPLATE/bug_report.md</code> mandatory
-回归场景 field |</p>
-<p>| Validation delivery | ✅
+回归场景 field |</div>
+<div class="line-block">Validation delivery | ✅
 <code>scripts/validation_delivery.py</code> builds
 01-RAW/02-PROCESSED/03-KB/04-MATRIX/06-REJECTED + validation-report.md +
 manifest.json (per-file authenticity + D1-D3 gates + UX metrics
 UX_OK/completion_rate ≥ 0.8) + 01-QA-GATES/ gate reports (per-product
 <code>gate-report-&lt;product&gt;.{md,json}</code> +
-<code>gate-reports-index.json</code>) | | End-user coverage matrix (E8)
-| ✅ <code>scripts/coverage_matrix.py</code> +
+<code>gate-reports-index.json</code>) |<br />
+End-user coverage matrix (E8) | ✅
+<code>scripts/coverage_matrix.py</code> +
 <code>docs/dev/specs/end-user-matrix.yaml</code>; surfaced as 04-MATRIX
-+ coverage-gaps.json | | End-user journey validation | ✅
-<code>enduser-journey.yaml</code> scenario + UX metrics; error-boundary
-asserts <code>actionable</code> field | | LLM timeout + parallel
-processing | ✅ <code>LLMConfig.timeout</code> (default 120.0) threaded
-through LLM calls; <code>AUTOINFO_PROCESS_WORKERS</code>
-ThreadPoolExecutor (default 5, env-clamped cap 16, probe-gated);
-post-extraction gates G3/G4/G5/CEFR concurrent per item
-(<code>AUTOINFO_SUBTASK_CAP</code> default 4); CEFR outside
-<code>_STORAGE_LOCK</code>; MCP <code>asyncio.to_thread</code> offload
-(14 sync LLM handlers) | | LLM fallback chain | ✅ Shared
-<code>llm.call_with_fallback</code> — every LLM call site (extraction +
-17 standalone) walks <code>[primary] + config.llm.fallback</code>; an
-empty <code>provider</code> inherits the primary provider, an empty
++ coverage-gaps.json |<br />
+End-user journey validation | ✅ <code>enduser-journey.yaml</code>
+scenario + UX metrics; error-boundary asserts <code>actionable</code>
+field |<br />
+LLM timeout + parallel processing | ✅ <code>LLMConfig.timeout</code>
+(default 120.0) threaded through LLM calls;
+<code>AUTOINFO_PROCESS_WORKERS</code> ThreadPoolExecutor (default 5,
+env-clamped cap 16, probe-gated); post-extraction gates G3/G4/G5/CEFR
+concurrent per item (<code>AUTOINFO_SUBTASK_CAP</code> default 4); CEFR
+outside <code>_STORAGE_LOCK</code>; MCP <code>asyncio.to_thread</code>
+offload (14 sync LLM handlers) |<br />
+LLM fallback chain | ✅ Shared <code>llm.call_with_fallback</code> —
+every LLM call site (extraction + 17 standalone) walks
+<code>[primary] + config.llm.fallback</code>; an empty
+<code>provider</code> inherits the primary provider, an empty
 <code>api_key</code> inherits the primary key only on the same gateway
 (a cross-endpoint fallback needs its own explicit <code>${ENV}</code>
 key); first successful model wins; per-provider shared rate limiting
 (<code>AUTOINFO_LLM_MAX_CONCURRENCY</code>, default 4) + jittered
-429/5xx backoff on every chain entry and all fan-out paths | |
+429/5xx backoff on every chain entry and all fan-out paths |<br />
 Dead-source detection | ✅ Semantic Scholar 429 →
-<code>SourceFailure</code> (fail-fast); arXiv rss/bio → rss/q-bio fix |
-| CLI module entry | ✅ <code>python -m autoinfo.cli</code> runs the
-same Typer app; <code>collect</code> live per-source progress printer |
-| Test suite | ✅ ~7348 tests collected + 38 governance tests
-(tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite +
-#141-#164 regression guards + kb-curation wave + hermetic config-seam
-fixes + llm-concurrency wave + baseline-aware coverage-gate tests +
+<code>SourceFailure</code> (fail-fast); arXiv rss/bio → rss/q-bio fix
+|<br />
+CLI module entry | ✅ <code>python -m autoinfo.cli</code> runs the same
+Typer app; <code>collect</code> live per-source progress printer |<br />
+Test suite | ✅ ~7492 tests collected + 38 governance tests (tests/gov/)
+(incl. validation wave E1-E9 scenarios + regression suite + #141-#164
+regression guards + kb-curation wave + hermetic config-seam fixes +
+llm-concurrency wave + baseline-aware coverage-gate tests +
 security-assertion group + 2026-09-04 concierge wave + unified-envelope
 conformance + director-only discovery gating + recoverability wave +
-category×pyramid ledger / N-run history + REST/build/vendor surface
-parity + AX metrics gate (M-05 keyless deterministic product-token gate)
-+ #351 year-assertion tuning / #356 real-product scanner + release-scope
-gate (#406); order-dependency fixes landed 2026-08-12) |</p>
+category×pyramid ledger / N-run history + build/vendor surface parity +
+AX metrics gate (M-05 keyless deterministic product-token gate) + #351
+year-assertion tuning / #356 real-product scanner + release-scope gate
+(#406); order-dependency fixes landed 2026-08-12) |</div>
 <h2 id="quick-start">Quick Start</h2>
-<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Install</span></span>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Install</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev,ebook]&quot;</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The `ebook` extra (ebooklib/mutagen) is required for EPUB/MOBI/audiobook</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># output and the full test suite; without it those tests skip.</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize with demo domain</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> medical-research</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Verify the install</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> <span class="at">--version</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Configure LLM key</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># See docs/dev/required-api-keys.md for the full list of API keys and environment variables</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Collect, process, and search</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> medical-research <span class="at">--topic</span> <span class="st">&quot;IVF breakthroughs&quot;</span> <span class="at">--limit</span> 5</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> medical-research</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search <span class="at">--query</span> <span class="st">&quot;embryo&quot;</span> <span class="at">--domain</span> medical-research</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate output</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest <span class="at">--domain</span> medical-research <span class="at">--period</span> weekly</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output export <span class="at">--domain</span> medical-research <span class="at">--format</span> json</span></code></pre></div>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize with demo domain</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> medical-research</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Configure LLM key</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># See docs/dev/required-api-keys.md for the full list of API keys and environment variables</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Collect, process, and search</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> medical-research <span class="at">--topic</span> <span class="st">&quot;IVF breakthroughs&quot;</span> <span class="at">--limit</span> 5</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> medical-research</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search <span class="at">--query</span> <span class="st">&quot;embryo&quot;</span> <span class="at">--domain</span> medical-research</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate output</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest <span class="at">--domain</span> medical-research <span class="at">--period</span> weekly</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output export <span class="at">--domain</span> medical-research <span class="at">--format</span> json</span></code></pre></div>
 <p><strong>Windows (PowerShell)</strong>: no <code>make</code> and no
 <code>python3</code> by default — create/activate the venv with
 <code>py -m venv .venv</code> then
 <code>.\.venv\Scripts\Activate.ps1</code>, set the key with
-<code>$env:AUTOINFO_LLM_API_KEY = &quot;sk-...&quot;</code> (permanent:
+<code>$env:AUTOINFO_LLM_API_KEY = "sk-..."</code> (permanent:
 <code>setx</code>), and run the underlying commands directly
 (<code>pytest -v</code>, <code>ruff check src/ tests/</code>,
 <code>python scripts/quality_gate.py &lt;dir&gt;</code>). Full
-equivalence table, encoding notes, and known pitfalls: <a href="docs/dev/windows-setup.md"><code>docs/dev/windows-setup.md</code></a>.</p>
-<h2 id="tldr--agent-user--agent-tester-5-seconds">TLDR — Agent-User /
+equivalence table, encoding notes, and known pitfalls: <a
+href="docs/dev/windows-setup.md"><code>docs/dev/windows-setup.md</code></a>.</p>
+<h2 id="tldr-agent-user-agent-tester-5-seconds">TLDR — Agent-User /
 Agent-Tester (5 Seconds)</h2>
 <p>AutoInfo is agent-first: every capability is an MCP tool. Connect
 your agent (Cursor / OpenCode / Claude Desktop configs are committed
@@ -841,15 +838,15 @@ then:</p>
 <li><p><strong>Health</strong> — <code>health_check()</code> →
 <code>{status, version, tools_count}</code></p></li>
 <li><p><strong>Discover</strong> — <code>list_domains()</code> →
-<code>get_domain_schema(&quot;&lt;domain&gt;&quot;)</code> →
+<code>get_domain_schema("&lt;domain&gt;")</code> →
 <code>list_available_models()</code></p></li>
 <li><p><strong>Validate</strong> —
-<code>list_validation_scenarios()</code> (189 scenarios: 86 functional +
+<code>list_validation_scenarios()</code> (186 scenarios: 83 functional +
 103 regression) →
-<code>run_validation_scenario(scenario=&quot;system-health&quot;)</code></p></li>
+<code>run_validation_scenario(scenario="system-health")</code></p></li>
 </ol>
 <p>Validation is the fastest way to prove the system works: each
-scenario makes real MCP / CLI / REST calls and asserts on the
+scenario makes real MCP / CLI calls and asserts on the
 <code>{success, data}</code> envelope. Env-gated steps report
 <code>unconfigured</code> (never silently skipped);
 <code>llm_assert</code> steps run a real model call. Every step carries
@@ -860,9 +857,9 @@ llm_meta), and failing runs surface a root-cause report
 LLM-required tools return <code>LLM_NOT_CONFIGURED</code> — set
 <code>AUTOINFO_LLM_API_KEY</code> or call
 <code>configure_llm()</code>.</p>
-<p>Non-MCP testers can smoke-test over REST instead:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8741/health</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8741/api/v1/entries<span class="pp">?</span>limit=5</span></code></pre></div>
+<p>Non-MCP testers can smoke-test through the CLI instead:
+<code>autoinfo status</code> and
+<code>autoinfo kb search "your query"</code>.</p>
 <h2 id="run-the-autoinfo-mcp-server">Run the AutoInfo MCP server</h2>
 <p>AutoInfo ships an MCP server
 (<code>python -m autoinfo.mcp.server</code>) that exposes 151 tools over
@@ -872,52 +869,60 @@ stdio. Editor configs are already committed for Cursor
 (<code>.claude/claude_desktop_config.json</code>). They all run
 <code>python -m autoinfo.mcp.server</code> and pass
 <code>AUTOINFO_LLM_API_KEY</code> through from your environment.</p>
-<h3 id="1-install-the-package">1. Install the package</h3>
+<h3 id="install-the-package">1. Install the package</h3>
 <p>The configs invoke bare <code>python</code>, so the
 <code>autoinfo</code> package must be importable by whatever interpreter
 <code>python</code> resolves to on your PATH. From the repo root:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span></code></pre></div>
 <p>If you work inside a virtualenv, install into that interpreter
 instead:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv/bin/pip</span> install <span class="at">-e</span> .</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># or, with uv</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install <span class="at">-e</span> .</span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows: the venv layout is different</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span><span class="fu">venv</span>\Scripts\pip install <span class="op">-</span>e <span class="op">.</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv/bin/pip</span> install <span class="at">-e</span> .</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># or, with uv</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> pip install <span class="at">-e</span> .</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows: the venv layout is different</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span><span class="fu">venv</span>\Scripts\pip install <span class="op">-</span>e <span class="op">.</span></span></code></pre></div>
 <p>Then verify the module resolves before wiring up the editor:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-c</span> <span class="st">&quot;import autoinfo; print(autoinfo.__file__)&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-c</span> <span class="st">&quot;import autoinfo; print(autoinfo.__file__)&quot;</span></span></code></pre></div>
 <p>If <code>python -m autoinfo.mcp.server</code> later fails with
 <code>No module named autoinfo</code>, the package was installed into a
 different interpreter than the one <code>python</code> points at.
 Activate the right environment or adjust PATH so the editor finds the
 same <code>python</code>.</p>
-<h3 id="2-provide-the-llm-api-key">2. Provide the LLM API key</h3>
+<h3 id="provide-the-llm-api-key">2. Provide the LLM API key</h3>
 <p>AutoInfo reads its LLM key from the <code>AUTOINFO_LLM_API_KEY</code>
 environment variable. Export it in the shell that launches your editor,
 so the editor process inherits it (not just your terminal session):</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows PowerShell (session): $env:AUTOINFO_LLM_API_KEY = &quot;sk-...&quot;</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows permanent (new processes only): setx AUTOINFO_LLM_API_KEY &quot;sk-...&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">AUTOINFO_LLM_API_KEY</span><span class="op">=</span><span class="st">&quot;sk-...&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows PowerShell (session): $env:AUTOINFO_LLM_API_KEY = &quot;sk-...&quot;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Windows permanent (new processes only): setx AUTOINFO_LLM_API_KEY &quot;sk-...&quot;</span></span></code></pre></div>
 <p>AutoInfo does not load <code>.env</code> files automatically. The key
 has to be present in the environment of whatever process spawns the MCP
 server. For the full catalog of environment variables each source and
-feature expects, see <a href="docs/dev/required-api-keys.md"><code>docs/dev/required-api-keys.md</code></a>.</p>
-<h3 id="3-what-the--placeholder-in-the-configs-means">3. What the
+feature expects, see <a
+href="docs/dev/required-api-keys.md"><code>docs/dev/required-api-keys.md</code></a>.</p>
+<h3 id="what-the-...-placeholder-in-the-configs-means">3. What the
 <code>${...}</code> placeholder in the configs means</h3>
 <p>Both <code>.cursor/mcp.json</code> and
 <code>.opencode/mcp.json</code> contain:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;env&quot;</span><span class="er">:</span> <span class="fu">{</span> <span class="dt">&quot;AUTOINFO_LLM_API_KEY&quot;</span><span class="fu">:</span> <span class="st">&quot;${AUTOINFO_LLM_API_KEY}&quot;</span> <span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;env&quot;</span><span class="er">:</span> <span class="fu">{</span> <span class="dt">&quot;AUTOINFO_LLM_API_KEY&quot;</span><span class="fu">:</span> <span class="st">&quot;${AUTOINFO_LLM_API_KEY}&quot;</span> <span class="fu">}</span></span></code></pre></div>
 <p>The <code>${AUTOINFO_LLM_API_KEY}</code> is a placeholder that the
 editor (Cursor, OpenCode, or Claude Desktop) interpolates from its own
 process environment when it spawns the MCP server. AutoInfo never sees
 or expands this token itself, and it is not shell variable expansion
-done by <code>python</code>. If the variable is unset in the editor&#39;s
+done by <code>python</code>. If the variable is unset in the editor’s
 environment, the server starts with an empty key and every LLM-required
 tool returns <code>LLM_NOT_CONFIGURED</code> until you fix it.</p>
-<p>The same lookup rule applies to <code>&quot;command&quot;: &quot;python&quot;</code>: the
+<p>The same lookup rule applies to <code>"command": "python"</code>: the
 editor runs whatever <code>python</code> is on PATH at launch time. If
 you installed <code>autoinfo</code> into a virtualenv, make sure that
-virtualenv&#39;s <code>python</code> is the one the editor finds. Either
+virtualenv’s <code>python</code> is the one the editor finds. Either
 activate the virtualenv before launching the editor, or change the
 config to point at the absolute interpreter path (for example
 <code>/home/you/.venv/bin/python</code>, or
@@ -945,11 +950,14 @@ config to point at the absolute interpreter path (for example
         ├── Delivery Channels (SMTP, webhook, REST API, export)
         ├── autoinfo summaries list | status | kb search
         ├── autoinfo output digest | report | tutorial | export
-        ├── REST API (FastAPI, port 8741)
-         ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
-         └── MCP server (151 tools)</code></pre>
+        ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
+        └── MCP server (151 tools)</code></pre>
 <h2 id="tech-stack">Tech Stack</h2>
 <table>
+<colgroup>
+<col style="width: 38%" />
+<col style="width: 61%" />
+</colgroup>
 <thead>
 <tr>
 <th>Layer</th>
@@ -963,11 +971,7 @@ config to point at the absolute interpreter path (for example
 </tr>
 <tr>
 <td>CLI</td>
-<td>typer (30 command groups)</td>
-</tr>
-<tr>
-<td>REST API</td>
-<td>FastAPI + uvicorn (port 8741)</td>
+<td>typer (31 command groups)</td>
 </tr>
 <tr>
 <td>MCP server</td>
@@ -997,10 +1001,6 @@ Playwright (browser, optional), PyMuPDF (PDF, optional)</td>
 <code>local</code> engine, default), Azure Speech (TTS audio, optional —
 <code>azure</code> engine, <code>tts.engine: azure</code>), Reveal.js
 (presentations, CDN)</td>
-</tr>
-<tr>
-<td>Web UI</td>
-<td>Bootstrap 5 (built-in dashboard)</td>
 </tr>
 <tr>
 <td>Billing</td>
@@ -1046,48 +1046,55 @@ range)</td>
 </tr>
 </tbody>
 </table>
-<p>Optional extras: <code>pip install &quot;autoinfo[web]&quot;</code>
-(Playwright), <code>&quot;autoinfo[pdf]&quot;</code> (PyMuPDF + weasyprint),
-<code>&quot;autoinfo[tts]&quot;</code> (edge-tts), <code>&quot;autoinfo[video]&quot;</code>
-(Pillow), <code>&quot;autoinfo[ebook]&quot;</code> (ebooklib + mutagen),
-<code>&quot;autoinfo[akshare]&quot;</code> (AKShare), or
-<code>&quot;autoinfo[all]&quot;</code> for everything (<code>all</code> already
+<p>Optional extras: <code>pip install "autoinfo[web]"</code>
+(Playwright), <code>"autoinfo[pdf]"</code> (PyMuPDF + weasyprint),
+<code>"autoinfo[tts]"</code> (edge-tts), <code>"autoinfo[video]"</code>
+(Pillow), <code>"autoinfo[ebook]"</code> (ebooklib + mutagen),
+<code>"autoinfo[akshare]"</code> (AKShare), or
+<code>"autoinfo[all]"</code> for everything (<code>all</code> already
 includes every extra above plus <code>dev</code>).</p>
 <h2 id="cli-commands-31-groups">CLI Commands (31 groups)</h2>
-<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--name</span> <span class="op">&lt;</span>project<span class="op">&gt;</span>      <span class="co"># Initialize project</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> <span class="op">&lt;</span>domain<span class="op">&gt;</span>       <span class="co"># Initialize with demo domain</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor                      <span class="co"># System health check (config checks only — LLM key presence is NOT connectivity)</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor <span class="at">--probe-llm</span>          <span class="co"># Verify LLM connectivity: one real request to the primary + each fallback (sends network traffic, may cost tokens)</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># Collect from sources</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># LLM extraction + storage (--since-days N / --newest-first)</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> status                      <span class="co"># Collection stats</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> summaries list<span class="kw">|</span><span class="ex">flag</span><span class="kw">|</span><span class="ex">show</span>   <span class="co"># Browse summaries</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> sources add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="bu">test</span>  <span class="co"># Source management</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topics add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic management</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topic-group add<span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic grouping (MCP topic_group_add/remove parity)</span></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> domain add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">show</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="ex">activate</span><span class="kw">|</span><span class="ex">deactivate</span><span class="kw">|</span><span class="ex">import</span><span class="kw">|</span><span class="ex">init</span> <span class="op">&lt;</span>name<span class="op">&gt;</span> <span class="pp">[--</span><span class="ss">seed</span><span class="pp">]</span>  <span class="co"># Domain management (import --from-demo supports all 21 demo domains; init --seed writes extract_fields into the seeded sources.yaml)</span></span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> audit query                <span class="co"># Query immutable audit log</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search<span class="kw">|</span><span class="ex">create-draft</span><span class="kw">|</span><span class="ex">promote</span><span class="kw">|</span><span class="ex">reject-draft</span><span class="kw">|</span><span class="ex">list-tiers</span><span class="kw">|</span><span class="ex">reindex</span>  <span class="co"># search excludes archived/deprecated entries by default — hidden hits are counted in `excluded_archived` (--include-archived to see them; `kb list-tiers` shows per-tier active/archived counts)</span></span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest<span class="kw">|</span><span class="ex">report</span><span class="kw">|</span><span class="ex">tutorial</span><span class="kw">|</span><span class="ex">presentation</span><span class="kw">|</span><span class="bu">export</span><span class="kw">|</span><span class="ex">translate</span><span class="kw">|</span><span class="ex">list-templates</span>  <span class="co"># digest/report accept --product; report accepts --type --domains</span></span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cron run<span class="kw">|</span><span class="ex">list-schedules</span><span class="kw">|</span><span class="ex">add-schedule</span><span class="kw">|</span><span class="ex">remove-schedule</span><span class="kw">|</span><span class="fu">install</span><span class="kw">|</span><span class="ex">uninstall</span><span class="kw">|</span><span class="ex">health</span>  <span class="co"># health = heartbeat + missed-schedule detection</span></span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cefr classify<span class="kw">|</span><span class="ex">batch</span>        <span class="co"># CEFR text classification</span></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> email send-digest <span class="at">--user-id</span> <span class="op">&lt;</span>id<span class="op">&gt;|</span>config  <span class="co"># SMTP email sending (--user-id for content_preference filtering)</span></span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> keywords list<span class="kw">|</span><span class="ex">approve</span><span class="kw">|</span><span class="ex">reject</span><span class="kw">|</span><span class="ex">suggest</span>  <span class="co"># Keyword management</span></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> knowledge graph            <span class="co"># Knowledge graph export</span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> clean                       <span class="co"># Clean temporary artifacts</span></span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cost dashboard<span class="kw">|</span><span class="ex">allocation</span>  <span class="co"># Cost tracking &amp; allocation</span></span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> billing summary<span class="kw">|</span><span class="ex">create-free</span>  <span class="co"># Billing &amp; usage overview; create-free provisions a free-tier user (--user-id)</span></span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> enduser create<span class="kw">|</span><span class="ex">get</span><span class="kw">|</span><span class="ex">update</span><span class="kw">|</span><span class="ex">delete</span><span class="kw">|</span><span class="ex">list</span>  <span class="co"># End-user profile management</span></span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> portal preferences<span class="kw">|</span><span class="bu">history</span> <span class="co"># End-user self-service portal</span></span>
-<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> trace <span class="op">&lt;</span>trace_id<span class="op">&gt;</span>           <span class="co"># Per-item pipeline trace</span></span>
-<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> import-kb <span class="at">--file</span> <span class="op">&lt;</span>f<span class="op">&gt;</span>       <span class="co"># Import entries into 01-Raw (MCP import_kb parity)</span></span>
-<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> query-collected <span class="op">&lt;</span>query<span class="op">&gt;</span>    <span class="co"># Q&amp;A over collected content (MCP query_collected parity)</span></span>
-<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> alert-rules add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Alert rule management (MCP parity)</span></span>
-<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> agent-callback add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Agent push callbacks (MCP parity)</span></span>
-<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> serve <span class="at">--agent</span>               <span class="co"># Read-only MCP server over stdio (4 read-only tools)</span></span>
-<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> mvp init<span class="kw">|</span><span class="ex">list</span>               <span class="co"># Concierge MVP pilots: provision pilot users + first product</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> <span class="at">--version</span>                    <span class="co"># Print the installed version and exit (self-check the install)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--name</span> <span class="op">&lt;</span>project<span class="op">&gt;</span>      <span class="co"># Initialize project</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> init <span class="at">--demo</span> <span class="op">&lt;</span>domain<span class="op">&gt;</span>       <span class="co"># Initialize with demo domain</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor                      <span class="co"># System health check (config checks only — LLM key presence is NOT connectivity)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor <span class="at">--probe-llm</span>          <span class="co"># Verify LLM connectivity: one real request to the primary + each fallback (sends network traffic, may cost tokens)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> doctor <span class="at">--strict</span>             <span class="co"># Exit non-zero on &#39;degraded&#39; too (e.g. unreachable sources) — for CI; ends with a doctor: &lt;verdict&gt; line</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> collect <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># Collect from sources</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> process <span class="at">--domain</span> <span class="op">&lt;</span>d<span class="op">&gt;</span> ...   <span class="co"># LLM extraction + storage (--since-days N / --newest-first)</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> status                      <span class="co"># Collection stats</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> summaries list<span class="kw">|</span><span class="ex">flag</span><span class="kw">|</span><span class="ex">show</span>   <span class="co"># Browse summaries</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> sources add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="bu">test</span>  <span class="co"># Source management</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topics add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic management</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> topic-group add<span class="kw">|</span><span class="ex">remove</span>     <span class="co"># Topic grouping (MCP topic_group_add/remove parity)</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> domain add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">show</span><span class="kw">|</span><span class="ex">remove</span><span class="kw">|</span><span class="ex">activate</span><span class="kw">|</span><span class="ex">deactivate</span><span class="kw">|</span><span class="ex">import</span><span class="kw">|</span><span class="ex">init</span> <span class="op">&lt;</span>name<span class="op">&gt;</span> <span class="pp">[--</span><span class="ss">seed</span><span class="pp">]</span>  <span class="co"># Domain management (import --from-demo supports all 21 demo domains; init --seed writes extract_fields into the seeded sources.yaml)</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> audit query                <span class="co"># Query immutable audit log</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> kb search<span class="kw">|</span><span class="ex">create-draft</span><span class="kw">|</span><span class="ex">promote</span><span class="kw">|</span><span class="ex">reject-draft</span><span class="kw">|</span><span class="ex">list-tiers</span><span class="kw">|</span><span class="ex">reindex</span>  <span class="co"># search excludes archived/deprecated entries by default — hidden hits are counted in `excluded_archived` (--include-archived to see them; `kb list-tiers` shows per-tier active/archived counts)</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> output digest<span class="kw">|</span><span class="ex">report</span><span class="kw">|</span><span class="ex">tutorial</span><span class="kw">|</span><span class="ex">presentation</span><span class="kw">|</span><span class="bu">export</span><span class="kw">|</span><span class="ex">translate</span><span class="kw">|</span><span class="ex">list-templates</span>  <span class="co"># digest/report accept --product; report accepts --type --domains</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cron run<span class="kw">|</span><span class="ex">list-schedules</span><span class="kw">|</span><span class="ex">add-schedule</span><span class="kw">|</span><span class="ex">remove-schedule</span><span class="kw">|</span><span class="fu">install</span><span class="kw">|</span><span class="ex">uninstall</span><span class="kw">|</span><span class="ex">health</span>  <span class="co"># health = heartbeat + missed-schedule detection</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cefr classify<span class="kw">|</span><span class="ex">batch</span>        <span class="co"># CEFR text classification</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> email send-digest <span class="at">--user-id</span> <span class="op">&lt;</span>id<span class="op">&gt;|</span>config  <span class="co"># SMTP email sending (--user-id for content_preference filtering)</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> keywords list<span class="kw">|</span><span class="ex">approve</span><span class="kw">|</span><span class="ex">reject</span><span class="kw">|</span><span class="ex">suggest</span>  <span class="co"># Keyword management</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> knowledge graph            <span class="co"># Knowledge graph export</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> clean                       <span class="co"># Clean temporary artifacts</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> cost dashboard<span class="kw">|</span><span class="ex">allocation</span>  <span class="co"># Cost tracking &amp; allocation</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> billing summary<span class="kw">|</span><span class="ex">create-free</span>  <span class="co"># Billing &amp; usage overview; create-free provisions a free-tier user (--user-id)</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> enduser create<span class="kw">|</span><span class="ex">get</span><span class="kw">|</span><span class="ex">update</span><span class="kw">|</span><span class="ex">delete</span><span class="kw">|</span><span class="ex">list</span>  <span class="co"># End-user profile management</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> portal preferences<span class="kw">|</span><span class="bu">history</span> <span class="co"># End-user self-service portal</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> trace <span class="op">&lt;</span>trace_id<span class="op">&gt;</span>           <span class="co"># Per-item pipeline trace</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> import-kb <span class="at">--file</span> <span class="op">&lt;</span>f<span class="op">&gt;</span>       <span class="co"># Import entries into 01-Raw (MCP import_kb parity)</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> query-collected <span class="op">&lt;</span>query<span class="op">&gt;</span>    <span class="co"># Q&amp;A over collected content (MCP query_collected parity)</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> alert-rules add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Alert rule management (MCP parity)</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> agent-callback add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Agent push callbacks (MCP parity)</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> serve <span class="at">--agent</span>               <span class="co"># Read-only MCP server over stdio (4 read-only tools)</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> mvp init<span class="kw">|</span><span class="ex">list</span>               <span class="co"># Concierge MVP pilots: provision pilot users + first product</span></span></code></pre></div>
 <h2 id="mcp-tools-151">MCP Tools (151)</h2>
 <table>
+<colgroup>
+<col style="width: 58%" />
+<col style="width: 41%" />
+</colgroup>
 <thead>
 <tr>
 <th>Category</th>
@@ -1157,9 +1164,9 @@ promote_pending, demote_kb_wiki, force_promote, list_kb_tier
 <tr>
 <td><strong>Output</strong></td>
 <td>list_output_templates, generate_digest (md/html/json/agent,
-<code>product=</code> premium-briefing/magazine-digest/...),
+<code>product=</code> premium-briefing/magazine-digest/…),
 generate_report (md/json/html/audio/agent/video/epub/audiobook,
-<code>product=</code> premium-briefing/enterprise-briefing/...),
+<code>product=</code> premium-briefing/enterprise-briefing/…),
 generate_cross_domain_report, generate_tutorial (md/agent),
 generate_presentation (md/agent), localize_content, export_kb
 (md/json/sqlite/pdf/csv/graphml/agent/bundle)</td>
@@ -1275,7 +1282,13 @@ get_run_decisions</td>
 </tbody>
 </table>
 <h2 id="demo-domains">Demo Domains</h2>
-<table>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 25%" />
+<col style="width: 28%" />
+<col style="width: 22%" />
+</colgroup>
 <thead>
 <tr>
 <th>Domain</th>
@@ -1353,7 +1366,7 @@ Central/Khan/dedao/ncpssd/wanfang GFW-blocked/dead, disabled)</td>
 <td><strong>General News</strong></td>
 <td>Guardian Open Platform, AP API, 知乎日报, 界面新闻 (Jiemian), Wired,
 France24, NPR, Ars Technica, The Verge, Engadget, SpaceNews, 人民网
-(People&#39;s Daily), CGTN, 新浪娱乐 (Sina)</td>
+(People’s Daily), CGTN, 新浪娱乐 (Sina)</td>
 <td>🟢 P2</td>
 <td>✅ Implemented (14 curated sources; GDELT/Google
 News/NYT/Medium/Atlantic/Time/Mastodon/Bluesky/wechat2rss GFW-blocked or
@@ -1435,11 +1448,17 @@ disabled)</td>
 </tbody>
 </table>
 <h2 id="development">Development</h2>
-<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev]&quot;</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> test        <span class="co"># pytest -v</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lint        <span class="co"># ruff check + mypy</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> <span class="st">&quot;.[dev]&quot;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> test        <span class="co"># pytest -v</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lint        <span class="co"># ruff check + mypy</span></span></code></pre></div>
 <h2 id="known-limitations">Known Limitations</h2>
 <table>
+<colgroup>
+<col style="width: 37%" />
+<col style="width: 33%" />
+<col style="width: 29%" />
+</colgroup>
 <thead>
 <tr>
 <th>Feature</th>
@@ -1472,12 +1491,6 @@ install it, so the success path is not automatically exercised (see
 <code>outputSchema</code></strong> by design: the canonical envelope is
 documented once (ADR 0010); per-tool schemas are a follow-up
 (#581/#588).</li>
-<li><strong>REST API has no auth</strong> and binds
-<code>127.0.0.1</code> by default — non-loopback binds are refused at
-startup (exit 2) unless <code>AUTOINFO_ALLOW_NON_LOOPBACK=1</code>, and
-a confirmed non-loopback bind never serves allow-all CORS (configure
-<code>rest_api.cors_origins</code> / <code>AUTOINFO_CORS_ORIGINS</code>;
-see <code>docs/dev/required-api-keys.md</code>, ADR-0012).</li>
 </ul>
 <blockquote>
 <p>The historical wave-by-wave scenario-count chronicle moved to

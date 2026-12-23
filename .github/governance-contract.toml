@@ -10,7 +10,7 @@
 # (see docs/adr/0014 once landed). Bump [meta].version on any structural change.
 
 [meta]
-version = 2
+version = 3
 owner = "maintainer"
 
 # ---------------------------------------------------------------------------
@@ -167,12 +167,6 @@ advisory = false
 source = ".github/workflows/guard.yml#derived-facts"
 not_run_allowed_reason = "wired report-only into guard.yml (T09); flips to required after the observation period"
 
-[gates.preview_smoke]
-kind = "advisory"
-required = false
-advisory = true
-source = "scripts/preview_smoke.sh"
-
 [gates.known_red]
 kind = "budget"
 required = false
@@ -234,7 +228,6 @@ pr-size = { agents = "fewer-larger", humans = "small-focused" }
 [scripts]
 gate = [
     "scripts/doc_inventory.py",
-    "scripts/surface_parity.py",
     "scripts/coverage_matrix.py",
     "scripts/coverage_gate.py",
     "scripts/quality_gate.py",

@@ -99,7 +99,7 @@ class TestDegrade:
 
     def test_offline_flips_network_gates(self) -> None:
         affected = degrade_mod.affected_gates(list(degrade_mod.GATE_DEPS), "offline")
-        assert {"derived_parity", "known_red", "preview_smoke", "coverage_base"} <= set(affected)
+        assert {"derived_parity", "known_red", "coverage_base"} <= set(affected)
 
     def test_simulation_flips_pass_to_unconfigured(self) -> None:
         raw = {"id": "known_red", "state": "PASS", "reason": "", "missing": []}

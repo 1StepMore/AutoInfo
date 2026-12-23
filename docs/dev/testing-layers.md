@@ -35,7 +35,7 @@ category×pyramid coverage matrix.
 |-------|------------------|----------------|----------------|
 | `unit` | Foundation | Prompts, schemas, argument shapes, enum membership, format validation. One unit under test, no subsystem wiring. | `tests/` unit tests (pytest) **and** scenarios tagged `pyramid_layer: unit` |
 | `component` | Integration | One subsystem exercised through real calls: a single collector, the KB, one output family, one CLI command group. Tool calls and agent coordination. | scenarios tagged `pyramid_layer: component` |
-| `e2e` | Reality | Real user tasks and multi-step workflows that cross subsystems: collect → process → KB, a full B1 journey, the REST endpoints. | scenarios tagged `pyramid_layer: e2e` |
+| `e2e` | Reality | Real user tasks and multi-step workflows that cross subsystems: collect → process → KB, a full B1 journey. | scenarios tagged `pyramid_layer: e2e` |
 | `red_team` | Safety | Adversarial intent: injection, prompt escape, exfiltration, tool-argument abuse, authorization bypass. | scenarios tagged `pyramid_layer: red_team` |
 
 ### `unit` (Foundation)
@@ -46,7 +46,7 @@ exactly one reason, the unit under test.
 
 **Lives in two places.** A pure code-level unit (a parser, a helper, a validator
 function) lives in `tests/` as a fast pytest test. The same kind of check
-expressed through the real MCP / CLI / REST surface lives in the scenario
+expressed through the real MCP / CLI surface lives in the scenario
 library tagged `pyramid_layer: unit`. Both count toward the base of the pyramid;
 the difference is the surface, not the layer.
 
@@ -105,11 +105,11 @@ AC9 judges two layers separately, and this doc makes the split explicit.
 | | `tests/` (pytest) | Scenario library (`src/autoinfo/mcp/scenarios/`) |
 |--|-------------------|--------------------------------------------------|
 | What it verifies | the code itself | the running system through real surfaces |
-| Execution | in-process pytest, fast, mostly hermetic | real MCP / CLI / REST calls, `llm_assert` runs a real model |
+| Execution | in-process pytest, fast, mostly hermetic | real MCP / CLI calls, `llm_assert` runs a real model |
 | Naming | organized by subject, mirroring `src/` (`tests/kb/`, `tests/output/`, `tests/mcp/`, …); no `test_bug_*` filenames | per-scenario `name`, `category`, `pyramid_layer`, `pipeline_stage`, `user_level` |
 | Layer metadata | implicit (subpackage + test kind) | required `pyramid_layer` field |
 | Failure semantics | pytest pass / fail | `passed` / `failed` / `unconfigured`, where `unconfigured` is never a pass |
-| Counts (live) | ~6905 collected tests | 189 scenarios (86 functional + 103 regression) |
+| Counts (live) | ~7492 collected tests | 186 scenarios (83 functional + 103 regression) |
 
 The boundary rule:
 

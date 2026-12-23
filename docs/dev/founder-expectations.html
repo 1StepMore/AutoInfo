@@ -6,195 +6,184 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>founder-expectations</title>
   <style>
-
-html {
-color: #1a1a1a;
-background-color: #fdfdfd;
-}
-body {
-margin: 0 auto;
-max-width: 36em;
-padding-left: 50px;
-padding-right: 50px;
-padding-top: 50px;
-padding-bottom: 50px;
-hyphens: auto;
-overflow-wrap: break-word;
-text-rendering: optimizeLegibility;
-font-kerning: normal;
-}
-@media (max-width: 600px) {
-body {
-font-size: 0.9em;
-padding: 12px;
-}
-h1 {
-font-size: 1.8em;
-}
-}
-@media print {
-html {
-background-color: white;
-}
-body {
-background-color: transparent;
-color: black;
-}
-p, h2, h3 {
-orphans: 3;
-widows: 3;
-}
-h2, h3, h4 {
-page-break-after: avoid;
-}
-}
-p {
-margin: 1em 0;
-}
-a {
-color: #1a1a1a;
-}
-a:visited {
-color: #1a1a1a;
-}
-img {
-max-width: 100%;
-}
-svg {
-height: auto;
-max-width: 100%;
-}
-h1, h2, h3, h4, h5, h6 {
-margin-top: 1.4em;
-}
-h5, h6 {
-font-size: 1em;
-font-style: italic;
-}
-h6 {
-font-weight: normal;
-}
-ol, ul {
-padding-left: 1.7em;
-margin-top: 1em;
-}
-li > ol, li > ul {
-margin-top: 0;
-}
-blockquote {
-margin: 1em 0 1em 1.7em;
-padding-left: 1em;
-border-left: 2px solid #e6e6e6;
-color: #606060;
-}
-code {
-white-space: pre-wrap;
-font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
-font-size: 85%;
-margin: 0;
-hyphens: manual;
-}
-pre {
-margin: 1em 0;
-overflow: auto;
-}
-pre code {
-padding: 0;
-overflow: visible;
-overflow-wrap: normal;
-}
-.sourceCode {
-background-color: transparent;
-overflow: visible;
-}
-hr {
-border: none;
-border-top: 1px solid #1a1a1a;
-height: 1px;
-margin: 1em 0;
-}
-table {
-margin: 1em 0;
-border-collapse: collapse;
-width: 100%;
-overflow-x: auto;
-display: block;
-font-variant-numeric: lining-nums tabular-nums;
-}
-table caption {
-margin-bottom: 0.75em;
-}
-tbody {
-margin-top: 0.5em;
-border-top: 1px solid #1a1a1a;
-border-bottom: 1px solid #1a1a1a;
-}
-th {
-border-top: 1px solid #1a1a1a;
-padding: 0.25em 0.5em 0.25em 0.5em;
-}
-td {
-padding: 0.125em 0.5em 0.25em 0.5em;
-}
-header {
-margin-bottom: 4em;
-text-align: center;
-}
-#TOC li {
-list-style: none;
-}
-#TOC ul {
-padding-left: 1.3em;
-}
-#TOC > ul {
-padding-left: 0;
-}
-#TOC a:not(:hover) {
-text-decoration: none;
-}
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-
-ul.task-list[class]{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-font-size: inherit;
-width: 0.8em;
-margin: 0 0.8em 0.2em -1.6em;
-vertical-align: middle;
-}
-</style>
-  <style>
-body{font-family:'WenQuanYi Zen Hei','Microsoft YaHei',sans-serif;max-width:920px;margin:2em auto;padding:0 1.2em;line-height:1.8;color:#222}
-h1{border-bottom:3px solid #c0392b;padding-bottom:.3em}
-h2{border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.9em;color:#c0392b}
-h3{color:#333;margin-top:1.5em}
-table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
-th,td{border:1px solid #ccc;padding:.45em .65em;text-align:left;vertical-align:top}
-th{background:#f6f6f6}
-tr:nth-child(even) td{background:#fafafa}
-code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.9em}
-pre{background:#f6f6f6;padding:.8em;border-radius:5px;overflow-x:auto}
-blockquote{border-left:4px solid #c0392b;background:#fdf6f6;margin:1em 0;padding:.6em 1em;color:#555}
-</style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
 </head>
 <body>
-<h1 id="founders-expectations--index">Founder&#39;s Expectations —
-Index</h1>
+<h1 id="founders-expectations-index">Founder’s Expectations — Index</h1>
 <blockquote>
-<p>Acceptance from the founder&#39;s perspective: does the project actually
+<p>Acceptance from the founder’s perspective: does the project actually
 deliver on the original vision? Dimension 3 of the multi-dimension
 verification system.</p>
 <p><strong>This is an index document.</strong> The full content of most
 sections has been extracted to standalone spec files under
 <code>docs/dev/specs/</code>. See each section for its
 cross-reference.</p>
-<p><strong>Keystone definition of &quot;what&quot; the system needs to
+<p><strong>Keystone definition of “what” the system needs to
 be:</strong> <code>docs/dev/cross-dimensional-catalog.md</code> (A1-A7
 Pipeline × B1/B2/B3 Users — 126 cells (7×18 lifecycle stages) with 42
 catalogued gaps). This document (founder-expectations) defines
@@ -205,22 +194,22 @@ catalogued gaps). This document (founder-expectations) defines
 2026-07-26).</p>
 </blockquote>
 <hr />
-<h2 id="1-why-founders-expectations">1. Why Founder&#39;s Expectations?</h2>
+<h2 id="why-founders-expectations">1. Why Founder’s Expectations?</h2>
 <p>AutoInfo is a new project — no tests, no quality gates, no users yet.
-The codebase is empty. But there&#39;s a harder question:</p>
+The codebase is empty. But there’s a harder question:</p>
 <p><strong>Does this project actually solve the problem I created it to
 solve?</strong></p>
-<p>This document answers that question. It defines what &quot;done&quot; looks
-like from the founder&#39;s perspective, before a single line of code is
-written. It&#39;s the blueprint for what AutoInfo must become.</p>
-<h3 id="11-the-projects-promise">1.1 The Project&#39;s Promise</h3>
+<p>This document answers that question. It defines what “done” looks
+like from the founder’s perspective, before a single line of code is
+written. It’s the blueprint for what AutoInfo must become.</p>
+<h3 id="the-projects-promise">1.1 The Project’s Promise</h3>
 <blockquote>
 <p><strong>AutoInfo
 是一个通用信息追踪与知识库平台。你配置信源和关注领域，它自动完成采集、结构化提取、摘要、建立可查询的知识库。</strong></p>
 <p>AutoInfo
-是你的&quot;信息助理&quot;——它不是帮你搜索，而是把从采集到知识沉淀的流程自动化、质量可控。你选择信源和方向，它完成剩下的所有体力活。领域不限，通用平台。</p>
+是你的”信息助理”——它不是帮你搜索，而是把从采集到知识沉淀的流程自动化、质量可控。你选择信源和方向，它完成剩下的所有体力活。领域不限，通用平台。</p>
 </blockquote>
-<p><strong>Core insight</strong>: AutoInfo&#39;s current demo domains
+<p><strong>Core insight</strong>: AutoInfo’s current demo domains
 (medical research, AI commercial intelligence, language learning) are
 <strong>illustrative, not exhaustive</strong>. The platform is
 <strong>domain-agnostic and commercially grounded</strong> — it is
@@ -228,9 +217,14 @@ designed for any field where high-quality information exists and
 <strong>customers are willing to pay</strong> for curated knowledge
 products, thematic reports, or information feeds. Demo domains validate
 the concept; production domains are those with paying customers.</p>
-<p><strong>Two product types</strong> define AutoInfo&#39;s commercial
+<p><strong>Two product types</strong> define AutoInfo’s commercial
 model:</p>
 <table>
+<colgroup>
+<col style="width: 36%" />
+<col style="width: 36%" />
+<col style="width: 27%" />
+</colgroup>
 <thead>
 <tr>
 <th>Product Type</th>
@@ -259,6 +253,11 @@ alert streams, tutorials, presentations</td>
 platform is the factory; RAW and PROCESSED products are what customers
 pay for.</p>
 <table>
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 18%" />
+<col style="width: 55%" />
+</colgroup>
 <thead>
 <tr>
 <th>Demo Domain</th>
@@ -294,15 +293,19 @@ audiences</td>
 <td>Founder (P1 — high API availability)</td>
 </tr>
 <tr>
-<td><strong>Language Learning</strong> (children&#39;s English reading)</td>
+<td><strong>Language Learning</strong> (children’s English reading)</td>
 <td>Validates level classification, content simplification, vocabulary
 extraction, cross-lingual features</td>
 <td>Founder (P2 — validate later)</td>
 </tr>
 </tbody>
 </table>
-<h3 id="12-design-principles">1.2 Design Principles</h3>
+<h3 id="design-principles">1.2 Design Principles</h3>
 <table>
+<colgroup>
+<col style="width: 55%" />
+<col style="width: 45%" />
+</colgroup>
 <thead>
 <tr>
 <th>Principle</th>
@@ -320,7 +323,7 @@ code is structured well</td>
 <td>The platform exists to produce sellable knowledge products. Two
 product lines: RAW (collected information) and PROCESSED (synthesized
 reports, digests, feeds, alerts). Every subsystem serves the product
-pipeline. A feature&#39;s value is measured by its contribution to product
+pipeline. A feature’s value is measured by its contribution to product
 quality and delivery.</td>
 </tr>
 <tr>
@@ -332,9 +335,9 @@ review loops, editorial SLAs, and production thresholds are built-in,
 not bolted-on.</td>
 </tr>
 <tr>
-<td><strong>Founder&#39;s truth</strong></td>
-<td>The founder&#39;s experience is the source of truth — if it doesn&#39;t work
-for the founder, it doesn&#39;t work</td>
+<td><strong>Founder’s truth</strong></td>
+<td>The founder’s experience is the source of truth — if it doesn’t work
+for the founder, it doesn’t work</td>
 </tr>
 <tr>
 <td><strong>Universal by default</strong></td>
@@ -372,7 +375,7 @@ supported where feasible</td>
 </tr>
 <tr>
 <td><strong>Honest about gaps</strong></td>
-<td>This document must candidly acknowledge what doesn&#39;t work yet</td>
+<td>This document must candidly acknowledge what doesn’t work yet</td>
 </tr>
 <tr>
 <td><strong>Drives prioritization</strong></td>
@@ -384,7 +387,7 @@ supported where feasible</td>
 </tr>
 </tbody>
 </table>
-<h3 id="13-three-user-types-b1b2b3-model">1.3 Three User Types (B1/B2/B3
+<h3 id="three-user-types-b1b2b3-model">1.3 Three User Types (B1/B2/B3
 Model)</h3>
 <blockquote>
 <p><strong>Defined in:</strong>
@@ -396,7 +399,15 @@ multi-user systems, AutoInfo is designed for the agent-oriented
 paradigm: the <strong>B2 Direct User</strong> (the agent) executes, the
 <strong>B3 Director User</strong> (the human) directs, and the
 <strong>B1 End User</strong> (the paying customer) consumes.</p>
-<table>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 23%" />
+<col style="width: 19%" />
+<col style="width: 16%" />
+<col style="width: 19%" />
+</colgroup>
 <thead>
 <tr>
 <th>Role</th>
@@ -417,9 +428,9 @@ translates NL into structured subscription config via the NL→Config
 pipeline.</td>
 <td>Delivered products (email, Telegram, WeChat, API feeds); NL
 interaction with Agent for config changes; self-service portal</td>
-<td>A pharmaceutical company subscribing to an &quot;IVF Research Weekly&quot;
-digest delivered via email + WeChat Work; a VC firm paying for &quot;AI
-Competitive Intelligence&quot; data feeds</td>
+<td>A pharmaceutical company subscribing to an “IVF Research Weekly”
+digest delivered via email + WeChat Work; a VC firm paying for “AI
+Competitive Intelligence” data feeds</td>
 <td>B1.1 Discover → B1.2 Subscribe → B1.3 Onboard → B1.4 Consume → B1.5
 Modify Config → B1.6 Churn → B1.7 Reactivate</td>
 </tr>
@@ -445,7 +456,7 @@ passively, intervenes only on critical errors that B2 cannot self-heal.
 Never daily-operates the pipeline.</td>
 <td>Dashboard + B2-generated reports; CLI for emergency
 intervention</td>
-<td>&quot;帮我追踪本周辅助生殖领域的重要论文，按创新程度排序，出一份简报&quot;</td>
+<td>“帮我追踪本周辅助生殖领域的重要论文，按创新程度排序，出一份简报”</td>
 <td>B3.1 Configure → B3.2 Monitor → B3.3 Intervene</td>
 </tr>
 </tbody>
@@ -454,12 +465,18 @@ intervention</td>
 human-capable by design. All system capabilities are exposed as
 structured MCP tools first (for B2 agent), with CLI as an accessible
 alternative. B3 communicates intent through B2, not through AutoInfo
-directly. B1&#39;s requirements for quality, reliability, and delivery
+directly. B1’s requirements for quality, reliability, and delivery
 channel flexibility are embedded as hard constraints in every subsystem
 — see F36-F40 plus F65-F72 for the full lifecycle specification.</p>
-<h3 id="14-how-this-dimension-is-different">1.4 How This Dimension Is
+<h3 id="how-this-dimension-is-different">1.4 How This Dimension Is
 Different</h3>
 <table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
 <thead>
 <tr>
 <th></th>
@@ -471,7 +488,7 @@ Different</h3>
 <tbody>
 <tr>
 <td><strong>Asks</strong></td>
-<td>Was this collection run&#39;s output acceptable?</td>
+<td>Was this collection run’s output acceptable?</td>
 <td>Does the system behave correctly?</td>
 <td>Does the project deliver value?</td>
 </tr>
@@ -508,8 +525,8 @@ Different</h3>
 </tbody>
 </table>
 <hr />
-<h2 id="2-founders-user-journey">2. Founder&#39;s User Journey</h2>
-<p>The founder&#39;s complete workflow — from configuring sources to
+<h2 id="founders-user-journey">2. Founder’s User Journey</h2>
+<p>The founder’s complete workflow — from configuring sources to
 extracting value from the knowledge base.</p>
 <pre><code>┌─────────────────────────────────────────────────────────────────────────────┐
 │                         FOUNDER&#39;S USER JOURNEY                               │
@@ -538,7 +555,7 @@ extracting value from the knowledge base.</p>
 <p>The journey has 8 phases. Each phase has specific expectations
 documented in the expectation catalog.</p>
 <hr />
-<h2 id="3-expectation-catalog-f01-f72">3. Expectation Catalog
+<h2 id="expectation-catalog-f01-f72">3. Expectation Catalog
 (F01-F72)</h2>
 <blockquote>
 <p><strong>Content moved to:</strong>
@@ -554,8 +571,7 @@ lifecycle definition
 (<code>docs/dev/specs/user-lifecycle-definition.md</code>).</p>
 </blockquote>
 <hr />
-<h2 id="4-quality-gates-g0-g5-d1-d3">4. Quality Gates (G0-G5,
-D1-D3)</h2>
+<h2 id="quality-gates-g0-g5-d1-d3">4. Quality Gates (G0-G5, D1-D3)</h2>
 <blockquote>
 <p><strong>Content moved to:</strong>
 <code>docs/dev/specs/quality-gates.md</code></p>
@@ -563,7 +579,7 @@ D1-D3)</h2>
 configuration, delivery gates (D1-D3).</p>
 </blockquote>
 <hr />
-<h2 id="5-core-value-propositions">5. Core Value Propositions</h2>
+<h2 id="core-value-propositions">5. Core Value Propositions</h2>
 <blockquote>
 <p><strong>Content superseded by:</strong>
 <code>docs/dev/cross-dimensional-catalog.md</code> (keystone product
@@ -573,15 +589,15 @@ Extraction, KB as Asset, Agent Operations, Commercial-Grade
 Products.</p>
 </blockquote>
 <hr />
-<h2 id="6-founders-priority-matrix">6. Founder&#39;s Priority Matrix</h2>
+<h2 id="founders-priority-matrix">6. Founder’s Priority Matrix</h2>
 <blockquote>
 <p><strong>Content moved to:</strong>
 <code>docs/dev/specs/market-positioning.md</code> (§6)</p>
-<p>P0/P1/P2 priority mapping across all expectations, with effort vs.
-impact quadrants.</p>
+<p>P0/P1/P2 priority mapping across all expectations, with effort
+vs. impact quadrants.</p>
 </blockquote>
 <hr />
-<h2 id="7-market-positioning">7. Market Positioning</h2>
+<h2 id="market-positioning">7. Market Positioning</h2>
 <blockquote>
 <p><strong>Content moved to:</strong>
 <code>docs/dev/specs/market-positioning.md</code> (§7)</p>
@@ -589,7 +605,7 @@ impact quadrants.</p>
 benchmarks, content strategy, regional strategy, market trends.</p>
 </blockquote>
 <hr />
-<h2 id="8-code--test-status">8. Code &amp; Test Status</h2>
+<h2 id="code-test-status">8. Code &amp; Test Status</h2>
 <blockquote>
 <p><strong>Content moved to:</strong>
 <code>docs/dev/specs/quality-gates.md</code> (§7 Testing Strategy). Code
@@ -600,19 +616,19 @@ matrix).</p>
 been moved to the respective spec files.</p>
 </blockquote>
 <hr />
-<h2 id="9-current-reality-assessment">9. Current Reality Assessment</h2>
+<h2 id="current-reality-assessment">9. Current Reality Assessment</h2>
 <blockquote>
 <p><strong>Content superseded by:</strong>
 <code>docs/dev/cross-dimensional-catalog.md</code> (keystone product
 matrix)</p>
-<p>v1.6 reality status, What Works / What&#39;s Broken, gap table, metrics
+<p>v1.6 reality status, What Works / What’s Broken, gap table, metrics
 dashboard.</p>
 </blockquote>
 <hr />
-<h2 id="10-evolution-from-vision-to-reality">10. Evolution: From Vision
-to Reality</h2>
+<h2 id="evolution-from-vision-to-reality">10. Evolution: From Vision to
+Reality</h2>
 <p>AutoInfo is starting from zero. This document is the blueprint.</p>
-<h3 id="101-the-build-process">10.1 The Build Process</h3>
+<h3 id="the-build-process">10.1 The Build Process</h3>
 <pre><code>For each expectation in the catalog:
 
   1. Define: What does &quot;done&quot; look like for this expectation?
@@ -626,8 +642,13 @@ to Reality</h2>
   4. If no: What&#39;s the smallest change to flip it to &quot;yes&quot;?
 
   5. Lock: Write a test that asserts this behavior.</code></pre>
-<h3 id="102-milestone-definition">10.2 Milestone Definition</h3>
+<h3 id="milestone-definition">10.2 Milestone Definition</h3>
 <table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 28%" />
+<col style="width: 43%" />
+</colgroup>
 <thead>
 <tr>
 <th>Milestone</th>
@@ -681,7 +702,7 @@ demo (L1).</td>
 <td><strong>v1.1 — Gap-Fill</strong></td>
 <td>G5 translation gate, KB promote/workflow, 3 new source handlers
 (webhook/email/PDF), KG export, 7 curated demo sources, 6 new MCP tools,
-interactive init, langdetect, collect --all</td>
+interactive init, langdetect, collect –all</td>
 <td>G5, F20 workflow, F13 (webhook/email/PDF), F22 (KG export), F07 (7
 curated sources), F12 (progress MCP), F09 (keyword groups), F10
 (langdetect)</td>
@@ -759,9 +780,14 @@ export.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="103-explicit-no-list-v16-scope">10.3 Explicit &quot;No&quot; List (v1.6
+<h3 id="explicit-no-list-v1.6-scope">10.3 Explicit “No” List (v1.6
 Scope)</h3>
 <table>
+<colgroup>
+<col style="width: 32%" />
+<col style="width: 28%" />
+<col style="width: 39%" />
+</colgroup>
 <thead>
 <tr>
 <th>Feature</th>
@@ -829,7 +855,7 @@ in output.py; CostMeter tracks usage; MCP layer gating not enforced</td>
 </tr>
 </tbody>
 </table>
-<h3 id="104-the-true-test">10.4 The True Test</h3>
+<h3 id="the-true-test">10.4 The True Test</h3>
 <p>The ultimate acceptance criterion for D3:</p>
 <blockquote>
 <p><strong>The founder can configure a new domain, collect content, and
@@ -842,6 +868,11 @@ curation — is in service of this.</p>
 <h4 id="agent-verifiable-true-test-checklist">Agent-Verifiable True Test
 Checklist</h4>
 <table>
+<colgroup>
+<col style="width: 9%" />
+<col style="width: 33%" />
+<col style="width: 57%" />
+</colgroup>
 <thead>
 <tr>
 <th>#</th>
@@ -865,7 +896,7 @@ demo sources</td>
 <tr>
 <td>T3</td>
 <td>Topic → collected items: one command produces stored items</td>
-<td><code>autoinfo collect --domain medical-research --topic &quot;IVF&quot; --limit 5</code>
+<td><code>autoinfo collect --domain medical-research --topic "IVF" --limit 5</code>
 → items stored in <code>knowledge/01-Raw/</code></td>
 </tr>
 <tr>
@@ -889,7 +920,7 @@ points</td>
 <tr>
 <td>T7</td>
 <td>KB is searchable: hybrid search returns relevant results</td>
-<td><code>search_kb(query=&quot;embryo grading&quot;)</code> returns ranked
+<td><code>search_kb(query="embryo grading")</code> returns ranked
 results with relevance scores</td>
 </tr>
 <tr>
@@ -903,26 +934,26 @@ results with relevance scores</td>
 <td>T9</td>
 <td>Custom domain works: user defines new domain</td>
 <td><code>add_source</code> +
-<code>collect_sources(domain=&quot;custom&quot;)</code> with new sources → items
+<code>collect_sources(domain="custom")</code> with new sources → items
 collected</td>
 </tr>
 <tr>
 <td>T10</td>
 <td>Output generation works: digest from collected content</td>
-<td><code>generate_digest(domain=&quot;medical-research&quot;, period=&quot;today&quot;)</code>
+<td><code>generate_digest(domain="medical-research", period="today")</code>
 → structured digest with ≥1 entry</td>
 </tr>
 <tr>
 <td>T11</td>
 <td>RAW product delivery: collected items accessible via API</td>
-<td><code>search_knowledge_base(domain=&quot;medical-research&quot;)</code>
+<td><code>search_knowledge_base(domain="medical-research")</code>
 returns items with full provenance (<code>source_url</code>,
 <code>source_type</code>, <code>source_platform</code>)</td>
 </tr>
 <tr>
 <td>T12</td>
 <td>PROCESSED product delivery: digest deliverable via channel</td>
-<td><code>generate_digest(domain=&quot;medical-research&quot;)</code> → output
+<td><code>generate_digest(domain="medical-research")</code> → output
 deliverable via SMTP email or webhook push</td>
 </tr>
 <tr>
@@ -936,9 +967,13 @@ blocks item, writes to <code>_failed/</code> with diagnostics</td>
 <p><strong>Verdict</strong>: PASS if ≥11/13 criteria pass (T3 is
 mandatory — if collection fails, True Test fails regardless).</p>
 <hr />
-<h2 id="11-current-status-v181--2026-08-04">11. Current Status (v1.8.1+
-— 2026-08-04)</h2>
+<h2 id="current-status-v1.8.1-2026-08-04">11. Current Status (v1.8.1+ —
+2026-08-04)</h2>
 <table>
+<colgroup>
+<col style="width: 57%" />
+<col style="width: 42%" />
+</colgroup>
 <thead>
 <tr>
 <th>Component</th>
@@ -980,7 +1015,7 @@ per-domain gate configuration</td>
 <td>✅ Drafted for v1 individual tier</td>
 </tr>
 <tr>
-<td>Explicit &quot;No&quot; list</td>
+<td>Explicit “No” list</td>
 <td>✅ Updated for v1.6 — 5 deferred items tracked</td>
 </tr>
 <tr>
@@ -1001,7 +1036,7 @@ per-domain gate configuration</td>
 </tr>
 <tr>
 <td>Tests</td>
-<td>✅ ~7501 tests across 100+ test files (includes new collector
+<td>✅ ~7492 tests across 100+ test files (includes new collector
 tests)</td>
 </tr>
 <tr>
@@ -1019,11 +1054,15 @@ tests)</td>
 </tbody>
 </table>
 <hr />
-<h2 id="12-technical-decisions-index">12. Technical Decisions
-(Index)</h2>
+<h2 id="technical-decisions-index">12. Technical Decisions (Index)</h2>
 <p>Consolidated record of all technical decisions made during the design
 phase. Each sub-section below links to its full specification.</p>
 <table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 35%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>#</th>
@@ -1142,7 +1181,7 @@ preferences)</td>
 </tr>
 </tbody>
 </table>
-<h3 id="121-cli-design">12.1 CLI Design</h3>
+<h3 id="cli-design">12.1 CLI Design</h3>
 <pre><code>autoinfo &lt;verb&gt; [--domain &lt;domain&gt;] [--topic &lt;topic&gt;] [--source &lt;source&gt;] [flags]
 
 Verbs:    init | doctor | collect | process | summaries | kb | output | cron | domain | source | topic | status | audit | trace | cost | enduser | portal | cefr | email | keywords | knowledge | clean
@@ -1162,10 +1201,10 @@ Doctor:              autoinfo doctor</code></pre>
 flag. Agent-friendly: CLI flags map 1:1 to MCP tool parameters. Domain
 is a parameter, not a subcommand namespace.</p>
 <hr />
-<h2 id="13-the-hard-truth">13. The Hard Truth</h2>
+<h2 id="the-hard-truth">13. The Hard Truth</h2>
 <p>This document was designed to be <strong>honest</strong>. Not to make
 the project look good, but to make it <strong>actually good</strong>.
-The expectations in §3 are deliberately high — because the project&#39;s
+The expectations in §3 are deliberately high — because the project’s
 promise is ambitious.</p>
 <p>The project started from zero (v0.1, July 18 2026) and reached v1.8
 in 7 days of intensive development. Over 18K+ lines of Python, 35+
@@ -1197,40 +1236,40 @@ fallback</strong> when the SQLite index is empty (all KBStore query
 methods fall back to <code>knowledge/&lt;domain&gt;/**/*.md</code>
 scanning, providing identical dict shape to SQLite results).</p>
 <p>Some expectations that seemed easy (F07: demo source curation)
-required deep research — understanding PubMed&#39;s API, navigating CrossRef
+required deep research — understanding PubMed’s API, navigating CrossRef
 REST endpoints, knowing which journals matter for 辅助生殖. Some that
 seemed hard (F20: file-based KB) were trivially simple — a directory of
 Markdown files. The v1.1 gap-fill closed the quality-of-life gaps; v1.2
 added the major enhancement features: hybrid vector search, REST API,
 Web UI dashboard, CEFR classification, git versioning, PDF export, and
 email sending.</p>
-<p>The explicit &quot;No&quot; list (§10.3) protected the project from scope
+<p>The explicit “No” list (§10.3) protected the project from scope
 creep. The deferred items (§14) are consciously tracked for v2.0+.</p>
-<p><strong>The v1.5 pivot from &quot;builder tool&quot; to &quot;commercial
-product&quot;</strong> was the hardest change. It meant rewriting the quality
+<p><strong>The v1.5 pivot from “builder tool” to “commercial
+product”</strong> was the hardest change. It meant rewriting the quality
 philosophy (from advisory to production-grade), defining product types
 and their economics, accepting that RAW products are a loss leader for
 PROCESSED margins, and consciously deferring billing to v2. The project
-is no longer &quot;build a tool for yourself&quot; — it&#39;s &quot;build a product for
-paying customers.&quot;</p>
+is no longer “build a tool for yourself” — it’s “build a product for
+paying customers.”</p>
 <p><strong>The v1.6 delivery of 5 domain pillars (End User Lifecycle,
 Cost Governance, Data Privacy, Knowledge Lifecycle, Operational
-Observability)</strong> was the largest single release in the project&#39;s
+Observability)</strong> was the largest single release in the project’s
 history. Every gap identified in the v1.5+ analysis was closed. 17 new
 expectations were implemented across 5 new code modules
 (<code>audit.py</code>, <code>cost.py</code>, <code>logging.py</code>,
 <code>delivery_log.py</code>, <code>user_store.py</code>) and enhanced
-by 6 delivery adapter modules. The project went from &quot;commercial product
-scaffold&quot; to &quot;production-ready information delivery platform&quot; in a
+by 6 delivery adapter modules. The project went from “commercial product
+scaffold” to “production-ready information delivery platform” in a
 single development cycle.</p>
 <p>The project is not done when all tests pass. The project is done when
-the founder can say: <strong>&quot;Yes, this does what I
-wanted.&quot;</strong></p>
+the founder can say: <strong>“Yes, this does what I
+wanted.”</strong></p>
 <hr />
-<h2 id="14-remaining-gaps--future-work-post-v16">14. Remaining Gaps
-&amp; Future Work (Post v1.6)</h2>
+<h2 id="remaining-gaps-future-work-post-v1.6">14. Remaining Gaps &amp;
+Future Work (Post v1.6)</h2>
 <p>The following items represent the remaining delta between the
-founder&#39;s full vision and current implementation.</p>
+founder’s full vision and current implementation.</p>
 <blockquote>
 <p><strong>Completed in v1.4/v1.5/v1.5+ gap analysis:</strong> hard gate
 retry→block logic (G0/G4), delivery gates D1-D3, per-domain gate
@@ -1243,9 +1282,14 @@ user-defined domains.</p>
 pillars (F36-F40 End User, F41-F45 Cost, F46-F48 Data Privacy, F49-F53
 Knowledge Lifecycle, F54-F57 Observability).</p>
 </blockquote>
-<h3 id="white_check_mark-141-v16-delivery-summary">✅ 14.1 v1.6 Delivery
-Summary</h3>
+<h3 id="v1.6-delivery-summary">✅ 14.1 v1.6 Delivery Summary</h3>
 <table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 34%" />
+</colgroup>
 <thead>
 <tr>
 <th>Pillar</th>
@@ -1295,7 +1339,7 @@ enhanced <code>doctor --verbose</code>, Prometheus
 </tr>
 </tbody>
 </table>
-<h3 id="red_circle-v16-residual-gaps">🔴 v1.6+ Residual Gaps</h3>
+<h3 id="v1.6-residual-gaps">🔴 v1.6+ Residual Gaps</h3>
 <p>The eleven gaps catalogued here in the v1.6+ pass have since closed,
 all but one: the LLM fallback chain now guards every call path;
 source-type validation covers 29 types; <code>collect</code> ships
@@ -1306,6 +1350,11 @@ available through both CLI and MCP; REST API and file export are
 registered DeliveryChannels; and the <code>BaseHandler</code> ABC is in
 place. The one genuinely open item:</p>
 <table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 60%" />
+<col style="width: 24%" />
+</colgroup>
 <thead>
 <tr>
 <th>Gap</th>
@@ -1329,16 +1378,16 @@ relation string.</td>
 backup at
 <code>docs/archive/founder-expectations-pre-split.md §14</code>.</p>
 </blockquote>
-<h3 id="white_check_mark-consumer-facing-output-gaps-resolved">✅
-Consumer-Facing Output Gaps (Resolved)</h3>
+<h3 id="consumer-facing-output-gaps-resolved">✅ Consumer-Facing Output
+Gaps (Resolved)</h3>
 <p>The six consumer-facing output/delivery gaps identified on 2026-07-26
 from global information payment research (5 reports: Reuters Institute
 DNR 2025/2026, Chinese knowledge payment market data, agent-mediated
 content trends) have all been delivered:</p>
 <ul>
 <li><strong>Audio output</strong> — TTS-rendered digest/report MP3
-(<code>format=&quot;audio&quot;</code>) plus a podcast RSS channel.</li>
-<li><strong>Agent-native JSON</strong> — <code>format=&quot;agent&quot;</code>
+(<code>format="audio"</code>) plus a podcast RSS channel.</li>
+<li><strong>Agent-native JSON</strong> — <code>format="agent"</code>
 returns JSON-LD (<code>@type: KnowledgeDigest</code>).</li>
 <li><strong>RSS delivery</strong> — <code>RSSDeliveryChannel</code> is
 registered in the channel registry and schedulable.</li>
@@ -1357,11 +1406,16 @@ CLI and MCP.</li>
 <p>Cross-reference: <code>docs/dev/cross-dimensional-catalog.md</code>
 CD-032..CD-036 — 5 dimension gaps, all resolved.</p>
 </blockquote>
-<h3 id="large_blue_circle-longer-term-v20">🔵 Longer-Term (v2.0+)</h3>
+<h3 id="longer-term-v2.0">🔵 Longer-Term (v2.0+)</h3>
 <p>Stripe billing integration and the PROCESSED product template system
 (8 Jinja2 product families) are shipped and are no longer gaps. The
 remaining deferred items:</p>
 <table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 60%" />
+<col style="width: 24%" />
+</colgroup>
 <thead>
 <tr>
 <th>Gap</th>
@@ -1384,29 +1438,33 @@ product-generation tools still pending)</td>
 </tr>
 <tr>
 <td>Collaboration / teams</td>
-<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>§10.3 Explicit “No” (deferred by design)</td>
 <td>High</td>
 </tr>
 <tr>
 <td>Mobile app</td>
-<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>§10.3 Explicit “No” (deferred by design)</td>
 <td>High</td>
 </tr>
 <tr>
 <td>Citation management (BibTeX)</td>
-<td>§10.3 Explicit &quot;No&quot; (deferred by design)</td>
+<td>§10.3 Explicit “No” (deferred by design)</td>
 <td>Medium</td>
 </tr>
 <tr>
 <td>Image/video processing</td>
-<td>§10.3 Explicit &quot;No&quot; (deferred by design; video output is shipped,
+<td>§10.3 Explicit “No” (deferred by design; video output is shipped,
 media ingestion is not)</td>
 <td>High</td>
 </tr>
 </tbody>
 </table>
-<h3 id="v16-gap-analysis-metrics">v1.6 Gap Analysis Metrics</h3>
+<h3 id="v1.6-gap-analysis-metrics">v1.6 Gap Analysis Metrics</h3>
 <table>
+<colgroup>
+<col style="width: 53%" />
+<col style="width: 46%" />
+</colgroup>
 <thead>
 <tr>
 <th>Metric</th>
@@ -1490,12 +1548,12 @@ validation — see above)</td>
 <hr />
 <h2 id="references">References</h2>
 <ul>
-<li>This document — D3: Founder&#39;s expectations for AutoInfo v1
+<li>This document — D3: Founder’s expectations for AutoInfo v1
 (index)</li>
 <li><code>docs/dev/cross-dimensional-catalog.md</code> —
 <strong>Keystone</strong>: A1-A7 Pipeline × B1/B2/B3 Users — 126 cells
-(7×18 lifecycle stages); 42 catalogued gaps. The &quot;what&quot; that derives
-from the &quot;why&quot; in this document.</li>
+(7×18 lifecycle stages); 42 catalogued gaps. The “what” that derives
+from the “why” in this document.</li>
 <li><code>docs/archive/founder-expectations-pre-split.md</code> — Exact
 backup before splitting (2108 lines)</li>
 <li><code>docs/dev/specs/expectations.md</code> — Expectation Catalog

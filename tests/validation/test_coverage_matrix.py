@@ -718,8 +718,11 @@ def test_check_enduser_doc_detects_out_of_band_edit(tmp_path, spec):
     doc.write_text(cm.render_enduser_coverage_view(spec), encoding="utf-8")
     assert cm.main(["--check-enduser-doc", str(doc), "--spec", str(SPEC)]) == 0
 
+    total = cm.report_demand_stats(spec)["total"]
+    current = f"Code {cm._pct(total['code'], total['items'])}"
+    tampered = "Code 0%" if current != "Code 0%" else "Code 100%"
     doc.write_text(
-        doc.read_text(encoding="utf-8").replace("Code 90%", "Code 100%"),
+        doc.read_text(encoding="utf-8").replace(current, tampered),
         encoding="utf-8",
     )
     assert cm.main(["--check-enduser-doc", str(doc), "--spec", str(SPEC)]) == 1

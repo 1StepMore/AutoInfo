@@ -54,8 +54,6 @@ These areas carry the most risk and receive the most scrutiny:
   and AutoInfo does not write keys to config files or logs.
 - **Webhook endpoints**: incoming and outgoing webhooks use HMAC signature
   verification. Always verify signatures before trusting a payload.
-- **REST API**: the FastAPI server binds to localhost on port 8741. It has no
-  authentication by design; it must never be exposed to untrusted networks.
 - **SQLite knowledge base**: KB entries, user profiles, and cost data live in
   SQLite files. Access control, retention, and GDPR-style deletion are the
   primary protections.
@@ -68,7 +66,7 @@ These areas carry the most risk and receive the most scrutiny:
   and GitHub Actions. Major-version updates for `mcp` and `pytest` are ignored
   because both majors broke this repo before (#245, #211).
 - **Upper-bound policy**: high-risk direct dependencies carry explicit upper
-  bounds in `pyproject.toml` (`httpx`, `fastapi`, `uvicorn`, `litellm`,
+  bounds in `pyproject.toml` (`httpx`, `litellm`,
   `trafilatura`, `lxml`, `beautifulsoup4`, `sqlite-vec`, `stripe`). Both
   real-world breakages were direct-dependency major jumps caught after the fact;
   the bounds move via a dependabot bound-bump PR that must pass CI.

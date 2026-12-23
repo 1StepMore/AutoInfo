@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from autoinfo.gov.__main__ import EXIT_ENV, EXIT_OK, VERBS, main
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,6 +139,7 @@ def test_unknown_verb_is_argparse_error() -> None:
     assert excinfo.value.code == 2
 
 
+@pytest.mark.slow
 def test_status_verb_payload_and_exit(capsys: object) -> None:  # noqa: ARG001
     """cmd_status: report shape + exit 0 on a green tree (T06 coverage)."""
     rc = main(["status", "--only", "preview_smoke", "--json"])
@@ -146,6 +149,7 @@ def test_status_verb_payload_and_exit(capsys: object) -> None:  # noqa: ARG001
     assert payload["pass_total_excludes_advisory"] is True
 
 
+@pytest.mark.slow
 def test_doctor_verb_is_green(capsys: object) -> None:  # noqa: ARG001
     rc = main(["doctor", "--json"])
     assert rc == EXIT_OK

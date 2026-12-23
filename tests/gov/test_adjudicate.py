@@ -8,6 +8,7 @@ from autoinfo.gov import adjudicate as adj
 from autoinfo.gov.contract import load
 
 
+@pytest.mark.slow
 def test_readme_beats_contributing_for_mcp_tools() -> None:
     contract = load()
     data = adj.adjudicate(contract, "mcp_tools", "README.md=151,CONTRIBUTING.md=999")

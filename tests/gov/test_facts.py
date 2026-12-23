@@ -59,6 +59,7 @@ def test_tests_derive_unparsable_output_is_environment_error(
         facts_mod.tests()
 
 
+@pytest.mark.slow
 def test_derive_all_covers_every_contract_fact_in_order() -> None:
     from autoinfo.gov.contract import load
 

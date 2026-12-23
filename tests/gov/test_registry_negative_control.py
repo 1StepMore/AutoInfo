@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from autoinfo.gov import confidence as confidence_mod
 from autoinfo.gov import negative_control as negctl
 from autoinfo.gov import registry as registry_mod
@@ -17,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class TestRepoHygiene:
+    @pytest.mark.slow
     def test_no_tracked_crlf_files(self) -> None:
         """T13: `git ls-files --eol | grep -c 'i/crlf'` == 0."""
         out = subprocess.run(
@@ -59,6 +62,7 @@ class TestScriptsRegistry:
         payload = json.loads(capsys.readouterr().out.strip())
         assert payload["unregistered"] == []
 
+    @pytest.mark.slow
     def test_status_payload_carries_scripts(self, capsys: Any) -> None:
         main(["status", "--only", "preview_smoke", "--json"])
         payload = json.loads(capsys.readouterr().out.strip())
@@ -111,6 +115,7 @@ class TestNegativeControl:
 
 
 class TestConfidence:
+    @pytest.mark.slow
     def test_confidence_reaches_e3_with_evidence_on_disk(self) -> None:
         """Requires the negative-control run + platform-sha.json (recorded)."""
         data = confidence_mod.confidence(ROOT)
@@ -129,6 +134,7 @@ class TestConfidence:
         assert data["overall"] == "E2"
         assert data["dual_platform_sha"]["match"] is False
 
+    @pytest.mark.slow
     def test_confidence_verb_exit_codes(self, capsys: Any) -> None:
         rc = main(["confidence", "--json"])
         assert rc in {EXIT_OK, EXIT_RED}

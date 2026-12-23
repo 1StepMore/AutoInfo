@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from autoinfo.gov import doctor as doctor_mod
 
 
@@ -11,6 +13,7 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.slow
 def test_doctor_report_shape() -> None:
     data = doctor_mod.doctor(_repo_root())
     assert data["platform"] in {"Windows", "Linux", "Darwin"}

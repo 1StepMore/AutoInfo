@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.4](https://github.com/1StepMore/AutoInfo/compare/v1.42.3...v1.42.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **api:** 归档删 rest-api 面（冻结面 [#2](https://github.com/1StepMore/AutoInfo/issues/2) 终态）([#1200](https://github.com/1StepMore/AutoInfo/issues/1200)) ([#1201](https://github.com/1StepMore/AutoInfo/issues/1201)) ([d77c3f0](https://github.com/1StepMore/AutoInfo/commit/d77c3f07dc79d6b3c01ca4a2173482ec2a914758))
+
 ## [1.42.3](https://github.com/1StepMore/AutoInfo/compare/v1.42.2...v1.42.3) (2026-12-23)
 
 

@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.2](https://github.com/1StepMore/AutoInfo/compare/v1.42.1...v1.42.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **llm:** honor provider Retry-After on 429 retries ([#1194](https://github.com/1StepMore/AutoInfo/issues/1194)) ([#1195](https://github.com/1StepMore/AutoInfo/issues/1195)) ([d2bd2ce](https://github.com/1StepMore/AutoInfo/commit/d2bd2cef9d63f85eaeac2055f7eb8b617039dd98))
+
+
+### Documentation
+
+* **cli:** 在 README 补 autoinfo --version 自证示例（[#1007](https://github.com/1StepMore/AutoInfo/issues/1007)） ([#1176](https://github.com/1StepMore/AutoInfo/issues/1176)) ([4c8a29d](https://github.com/1StepMore/AutoInfo/commit/4c8a29d87248aecdcea902642dadcad5e498d28f))
+
 ## [1.42.1](https://github.com/1StepMore/AutoInfo/compare/v1.42.0...v1.42.1) (2026-12-21)
 
 

@@ -193,7 +193,7 @@ class TestConsumptionEvents:
         ev = ConsumptionEvent(user_id="u1", product_type="article", product_id="a1")
         assert ev.event_id
         assert ev.timestamp
-        d = ev.to_dict()
+        assert ev.to_dict()["event_id"] == ev.event_id
         again = ConsumptionEvent.from_dict({"user_id": "u1", "product_type": "article", "unknown_key": 1})
         assert again.user_id == "u1"
         assert again.product_id == ""

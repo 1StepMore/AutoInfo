@@ -18,11 +18,10 @@
 # KEYWORD classifier (the #120 C5 path); the column-digest fixture exercises
 # the entry-level `_deterministic_column_sections` path.
 #
-# Env-gating: the scenario declares `requires_env: [AUTOINFO_FAULT_INJECT]`.
-# When the seam is unavailable in the executor's environment the whole scenario
-# reports `unconfigured` (the honest state — never a fabricated pass).  The
-# subprocess sets the env var ITSELF for the child, so the assertion is
-# deterministic regardless of the ambient environment.
+# Env-gating: `requires_env: []` — the subprocess sets the seam ITSELF
+# (`os.environ["AUTOINFO_FAULT_INJECT"] = "group:fail"` for the child, restored
+# afterwards), so no ambient env is required and the assertion is deterministic
+# in any executor environment.  Same pattern as `fault-injection.yaml`.
 name: regression-grouping-degradation-honesty
 description: "Regression #120: group:fail renders the pinned 'This edition groups developments by source' marker + config-resolved keyword labels, never bare keyword headers"
 category: failure
@@ -31,8 +30,7 @@ pipeline_stage: A4
 user_level: B2.4
 regression: true
 regression_issue: "#120"
-requires_env:
-  - AUTOINFO_FAULT_INJECT
+requires_env: []
 steps:
   - name: "group:fail report renders the pinned degradation marker + config-resolved keyword labels, never bare keyword headers"
     kind: cli

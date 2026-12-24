@@ -14,7 +14,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Metric | Value |
 |--------|-------|
 | Total files | 168 |
-| Total lines | 42670 |
+| Total lines | 42667 |
 | Active files | 136 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 14 files / 10961 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 48 files / 11717 lines |
+| Category — docs/dev | 48 files / 11714 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -84,7 +84,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `demo-release-standard.md` | 43 | docs/root | active | — |
 | `dev/AutoInfo-development-brief-v4.md` | 310 | docs/dev | active | — |
 | `dev/DEBT.md` | 16 | docs/dev | active | — |
-| `dev/KNOWN_ISSUES.md` | 88 | docs/dev | active | — |
+| `dev/KNOWN_ISSUES.md` | 86 | docs/dev | active | — |
 | `dev/acceptance-framework.md` | 508 | docs/dev | active | — |
 | `dev/agent-era-doc-architecture-autoinfo.md` | 124 | docs/dev | active | reference |
 | `dev/agent-era-doc-architecture.md` | 300 | docs/dev | active | instruction |
@@ -180,7 +180,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/validation-reports/evidence-2026-08-12/ac5-report-standard.md` | 813 | validation-reports | active | — |
 | `dev/validation-reports/evidence-2026-08-12/ac5-tutorial-student.md` | 501 | validation-reports | active | — |
 | `dev/validation-reports/final-report-backup-issues-19-38.md` | 62 | validation-reports | active | — |
-| `dev/validation-scenario-contract.md` | 875 | docs/dev | active | — |
+| `dev/validation-scenario-contract.md` | 874 | docs/dev | active | — |
 | `dev/windows-setup.md` | 86 | docs/dev | active | — |
 | `dev/workflow-charter.md` | 67 | docs/dev | active | workflow-charter |
 | `dev/七阶段AI开发流程-用CodingAgent交付成品的方法论.md` | 234 | docs/dev | active | methodology |

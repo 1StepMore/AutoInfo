@@ -77,12 +77,10 @@ Quadrants: 设计边界 / 环境缺 / 数据缺 / 凭据缺.
   contract — that is model behaviour, not a parser bug. A cell reporting the old
   bare `_llm_unusable` (no tier suffix) would mean the retry tier never ran.
 
-### 3 validation scenarios stay `unconfigured` without owner-supplied BYOK keys
+### 1 validation scenario stays `unconfigured` without owner-supplied BYOK keys
 
 - **Quadrant**: 凭据缺
-- **Symptom**: in a full run with `AUTOINFO_LLM_API_KEY` configured, these 3 scenarios still report `unconfigured` (a recorded known-limit, never a red):
+- **Symptom**: in a full run with `AUTOINFO_LLM_API_KEY` configured, this scenario still reports `unconfigured` (a recorded known-limit, never a red):
   - `products-billing` — needs `STRIPE_API_KEY`
-  - `regression-grouping-degradation-honesty` — needs `AUTOINFO_FAULT_INJECT`
-  - `sources-a6-keyed` — needs `FRED_API_KEY` / `FINNHUB_API_KEY`
-- **Handling**: recorded as a declared external boundary (BYOK key not supplied); turning them green is the owner's call (supply the key).
+- **Handling**: recorded as a declared external boundary (BYOK key not supplied); turning it green is the owner's call (supply the key).
 - **Recurrence criterion**: the key is configured and the scenario still reports `unconfigured` ⇒ regression (the key-reading path broke), not a missing key.

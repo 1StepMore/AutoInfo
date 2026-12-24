@@ -35,7 +35,7 @@ What the script does per harness:
 - **codebuddy** — `codebuddy mcp add -s user -e AUTOINFO_MCP_SURFACE=workflow autoinfo -- <python> -m autoinfo.mcp.server`
   + symlinks each skill dir into `~/.codebuddy/skills/<name>`
 
-Interpreter: `$AUTOINFO_PYTHON`, else `<repo>/.venv/bin/python`, else `python3`.
+Interpreter: `$PACK_PYTHON`（兼容 `$AUTOINFO_PYTHON`）, else `<repo>/.venv/bin/python`, else `python3`.
 Skills are symlinked, not copied — one source of truth (`.opencode/skills/`).
 
 ## Other harnesses

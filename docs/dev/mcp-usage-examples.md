@@ -251,7 +251,7 @@ targeting.
 ## Run MCP-native validation
 
 ```
-1. list_validation_scenarios() → returns 184 scenarios (81 functional + 103 regression); each entry carries regression: true/false (regression entries also carry regression_issue: '#NNN')
+1. list_validation_scenarios() → returns 185 scenarios (82 functional + 103 regression); each entry carries regression: true/false (regression entries also carry regression_issue: '#NNN')
 2. run_validation_scenario(scenario="system-health") → executes steps in-process (real tool calls, real subprocesses for CLI steps), returns {success, data: {scenario, status: passed|failed|unconfigured, summary, steps}}
 3. Scenarios with requires_env (e.g. llm-gated needs AUTOINFO_LLM_API_KEY) return status "unconfigured" when env vars are missing — never silently skipped, never fake-passed. Director User must provide BYOK keys during onboarding.
 4. Steps may use llm_assert — a real LLM call judges the tool output against a natural-language assertion (semantic validation, not just structure checks)

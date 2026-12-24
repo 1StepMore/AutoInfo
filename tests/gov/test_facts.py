@@ -24,7 +24,7 @@ def test_cli_groups_counts_registered_groups() -> None:
 def test_validation_scenarios_split_matches_disk() -> None:
     split = facts_mod.validation_scenarios()
     assert split["total"] == split["functional"] + split["regression"]
-    assert split == {"total": 184, "functional": 81, "regression": 103}
+    assert split == {"total": 185, "functional": 82, "regression": 103}
 
 
 def test_demo_domains_and_adr_count_and_channels() -> None:

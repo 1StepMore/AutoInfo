@@ -103,7 +103,9 @@ def test_enum_params_total_above_baseline(result: Any) -> None:
     # across the surface; Todo 15 raised it to 55, then to 58 with the
     # asset-type / channel / graph-relation enums. Floor is the improved
     # number, so a regression that removes enums fails.
-    assert result["summary"]["enum_params_total"] >= 58
+    # 2026-12-24 (#1206): the deleted Stripe billing tools carried one enum
+    # param -> 58 becomes 57.
+    assert result["summary"]["enum_params_total"] >= 57
 
 
 def test_finite_value_params_declare_enums(result: Any) -> None:

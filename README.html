@@ -287,7 +287,7 @@ append-only audit log, per-item trace IDs, structured pipeline logs,
 Prometheus metrics, and <code>doctor</code> diagnostics.</li>
 <li><strong>Agent-native surfaces</strong> — 147 MCP tools across 35
 categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 185
-validation scenarios (81 functional + 103 regression) that execute real
+validation scenarios (82 functional + 103 regression) that execute real
 MCP/CLI calls with per-step traces.</li>
 <li><strong>Data lifecycle &amp; compliance</strong> — source ToS
 classification/tier controls, soft-delete + restore + 30-day cleanup,
@@ -733,7 +733,7 @@ remove_delivery_schedule MCP tools, cron-integrated</td>
 </tr>
 </tbody>
 </table>
-<div class="line-block">Validation scenarios | ✅ 184 scenarios (82
+<div class="line-block">Validation scenarios | ✅ 185 scenarios (82
 functional + 103 regression in
 <code>src/autoinfo/mcp/scenarios/regression/</code>,
 <code>regression: true</code> key, recursive-glob auto-load) |<br />
@@ -841,7 +841,7 @@ then:</p>
 <code>get_domain_schema("&lt;domain&gt;")</code> →
 <code>list_available_models()</code></p></li>
 <li><p><strong>Validate</strong> —
-<code>list_validation_scenarios()</code> (184 scenarios: 81 functional +
+<code>list_validation_scenarios()</code> (185 scenarios: 82 functional +
 103 regression) →
 <code>run_validation_scenario(scenario="system-health")</code></p></li>
 </ol>

@@ -1,0 +1,51 @@
+name: products-catalog
+description: "Products catalog + end-user usage: list_products, get_product, get_enduser_usage (the non-payment half of the deleted products-billing scenario)"
+category: happy_path
+pyramid_layer: component
+pipeline_stage: A7
+user_level: B1.2
+requires_env: []
+requires_domain: ["medical-research"]
+steps:
+  - name: "list_products for medical-research domain"
+    tool: list_products
+    arguments:
+      domain: medical-research
+    expect:
+      success: true
+      data_has: ["domain", "products", "count"]
+
+  - name: "get_product RAW type for medical-research"
+    tool: get_product
+    arguments:
+      domain: medical-research
+      product_type: RAW
+    expect:
+      success: true
+      data_has: ["product"]
+
+  - name: "create test user for usage tool"
+    tool: enduser_create
+    arguments:
+      user_id: scenario-test-products-catalog
+      name: "Products Catalog Test User"
+      email: "products-catalog-test@example.com"
+    expect:
+      success: true
+      data_has: ["user_id", "name"]
+
+  - name: "get_enduser_usage returns usage shape"
+    tool: get_enduser_usage
+    arguments:
+      end_user_id: scenario-test-products-catalog
+    expect:
+      success: true
+      data_has: ["end_user_id", "llm_units", "storage_mb"]
+
+  - name: "enduser_delete cleans up test user"
+    tool: enduser_delete
+    arguments:
+      user_id: scenario-test-products-catalog
+    expect:
+      success: true
+      data_has: ["deleted", "user_id"]

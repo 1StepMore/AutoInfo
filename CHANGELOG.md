@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.0](https://github.com/1StepMore/AutoInfo/compare/v1.42.7...v1.43.0) (2026-12-24)
+
+
+### Features
+
+* **agent-pack:** portable agent pack (manifest + skills + MCP wiring) for opencode/codebuddy ([#1213](https://github.com/1StepMore/AutoInfo/issues/1213)) ([01fe049](https://github.com/1StepMore/AutoInfo/commit/01fe0497d3e4564906afaa7d98a2a5b4b68c6202))
+
 ## [1.42.7](https://github.com/1StepMore/AutoInfo/compare/v1.42.6...v1.42.7) (2026-12-24)
 
 

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.5](https://github.com/1StepMore/AutoInfo/compare/v1.42.4...v1.42.5) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **docs:** record 3 BYOK-gated validation scenarios as declared boundaries ([#1204](https://github.com/1StepMore/AutoInfo/issues/1204)) ([89a20b2](https://github.com/1StepMore/AutoInfo/commit/89a20b2cd2c9c5e43e46f7ce347b4166bf84e5be))
+
 ## [1.42.4](https://github.com/1StepMore/AutoInfo/compare/v1.42.3...v1.42.4) (2026-12-23)
 
 

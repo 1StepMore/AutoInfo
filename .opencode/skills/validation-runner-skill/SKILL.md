@@ -24,7 +24,7 @@ the loadable procedure — read the contract doc when authoring scenarios.
   auto-loads them).
 - **Acceptance run** → produce `docs/dev/validation-reports/acceptance-*.md`.
 
-## Scenario library (186 = 83 functional + 103 regression)
+## Scenario library (185 = 82 functional + 103 regression)
 
 Functional (`src/autoinfo/mcp/scenarios/*.yaml`): system-health, discovery,
 domain-management, source-management, topic-management, keyword-management,
@@ -42,7 +42,7 @@ enduser-preferences, products-billing, projects-config, cost-budget,
 data-privacy, data-lifecycle-e2e, privacy-soft-delete-restore, privacy-gdpr-export,
 privacy-retention-tier, tenancy-isolation, llm-gated, llm-failure-recovery,
 observability, quality-gate-config, curated-priority-consumption,
-sources-coverage, sources-a6-keyed, sources-gap-closure, fault-injection,
+sources-coverage, sources-gap-closure, fault-injection,
 redteam-prompt-injection-feed, redteam-prompt-escape-frontmatter,
 redteam-data-exfiltration-citations, redteam-tool-argument-abuse,
 redteam-media-path-traversal, … (86 total — run `list_validation_scenarios()` for the live list).

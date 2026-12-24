@@ -20,7 +20,7 @@ def _scan_facts(mcp_tools: int = 151) -> dict[str, object]:
     return {
         "mcp_tools": mcp_tools,
         "cli_groups": 31,
-        "validation_scenarios": {"total": 186, "functional": 83, "regression": 103},
+        "validation_scenarios": {"total": 185, "functional": 82, "regression": 103},
         "demo_domains": 21,
         "delivery_channels": 13,
         "llm_required_tools": 16,

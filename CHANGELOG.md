@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.1](https://github.com/1StepMore/AutoInfo/compare/v1.43.0...v1.43.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **agent-pack:** exact MCP name match in install.sh + opencode protocol support ([#1215](https://github.com/1StepMore/AutoInfo/issues/1215)) ([b9f12d8](https://github.com/1StepMore/AutoInfo/commit/b9f12d8a59f75dc3a8043c1ec4e4ac4752c07601))
+
 ## [1.43.0](https://github.com/1StepMore/AutoInfo/compare/v1.42.7...v1.43.0) (2026-12-24)
 
 

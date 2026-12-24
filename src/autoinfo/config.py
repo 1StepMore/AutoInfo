@@ -707,13 +707,6 @@ class RestAPIConfig:
 
 
 @dataclass
-class StripeConfig:
-    """Stripe integration settings."""
-
-    webhook_secret: str = ""
-
-
-@dataclass
 class FreeTierConfig:
     """Free-tier limits (todo 11 — aligned with storefront _PRODUCT_PRICING)."""
 
@@ -833,7 +826,6 @@ class Config:
     cefr: CEFRConfig = field(default_factory=CEFRConfig)
     email: EmailConfig = field(default_factory=EmailConfig)
     rest_api: RestAPIConfig = field(default_factory=RestAPIConfig)
-    stripe: StripeConfig = field(default_factory=StripeConfig)
     free_tier: FreeTierConfig = field(default_factory=FreeTierConfig)
     vector_search: VectorSearchConfig = field(default_factory=VectorSearchConfig)
     cron: CronConfig = field(default_factory=CronConfig)
@@ -1184,7 +1176,6 @@ def _dict_to_config(raw: dict[str, Any]) -> Config:
     cefr_raw = _dict_or_empty("cefr")
     email_raw = _dict_or_empty("email")
     rest_api_raw = _dict_or_empty("rest_api")
-    stripe_raw = _dict_or_empty("stripe")
     free_tier_raw = _dict_or_empty("free_tier")
     vector_search_raw = _dict_or_empty("vector_search")
     cron_raw = _dict_or_empty("cron")
@@ -1232,9 +1223,6 @@ def _dict_to_config(raw: dict[str, Any]) -> Config:
             port=int(rest_api_raw.get("port", 8741)),
             host=str(rest_api_raw.get("host", "127.0.0.1")),
             cors_origins=parse_cors_origins(rest_api_raw.get("cors_origins")),
-        ),
-        stripe=StripeConfig(
-            webhook_secret=str(stripe_raw.get("webhook_secret", "")),
         ),
         free_tier=FreeTierConfig(
             max_domains=int(free_tier_raw.get("max_domains", 1)),
@@ -1593,9 +1581,6 @@ def config_to_dict(config: Config) -> dict[str, Any]:
         "port": config.rest_api.port,
         "host": config.rest_api.host,
         "cors_origins": list(config.rest_api.cors_origins),
-    }
-    raw["stripe"] = {
-        "webhook_secret": config.stripe.webhook_secret,
     }
     raw["free_tier"] = {
         "max_domains": config.free_tier.max_domains,

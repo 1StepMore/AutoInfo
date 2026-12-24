@@ -12,7 +12,7 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _scan_facts(mcp_tools: int = 151) -> dict[str, object]:
+def _scan_facts(mcp_tools: int = 147) -> dict[str, object]:
     """Facts for scan tests. `tests` is deliberately omitted: the live pytest
     collection count moves with every PR (6829 today), and a fact absent from
     the expected tree is simply not compared — the real `gov check` always
@@ -42,7 +42,7 @@ def test_tampered_value_is_reported_with_file_line() -> None:
     contract = load()
     facts = _scan_facts(mcp_tools=150)
     result = scan_mod.scan_markdown(contract, facts)
-    hits = [v for v in result.violations if "mcp_tools 151 != 150" in v]
+    hits = [v for v in result.violations if "mcp_tools 147 != 150" in v]
     assert hits, result.violations[:10]
     assert any(v.startswith("CONTRIBUTING.md:") for v in hits)
 

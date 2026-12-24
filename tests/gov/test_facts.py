@@ -10,7 +10,7 @@ from autoinfo.gov import facts as facts_mod
 
 
 def test_mcp_tools_matches_live_registry() -> None:
-    assert facts_mod.mcp_tools() == 151
+    assert facts_mod.mcp_tools() == 147
 
 
 def test_cli_groups_counts_registered_groups() -> None:

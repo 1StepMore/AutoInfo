@@ -1,11 +1,11 @@
 # Regression (concierge wave task 13): `autoinfo mvp init` provisions a
 # complete Concierge MVP pilot in one command and `autoinfo mvp list`
-# surfaces it — hermetically (no LLM key, no network, no Stripe).
+# surfaces it — hermetically (no LLM key, no network).
 #
 # Mechanisms under test (same contract as tests/cli/test_cli_mvp.py):
 #   - EndUserProfile provisioned with tier="premium" + status="active"
 #     DIRECTLY (check_access premium fast path reads UserProfile.tier;
-#     activate_trial would set status="trial" and hit the Stripe fallback).
+#     activate_trial would set status="trial" and leave the tier at free).
 #   - Matching premium subscription row (plan/tier/status all premium/active).
 #   - Demo domain imported into the project config (domain import
 #     --from-demo same-source logic).
@@ -67,7 +67,7 @@ steps:
       python3 -c '
       import json, sys, yaml
       from pathlib import Path
-      from autoinfo.billing import check_access
+      from autoinfo.access import check_access
       from autoinfo.user_store import get_profile, list_subscriptions
 
       profile = get_profile("u1")

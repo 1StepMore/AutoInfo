@@ -1,6 +1,6 @@
 """Workflow-level MCP surface (B3 #1182).
 
-The flat catalog stays intact (151 tools; ``_TOOL_DISPATCH`` and
+The flat catalog stays intact (147 tools; ``_TOOL_DISPATCH`` and
 ``_full_tool_list()`` are unchanged).  This module describes the default
 *advertised* surface instead: six business workflow entries plus two meta
 tools, with every catalog tool still reachable through ``workflow_call`` or
@@ -21,7 +21,7 @@ from mcp.types import Tool
 
 SURFACE_ENV = "AUTOINFO_MCP_SURFACE"
 
-# Exact membership of the 151 catalog tools, grouped into the six workflow
+# Exact membership of the 147 catalog tools, grouped into the six workflow
 # categories.  Order is meaningful: it is the order advertised in each
 # workflow's ``action`` enum and in ``workflow_discover``.  The union must
 # equal the keys of ``server._TOOL_DISPATCH`` (tests enforce this).
@@ -178,11 +178,7 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "enduser_update",
         "enduser_delete",
         "enduser_list",
-        "create_checkout_session",
-        "get_subscription_status",
-        "get_billing_summary",
         "get_enduser_usage",
-        "get_enduser_invoice",
         "list_validation_scenarios",
         "run_validation_scenario",
         "get_coverage_report",
@@ -332,7 +328,7 @@ def _call_tool() -> Tool:
     return Tool(
         name="workflow_call",
         description=(
-            "Escape hatch: call any of the 151 catalog tools directly by name with its "
+            "Escape hatch: call any of the 147 catalog tools directly by name with its "
             "arguments object. Workflow tools cannot be nested. The same permission, "
             "readonly and director-only gates apply as for a flat call."
         ),
@@ -342,7 +338,7 @@ def _call_tool() -> Tool:
                 "tool": {
                     "type": "string",
                     "description": (
-                        "Catalog tool name to call (one of the 151 registered tools)."
+                        "Catalog tool name to call (one of the 147 registered tools)."
                     ),
                 },
                 "arguments": {

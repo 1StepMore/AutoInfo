@@ -51,14 +51,6 @@ steps:
       success: true
       data_has: ["user_id", "preferences"]
 
-  - name: "get_subscription_status returns billing status"
-    tool: get_subscription_status
-    arguments:
-      end_user_id: scenario-test-enduser-prefs
-    expect:
-      success: true
-      data_has: ["end_user_id", "profile_status", "plan"]
-
   - name: "enduser_delete cleans up prefs test user"
     tool: enduser_delete
     arguments:

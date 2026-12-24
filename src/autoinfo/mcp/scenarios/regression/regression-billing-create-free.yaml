@@ -1,6 +1,6 @@
 # Regression (concierge wave task 11): `autoinfo billing create-free`
-# provisions a free-tier subscription hermetically (no LLM key, no network,
-# no Stripe) and the free-tier generation gate honours it.
+# provisions a free-tier subscription hermetically (no LLM key, no network)
+# and the free-tier generation gate honours it.
 #
 # Mechanisms under test (same contract as tests/cli/test_billing_create_free.py):
 #   - Fresh user: profile created with status="active" + exactly one free

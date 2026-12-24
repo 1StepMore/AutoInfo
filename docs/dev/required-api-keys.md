@@ -125,15 +125,6 @@ channels you actually deliver to.
 | `SOCIAL_PUBLISH_TOKEN` | Auth token for the generic `social_publish` channel. Also resolved from `${VAR}` references in channel config. | Optional. | `src/autoinfo/delivery/social.py` |
 | `SOCIAL_PUBLISH_ENDPOINT` | Custom endpoint for the `social_publish` channel. | Optional. | `src/autoinfo/delivery/social.py` |
 
-## Billing (Stripe)
-
-Only relevant if you run the subscription/billing stack.
-
-| Env Var | Purpose | Required? | Source |
-|---------|---------|-----------|--------|
-| `STRIPE_API_KEY` | Stripe secret API key for checkout, invoices, and customer management. | Optional. Required only for live billing. | `src/autoinfo/billing.py` |
-| `STRIPE_API_BASE` | Override the Stripe API base URL. Defaults to `http://localhost:12111` for local `stripe-mock` development. | Optional. | `src/autoinfo/billing.py` |
-
 ## LiteLLM provider keys
 
 AutoInfo routes LLM calls through LiteLLM. When your `llm.provider` is set to a

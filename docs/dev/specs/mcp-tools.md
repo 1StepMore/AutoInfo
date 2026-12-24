@@ -3,7 +3,7 @@
 > Extracted from `founder-expectations.md §12.11`. References: all F-numbers — every feature has a corresponding MCP tool surface.
 > **Keystone matrix:** [`docs/dev/cross-dimensional-catalog.md`](../cross-dimensional-catalog.md) — MCP tools are the B2 (Direct Agent) interface to every A1-A7 pipeline capability. The CD catalog's B2 row shows which stages have full tool coverage and which have gaps.
 
-**151 tools across 35 categories** (baseline refreshed 2026-11-06; matches live `_full_tool_list()` and `doc_inventory --check`). Phase 4 adds 1 new category (Delivery Schedule) and 4 new tools: `generate_cross_domain_report`, `add_delivery_schedule`, `list_delivery_schedules`, `remove_delivery_schedule`. v1.8.1 added `configure_llm` to the System category for agent-oriented BYOK setup, plus `simplify_content` (Simplification category, E14 CEFR-parameterized content simplification). `test_llm_connection` (System category) probes LLM connectivity through the configured fallback chain. v1.8.0 added a 12-tool batch + 1 new category (Audit): `get_tool_count`, `topic_group_add`, `topic_group_remove`, `clean_cache`, `create_kb_entry`, `knowledge_graph_export`, `cefr_batch`, `email_config`, `get_feeds`, `cost_dashboard`, `cost_allocation`, `query_audit_log`. v1.5 added 3 categories (Quality Gate Config, Product, Alert Rules). v1.6 adds 5 categories (End User, Cost, Data Privacy, Knowledge Lifecycle, Observability). v1.6.2 adds a 12-tool batch: `reindex_kb`, `find_similar_items`, `get_budget_thresholds`, `set_budget_thresholds`, `list_active_deliveries`, `get_delivery_log`, `get_billing_summary`, `get_enduser_history`, `get_enduser_products`, `get_enduser_usage`, `get_enduser_invoice`, `query_delivery_log`.
+**147 tools across 35 categories** (baseline refreshed 2026-11-06; matches live `_full_tool_list()` and `doc_inventory --check`). Phase 4 adds 1 new category (Delivery Schedule) and 4 new tools: `generate_cross_domain_report`, `add_delivery_schedule`, `list_delivery_schedules`, `remove_delivery_schedule`. v1.8.1 added `configure_llm` to the System category for agent-oriented BYOK setup, plus `simplify_content` (Simplification category, E14 CEFR-parameterized content simplification). `test_llm_connection` (System category) probes LLM connectivity through the configured fallback chain. v1.8.0 added a 12-tool batch + 1 new category (Audit): `get_tool_count`, `topic_group_add`, `topic_group_remove`, `clean_cache`, `create_kb_entry`, `knowledge_graph_export`, `cefr_batch`, `email_config`, `get_feeds`, `cost_dashboard`, `cost_allocation`, `query_audit_log`. v1.5 added 3 categories (Quality Gate Config, Product, Alert Rules). v1.6 adds 5 categories (End User, Cost, Data Privacy, Knowledge Lifecycle, Observability). v1.6.2 adds a 12-tool batch: `reindex_kb`, `find_similar_items`, `get_budget_thresholds`, `set_budget_thresholds`, `list_active_deliveries`, `get_delivery_log`, `get_billing_summary`, `get_enduser_history`, `get_enduser_products`, `get_enduser_usage`, `get_enduser_invoice`, `query_delivery_log`.
 
 ---
 
@@ -35,8 +35,8 @@
 | **Quality Gate Config** | `get_gate_config`, `set_gate_config` |
 | **Product** | `list_products`, `get_product` |
 | **Alert Rules** | `add_alert_rule`, `get_alert_rules`, `remove_alert_rule` |
-| **End User** | `send_to_enduser`, `get_enduser_history`, `get_enduser_products`, `query_delivery_log`, `get_delivery_log`, `activate_trial`, `check_trial_expiry`, `update_preferences`, `get_preferences`, `get_subscription_status`, `enduser_create`, `enduser_get`, `enduser_update`, `enduser_delete`, `enduser_list` |
-| **Cost** | `get_billing_summary`, `get_budget_thresholds`, `set_budget_thresholds`, `create_checkout_session`, `get_enduser_usage`, `get_enduser_invoice`, `cost_dashboard`, `cost_allocation` |
+| **End User** | `send_to_enduser`, `get_enduser_history`, `get_enduser_products`, `query_delivery_log`, `get_delivery_log`, `activate_trial`, `check_trial_expiry`, `update_preferences`, `get_preferences`, `enduser_create`, `enduser_get`, `enduser_update`, `enduser_delete`, `enduser_list` |
+| **Cost** | `get_budget_thresholds`, `set_budget_thresholds`, `get_enduser_usage`, `cost_dashboard`, `cost_allocation` |
 | **Data Privacy** | `soft_delete_entry` (with purge flag), `restore_entry`, `export_user_data`, `delete_user_data` |
 | **Knowledge Lifecycle** | `compare_versions`, `find_similar_items`, `merge_items`, `get_domain_decay`, `mark_stale`, `calculate_freshness_score`, `recommend_content`, `simplify_content` |
 | **Observability** | `trace_item`, `get_metrics`, `get_prometheus_metrics`, `diagnose_system` |
@@ -49,8 +49,8 @@ All tools accept `domain` parameter where applicable. Pagination (`limit`/`offse
 
 ## Default surface (B3 #1182)
 
-The 151-tool catalog is still registered (`_TOOL_DISPATCH` and
-`_full_tool_list()` are unchanged; the governance fact `mcp_tools=151` still
+The 147-tool catalog is still registered (`_TOOL_DISPATCH` and
+`_full_tool_list()` are unchanged; the governance fact `mcp_tools=147` still
 holds), but the default `tools/list` advertises 8 workflow-level entries.
 `AUTOINFO_MCP_SURFACE=full` (aliases `legacy` / `flat`) restores the flat
 catalog; read-only mode keeps its 4-tool whitelist in either mode.
@@ -118,7 +118,7 @@ row and remains reproducible. Before #588 the wire shape also carried the same
 A change to the tool surface or to the serialization moves these numbers and
 must update this baseline.
 
-*Baseline measured 2026-11-06 on `main` at 151 tools (previous: 149 on 2026-10-22, after #588).*
+*Baseline measured 2026-11-06 on `main` at 147 tools (previous: 149 on 2026-10-22, after #588).*
 
 ## Collector Handlers (30 total)
 

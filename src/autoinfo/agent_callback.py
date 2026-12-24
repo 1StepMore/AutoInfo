@@ -90,7 +90,7 @@ _OUTBOX_STATUS_PENDING = "pending"
 _OUTBOX_STATUS_DELIVERED = "delivered"
 _OUTBOX_STATUS_FAILED = "failed"
 
-# In-process counters (same pattern as billing._stripe_sync_failures).
+# In-process counters (mirrors the metrics module's counter pattern).
 _delivery_failures_total = 0
 _delivery_failures_lock = threading.Lock()
 # Serializes outbox drains so concurrent drains never double-deliver.

@@ -3222,7 +3222,7 @@ def generate_digest(
     if user_id and product_template is not None:
         product_access = getattr(product_template, "access_level", "free")
         if product_access != "free":
-            from autoinfo.billing import check_access  # noqa: PLC0415
+            from autoinfo.access import check_access  # noqa: PLC0415
 
             access_result = check_access(user_id, product_access)
             if not access_result["allowed"]:
@@ -4014,7 +4014,7 @@ def generate_report(
     if user_id and product_template is not None:
         product_access = getattr(product_template, "access_level", "free")
         if product_access != "free":
-            from autoinfo.billing import check_access  # noqa: PLC0415
+            from autoinfo.access import check_access  # noqa: PLC0415
 
             access_result = check_access(user_id, product_access)
             if not access_result["allowed"]:

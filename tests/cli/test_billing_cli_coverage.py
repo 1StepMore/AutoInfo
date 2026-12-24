@@ -1,9 +1,9 @@
 """Coverage for the billing CLI additions: ``create-free`` error/idempotency
-envelope paths and the ``summary`` failure branch (T-S-07 error envelopes).
+envelope paths (T-S-07 error envelopes).
 
 Complements ``test_billing_create_free.py`` (happy paths against the real
 user store) with the error branches that only trigger when the user store
-or the cost meter raises.
+raises.
 """
 
 from __future__ import annotations
@@ -134,15 +134,3 @@ class TestCreateFreeGlobalJsonEnvelope:
         assert payload["data"]["created"] is False
         assert payload["data"]["plan"] == "free"
         mock_create_sub.assert_not_called()
-
-
-class TestSummaryErrorBranch:
-    """``billing summary`` reports cost-meter failures with exit 1."""
-
-    @patch("autoinfo.cost.CostMeter.get_enduser_usage", side_effect=RuntimeError("usage boom"))
-    def test_usage_failure_exits_nonzero(self, mock_usage: MagicMock) -> None:
-        result = runner.invoke(main_app, ["billing", "summary", "--user-id", "iris"])
-
-        assert result.exit_code == 1, result.output
-        assert "Error: usage boom" in result.output
-        mock_usage.assert_called_once_with(end_user_id="iris", period="month")

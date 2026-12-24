@@ -2,8 +2,8 @@
 
 ``list_tools()`` hides the three director-only tools from a default agent,
 but ``get_tool_count()`` and ``health_check()`` used to report the full
-registered surface.  A default caller now sees 148 of 151; a director sees
-all 151.
+registered surface.  A default caller now sees 144 of 147; a director sees
+all 147.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import pytest
 from autoinfo.mcp import server as mcp_server
 from autoinfo.mcp.server import _handle_get_tool_count, _handle_health_check
 
-TOTAL_TOOLS = 151
+TOTAL_TOOLS = 147
 DIRECTOR_ONLY_TOOLS = 3
 
 

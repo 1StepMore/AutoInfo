@@ -399,7 +399,7 @@ def list_profiles() -> list[UserProfile]:
 
 
 # ---------------------------------------------------------------------------
-# Stripe customer ID persistence (replaces volatile billing._user_stripe_map)
+# Payment-provider customer ID persistence (legacy ledger columns)
 # ---------------------------------------------------------------------------
 
 

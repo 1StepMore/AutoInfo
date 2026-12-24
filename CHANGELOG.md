@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.6](https://github.com/1StepMore/AutoInfo/compare/v1.42.5...v1.42.6) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **validation:** drop sources-a6-keyed scenario, ungate self-injecting grouping scenario ([#1209](https://github.com/1StepMore/AutoInfo/issues/1209)) ([c20cb7b](https://github.com/1StepMore/AutoInfo/commit/c20cb7bbc94d1db46bba3928cf485aa5729e52e9))
+
 ## [1.42.5](https://github.com/1StepMore/AutoInfo/compare/v1.42.4...v1.42.5) (2026-12-24)
 
 

@@ -19,7 +19,7 @@ LLM-based structured extraction, summarization, and a queryable knowledge base.
 - **Product generation** — 8 product families (incl. premium-briefing, enterprise-briefing, magazine-digest) across Markdown/HTML/JSON/PDF/Audio/Agent/EPUB/MOBI/Audiobook/Video; digest, report, tutorial, presentation, export.
 - **Delivery & end users** — 13 delivery channels (SMTP, webhook, REST, file export, Discord, Telegram, WeChat Work/OA, DingTalk, FeiShu, RSS, social publish, push) with retry/fallback, cron schedules, per-user lifecycle/subscription, portal, and delivery logs.
 - **Cost, audit & observability** — per-domain/per-user cost metering and allocation, budget alerts, append-only audit log, per-item trace IDs, structured pipeline logs, Prometheus metrics, and `doctor` diagnostics.
-- **Agent-native surfaces** — 151 MCP tools across 35 categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 185 validation scenarios (82 functional + 103 regression) that execute real MCP/CLI calls with per-step traces.
+- **Agent-native surfaces** — 147 MCP tools across 35 categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 184 validation scenarios (81 functional + 103 regression) that execute real MCP/CLI calls with per-step traces.
 - **Data lifecycle & compliance** — source ToS classification/tier controls, soft-delete + restore + 30-day cleanup, tier-based retention, GDPR export/delete, and append-only knowledge lifecycle (TTL/freshness/decay, versioned re-collection).
 - **BYOK & LLM governance** — multi-provider via LiteLLM, per-task model routing, fallback chains, per-provider concurrency limiting with 429/5xx backoff, and a single documented default (`openrouter` + `deepseek/deepseek-chat`).
 
@@ -64,7 +64,7 @@ please open an issue with `uname -a` + the command + the output:
 | Video output | ✅ HyperFrames HTML+GSAP→MP4 (`report format="video"`): TTS narration + themed scene compositions, 36+8 themes, 6 layouts with adjacent-scene diversity; MCP `generate_report`/`generate_cross_domain_report` expose `video` |
 | Translation | ✅ LLM-based source→target |
 | Knowledge graph | ✅ Entity extraction + relation discovery |
-| MCP server | ✅ 151 tools across 35 categories |
+| MCP server | ✅ 147 tools across 35 categories |
 | Domain management | ✅ `add_domain`/`remove_domain` MCP tools, `autoinfo domain` CLI (add/list/show/remove/activate/deactivate) |
 | Webhook push | ✅ Per-item webhook notification on collection via `set_domain_webhooks`/`get_domain_webhooks` |
 | Scheduled digest | ✅ Cron-based email digest delivery (SMTP + crontab schedule) |
@@ -120,7 +120,7 @@ please open an issue with `uname -a` + the command + the output:
 | Demo domains | ✅ 21 demo domains (medical-research, ai-commercial, financial-intelligence, tech-ai-developer, language-learning, online-video, financial-news, online-education, legal-compliance, general-news, gaming, b2b, retail, plus english/french/hindi/italian/korean/portuguese/russian/spanish-learning) |
 | Delivery schedules | ✅ add_delivery_schedule, list_delivery_schedules, remove_delivery_schedule MCP tools, cron-integrated |
 
-| Validation scenarios | ✅ 185 scenarios (82 functional + 103 regression in `src/autoinfo/mcp/scenarios/regression/`, `regression: true` key, recursive-glob auto-load) |
+| Validation scenarios | ✅ 184 scenarios (81 functional + 103 regression in `src/autoinfo/mcp/scenarios/regression/`, `regression: true` key, recursive-glob auto-load) |
 | Validation execution | ✅ Per-step `timeout_seconds`; per-step `recovery_steps` + partial-pass (`min_passing`/`pass_ratio`); per-step trace (step_index/duration/arguments/trace_id + llm_meta); root-cause report (`## Blockers` / `## Per-step trace` / `## Regression failures`) |
 | Regression flywheel | ✅ `src/autoinfo/mcp/scenarios/regression/` (103 regression scenarios) + `coverage_audit.py` "Regression scenarios: N" metric + `.github/ISSUE_TEMPLATE/bug_report.md` mandatory 回归场景 field |
 
@@ -131,7 +131,7 @@ please open an issue with `uname -a` + the command + the output:
 | LLM fallback chain | ✅ Shared `llm.call_with_fallback` — every LLM call site (extraction + 17 standalone) walks `[primary] + config.llm.fallback`; an empty `provider` inherits the primary provider, an empty `api_key` inherits the primary key only on the same gateway (a cross-endpoint fallback needs its own explicit `${ENV}` key); first successful model wins; per-provider shared rate limiting (`AUTOINFO_LLM_MAX_CONCURRENCY`, default 4) + jittered 429/5xx backoff on every chain entry and all fan-out paths |
 | Dead-source detection | ✅ Semantic Scholar 429 → `SourceFailure` (fail-fast); arXiv rss/bio → rss/q-bio fix |
 | CLI module entry | ✅ `python -m autoinfo.cli` runs the same Typer app; `collect` live per-source progress printer |
-| Test suite | ✅ ~7492 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
+| Test suite | ✅ ~7432 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
 
 ## Quick Start
 
@@ -177,7 +177,7 @@ AutoInfo is agent-first: every capability is an MCP tool. Connect your agent
 1. **Health** — `health_check()` → `{status, version, tools_count}`
 2. **Discover** — `list_domains()` → `get_domain_schema("<domain>")` → `list_available_models()`
 
-3. **Validate** — `list_validation_scenarios()` (185 scenarios: 82 functional + 103 regression) → `run_validation_scenario(scenario="system-health")`
+3. **Validate** — `list_validation_scenarios()` (184 scenarios: 81 functional + 103 regression) → `run_validation_scenario(scenario="system-health")`
 
 
 Validation is the fastest way to prove the system works: each scenario makes
@@ -195,7 +195,7 @@ Non-MCP testers can smoke-test through the CLI instead: `autoinfo status` and
 ## Run the AutoInfo MCP server
 
 AutoInfo ships an MCP server (`python -m autoinfo.mcp.server`) that exposes
-151 tools over stdio. Editor configs are already committed for Cursor
+147 tools over stdio. Editor configs are already committed for Cursor
 (`.cursor/mcp.json`), OpenCode (`.opencode/mcp.json`), and Claude Desktop
 (`.claude/claude_desktop_config.json`). They all run
 `python -m autoinfo.mcp.server` and pass `AUTOINFO_LLM_API_KEY` through from
@@ -305,7 +305,7 @@ Sources (RSS/API/Web)
         ├── autoinfo summaries list | status | kb search
         ├── autoinfo output digest | report | tutorial | export
         ├── autoinfo audit | trace | cost | enduser | portal  # v1.6 new
-        └── MCP server (151 tools)
+        └── MCP server (147 tools)
 ```
 
 ## Tech Stack
@@ -314,7 +314,7 @@ Sources (RSS/API/Web)
 |-------|-----------|
 | Language | Python ≥ 3.11 |
 | CLI | typer (31 command groups) |
-| MCP server | mcp (Model Context Protocol) — 151 tools over stdio |
+| MCP server | mcp (Model Context Protocol) — 147 tools over stdio |
 | LLM layer | LiteLLM — multi-provider (OpenRouter, OpenAI-compatible, Ollama, Azure) via BYOK |
 | Storage | SQLite + FTS5 (keyword search) + sqlite-vec (vector embeddings) |
 | KB files | Markdown + python-frontmatter, git-versioned |
@@ -375,7 +375,7 @@ autoinfo serve --agent               # Read-only MCP server over stdio (4 read-o
 autoinfo mvp init|list               # Concierge MVP pilots: provision pilot users + first product
 ```
 
-## MCP Tools (151)
+## MCP Tools (147)
 
 | Category | Tools |
 |----------|-------|
@@ -406,8 +406,8 @@ autoinfo mvp init|list               # Concierge MVP pilots: provision pilot use
 | **Quality Gate Config** | get_gate_config, set_gate_config |
 | **Product** | list_products, get_product |
 | **Alert Rules** | add_alert_rule, get_alert_rules, remove_alert_rule |
-| **End User** | enduser_create, enduser_get, enduser_update, enduser_delete, enduser_list, send_to_enduser, get_enduser_history, get_enduser_products, query_delivery_log, get_delivery_log, activate_trial, check_trial_expiry, update_preferences, get_preferences, get_subscription_status |
-| **Cost** | get_billing_summary, get_budget_thresholds, set_budget_thresholds, create_checkout_session, get_enduser_usage, get_enduser_invoice, cost_dashboard, cost_allocation |
+| **End User** | enduser_create, enduser_get, enduser_update, enduser_delete, enduser_list, send_to_enduser, get_enduser_history, get_enduser_products, query_delivery_log, get_delivery_log, activate_trial, check_trial_expiry, update_preferences, get_preferences |
+| **Cost** | get_budget_thresholds, set_budget_thresholds, get_enduser_usage, cost_dashboard, cost_allocation |
 | **Data Privacy** | soft_delete_entry (with purge flag), restore_entry, export_user_data, delete_user_data |
 | **Knowledge Lifecycle** | compare_versions, find_similar_items, merge_items, get_domain_decay, mark_stale, calculate_freshness_score, recommend_content, simplify_content |
 | **Observability** | trace_item, get_metrics, get_prometheus_metrics, diagnose_system |

@@ -60,9 +60,3 @@ steps:
   expect:
     success: true
   tool: _cli
-- name: billing summary
-  kind: cli
-  command: autoinfo billing summary --user-id testuser --json
-  expect:
-    success: true
-  tool: _cli

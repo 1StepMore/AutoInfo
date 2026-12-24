@@ -5,7 +5,7 @@ Covers:
 - ``"column"`` is a valid report type (``_VALID_REPORT_TYPES``)
 - ``generate_report(report_type="column", user_id=..., product_template=column_row)``
   hits the G15 freemium gate and returns the blocked (access denied) message
-  for a non-subscriber — via the real ``billing.check_access`` (no LLM key
+  for a non-subscriber — via the real ``access.check_access`` (no LLM key
   needed; the gate runs before any LLM work)
 - ``generate_report(report_type="column")`` without ``user_id`` renders
   normally (free path — LLM mocked)
@@ -153,7 +153,7 @@ class TestColumnG15Gate:
     def test_nonsubscriber_gets_blocked_message(self) -> None:
         """A non-subscriber receives the G15 access-denied message, not content.
 
-        Runs the real ``billing.check_access`` with a non-existent user — no
+        Runs the real ``access.check_access`` with a non-existent user — no
         API key and no LLM calls needed because the gate runs first.
         """
         result = _call_report(

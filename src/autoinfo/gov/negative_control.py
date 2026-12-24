@@ -93,11 +93,11 @@ def case_facts_drift(root: Path) -> dict[str, Any]:
     try:
         target = worktree / "CONTRIBUTING.md"
         original = target.read_text(encoding="utf-8")
-        tampered = original.replace("151 MCP tools", "150 MCP tools", 1)
+        tampered = original.replace("147 MCP tools", "146 MCP tools", 1)
         evidence["broke"] = tampered != original
         target.write_text(tampered, encoding="utf-8", newline="\n")
         rc, out = _gov(worktree, "check", "--json")
-        evidence["turned_red"] = rc == 1 and "mcp_tools 150 != 151" in out
+        evidence["turned_red"] = rc == 1 and "mcp_tools 146 != 147" in out
         target.write_text(original, encoding="utf-8", newline="\n")
         rc, _ = _gov(worktree, "check", "--json")
         evidence["restored"] = rc == 0

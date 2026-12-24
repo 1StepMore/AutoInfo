@@ -1,6 +1,6 @@
 """Default workflow MCP surface (B3 #1182).
 
-The flat catalog (151 tools, ``_TOOL_DISPATCH``) is unchanged; the default
+The flat catalog (147 tools, ``_TOOL_DISPATCH``) is unchanged; the default
 ``list_tools()`` advertises 8 workflow entries instead.  These tests run with
 ``AUTOINFO_MCP_SURFACE=workflow`` via the conftest autouse fixture (marker
 ``mcp_workflow_surface``); the legacy flat-catalog regressions keep ``full``.
@@ -67,7 +67,7 @@ async def test_default_surface_lists_eight_workflow_tools() -> None:
 def test_categories_partition_the_catalog() -> None:
     assert len(CATEGORIES) == 6
     flat = [name for names in CATEGORIES.values() for name in names]
-    assert len(flat) == 151
+    assert len(flat) == 147
     assert len(set(flat)) == len(flat), "a catalog tool appears in two categories"
     assert set(flat) == set(mcp_server._TOOL_DISPATCH)
     assert set(flat) == {tool.name for tool in mcp_server._full_tool_list()}
@@ -162,11 +162,11 @@ async def test_full_surface_restores_flat_catalog(
 ) -> None:
     monkeypatch.setenv("AUTOINFO_MCP_SURFACE", "full")
     monkeypatch.setenv("AUTOINFO_ACTOR", "director")
-    assert len(await mcp_server.list_tools()) == 151
+    assert len(await mcp_server.list_tools()) == 147
 
     monkeypatch.delenv("AUTOINFO_ACTOR", raising=False)
     monkeypatch.delenv("AUTOINFO_DIRECTOR_ACTORS", raising=False)
-    assert len(await mcp_server.list_tools()) == 148
+    assert len(await mcp_server.list_tools()) == 144
 
 
 # ---------------------------------------------------------------------------
@@ -178,8 +178,8 @@ async def test_tool_count_in_workflow_mode() -> None:
     tools = await mcp_server.list_tools()
     counts = mcp_server._handle_get_tool_count()
     assert counts["tools_count"] == len(tools) == 8
-    assert counts["tools_total"] == 151
-    assert counts["tools_hidden"] == 143
+    assert counts["tools_total"] == 147
+    assert counts["tools_hidden"] == 139
     assert counts["tools_count"] + counts["tools_hidden"] == counts["tools_total"]
     assert counts["surface"] == "workflow"
     assert counts["categories"] == 6
@@ -214,9 +214,9 @@ async def test_workflow_discover_categories(monkeypatch: pytest.MonkeyPatch) -> 
     assert envelope["success"] is True
     data = envelope["data"]
     assert data["surface"] == "workflow"
-    assert data["catalog_tools"] == 151
+    assert data["catalog_tools"] == 147
     assert len(data["categories"]) == 6
-    assert sum(category["tool_count"] for category in data["categories"]) == 151
+    assert sum(category["tool_count"] for category in data["categories"]) == 147
 
 
 async def test_workflow_discover_schema_matches_catalog() -> None:

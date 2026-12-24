@@ -94,24 +94,6 @@ class TestBillingCreateFree:
             "allow_custom": False,
         }
 
-    def test_summary_shows_free_plan_with_limits(self, runner, user_db) -> None:
-        """get_subscription_status reports plan=free for the provisioned user."""
-        create = runner.invoke(
-            main_app, ["billing", "create-free", "--user-id", "erin"]
-        )
-        assert create.exit_code == 0, f"STDERR: {create.output}"
-
-        from autoinfo.billing import get_subscription_status
-
-        status = get_subscription_status("erin")
-        assert status["plan"] == "free"
-
-        summary = runner.invoke(
-            main_app, ["billing", "summary", "--user-id", "erin"]
-        )
-        assert summary.exit_code == 0, f"STDERR: {summary.output}"
-        assert "free" in summary.output
-
     def test_rejects_empty_user_id(self, runner, user_db) -> None:
         result = runner.invoke(main_app, ["billing", "create-free", "--user-id", ""])
         assert result.exit_code != 0

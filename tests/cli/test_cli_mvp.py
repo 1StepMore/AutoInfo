@@ -6,13 +6,13 @@ Covers the acceptance contract from
 - ``mvp init --user u1 --domain medical-research --product digest
   --frequency weekly`` provisions the full pilot in a temp project:
   EndUserProfile with ``profile.tier == "premium"`` + status ``active``
-  (check_access premium fast path reads UserProfile.tier — billing.py:736),
+  (check_access premium fast path reads UserProfile.tier — access.py),
   a matching premium subscription, the demo domain config imported, and
   ``mvp/u1/`` containing the product file, ``01-QA-GATES/gate-report-<product>``
   (md+json), ``SOURCES.md``, ``README-给试点用户.md``, provenance and
   user.json placeholder metadata.
 - ``check_access(premium)`` returns ``allowed=True`` for the provisioned
-  user — no Stripe, no trial status.
+  user — no trial status.
 - ``mvp list`` shows the pilot table (user/domain/product/frequency/
   generated/generated_at/gate) plus subscription status and latest path.
 - Idempotency: a second init does not duplicate profile/subscription/
@@ -35,7 +35,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from autoinfo.billing import check_access
+from autoinfo.access import check_access
 from autoinfo.cli import app as main_app
 from autoinfo.user_store import (
     get_profile,
@@ -123,7 +123,7 @@ class TestMvpInitHappyPath:
         # profile.tier — mvp must provision tier="premium" directly.
         assert profile.tier == "premium"
         assert profile.status == "active", (
-            "bare activate_trial sets status=trial which the Stripe fallback "
+            "bare activate_trial sets status=trial which the premium gate "
             "rejects; mvp must provision status=active"
         )
 

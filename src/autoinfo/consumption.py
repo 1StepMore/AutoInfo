@@ -366,7 +366,7 @@ class ConsumptionStore:
         article_id:
             Article identifier (auto-generated or KB entry ID).
         payment_intent_id:
-            Stripe PaymentIntent ID from the checkout session.
+            Payment-provider intent ID recorded with the entitlement.
 
         Returns
         -------

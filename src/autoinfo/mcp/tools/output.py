@@ -765,7 +765,7 @@ def _handle_list_output_templates(domain: str = "", user_id: str | None = None) 
     whose ``access_level`` is accessible to the user are returned.
     When *user_id* is ``None``, all templates are returned (backward compatible).
     """
-    from autoinfo.billing import check_access
+    from autoinfo.access import check_access
     from autoinfo.output import list_output_templates as _list_output_templates
 
     result = _list_output_templates(domain=domain)

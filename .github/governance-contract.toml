@@ -139,6 +139,10 @@ path = "CHANGELOG.md"
 reason = "release history; numbers were true at each release"
 
 [[scan.exclude]]
+path = "docs/dev/agent-era-doc-architecture.md"
+reason = "portable playbook carried byte-identical across participating repos; its '151 tools' line is an illustrative example of the drift-check mechanism, not a restatement of this repo's count"
+
+[[scan.exclude]]
 path = "tests/TRIAGE.md"
 reason = "failure-triage record; values were true at recording time; the known-red budget block is parsed by gov sources, not count-scanned"
 

@@ -285,9 +285,9 @@ logs.</li>
 per-domain/per-user cost metering and allocation, budget alerts,
 append-only audit log, per-item trace IDs, structured pipeline logs,
 Prometheus metrics, and <code>doctor</code> diagnostics.</li>
-<li><strong>Agent-native surfaces</strong> — 151 MCP tools across 35
-categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 186
-validation scenarios (83 functional + 103 regression) that execute real
+<li><strong>Agent-native surfaces</strong> — 147 MCP tools across 35
+categories, 31 CLI groups, read-only MCP mode (4-tool subset), and 185
+validation scenarios (81 functional + 103 regression) that execute real
 MCP/CLI calls with per-step traces.</li>
 <li><strong>Data lifecycle &amp; compliance</strong> — source ToS
 classification/tier controls, soft-delete + restore + 30-day cleanup,
@@ -475,7 +475,7 @@ expose <code>video</code></td>
 </tr>
 <tr>
 <td>MCP server</td>
-<td>✅ 151 tools across 35 categories</td>
+<td>✅ 147 tools across 35 categories</td>
 </tr>
 <tr>
 <td>Domain management</td>
@@ -733,7 +733,7 @@ remove_delivery_schedule MCP tools, cron-integrated</td>
 </tr>
 </tbody>
 </table>
-<div class="line-block">Validation scenarios | ✅ 186 scenarios (83
+<div class="line-block">Validation scenarios | ✅ 184 scenarios (82
 functional + 103 regression in
 <code>src/autoinfo/mcp/scenarios/regression/</code>,
 <code>regression: true</code> key, recursive-glob auto-load) |<br />
@@ -783,7 +783,7 @@ Dead-source detection | ✅ Semantic Scholar 429 →
 |<br />
 CLI module entry | ✅ <code>python -m autoinfo.cli</code> runs the same
 Typer app; <code>collect</code> live per-source progress printer |<br />
-Test suite | ✅ ~7492 tests collected + 38 governance tests (tests/gov/)
+Test suite | ✅ ~7432 tests collected + 38 governance tests (tests/gov/)
 (incl. validation wave E1-E9 scenarios + regression suite + #141-#164
 regression guards + kb-curation wave + hermetic config-seam fixes +
 llm-concurrency wave + baseline-aware coverage-gate tests +
@@ -841,7 +841,7 @@ then:</p>
 <code>get_domain_schema("&lt;domain&gt;")</code> →
 <code>list_available_models()</code></p></li>
 <li><p><strong>Validate</strong> —
-<code>list_validation_scenarios()</code> (186 scenarios: 83 functional +
+<code>list_validation_scenarios()</code> (184 scenarios: 81 functional +
 103 regression) →
 <code>run_validation_scenario(scenario="system-health")</code></p></li>
 </ol>
@@ -1089,7 +1089,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href=
 <span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> agent-callback add<span class="kw">|</span><span class="ex">list</span><span class="kw">|</span><span class="ex">remove</span>  <span class="co"># Agent push callbacks (MCP parity)</span></span>
 <span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> serve <span class="at">--agent</span>               <span class="co"># Read-only MCP server over stdio (4 read-only tools)</span></span>
 <span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="ex">autoinfo</span> mvp init<span class="kw">|</span><span class="ex">list</span>               <span class="co"># Concierge MVP pilots: provision pilot users + first product</span></span></code></pre></div>
-<h2 id="mcp-tools-151">MCP Tools (151)</h2>
+<h2 id="mcp-tools-147">MCP Tools (147)</h2>
 <table>
 <colgroup>
 <col style="width: 58%" />
@@ -1239,13 +1239,11 @@ archive_project</td>
 <td>enduser_create, enduser_get, enduser_update, enduser_delete,
 enduser_list, send_to_enduser, get_enduser_history,
 get_enduser_products, query_delivery_log, get_delivery_log,
-activate_trial, check_trial_expiry, update_preferences, get_preferences,
-get_subscription_status</td>
+activate_trial, check_trial_expiry, update_preferences, get_preferences</td>
 </tr>
 <tr>
 <td><strong>Cost</strong></td>
-<td>get_billing_summary, get_budget_thresholds, set_budget_thresholds,
-create_checkout_session, get_enduser_usage, get_enduser_invoice,
+<td>get_budget_thresholds, set_budget_thresholds, get_enduser_usage,
 cost_dashboard, cost_allocation</td>
 </tr>
 <tr>

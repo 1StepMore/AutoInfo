@@ -401,7 +401,7 @@ class UserProfile:
     last_login_at: str = ""
     preferences: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
-    # Stripe billing fields
+    # Legacy payment-provider identifiers (retained for schema compatibility)
     stripe_customer_id: str = ""
     stripe_subscription_id: str = ""
 

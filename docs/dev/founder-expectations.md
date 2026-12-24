@@ -288,8 +288,8 @@ This is the standard. Everything else — tests, architecture, source curation �
 | True Test | ✅ 13-point agent-verifiable checklist — all pass |
 | Code implementation | ✅ ~18K+ lines Python, 35+ modules |
 | Demo source curation | ✅ 7 curated sources shipped with library metadata |
-| Tests | ✅ ~7492 tests across 100+ test files (includes new collector tests) |
-| MCP tools | ✅ 151 tools across 35 categories |
+| Tests | ✅ ~7432 tests across 100+ test files (includes new collector tests) |
+| MCP tools | ✅ 147 tools across 35 categories |
 | Technical decisions | ✅ 34 categories documented, all implemented |
 | CLI commands | ✅ 31 command groups |
 
@@ -453,7 +453,7 @@ Stripe billing integration and the PROCESSED product template system (8 Jinja2 p
 - `docs/dev/specs/delivery.md` — Output generation, delivery channels, error recovery, end user lifecycle
 - `docs/dev/specs/operations.md` — Cost governance, data privacy, knowledge lifecycle, observability
 - `docs/dev/specs/market-positioning.md` — Priority matrix, competitive landscape, pricing, personas
-- `docs/dev/specs/mcp-tools.md` — Complete MCP tool inventory (151 tools, 35 categories)
+- `docs/dev/specs/mcp-tools.md` — Complete MCP tool inventory (147 tools, 35 categories)
 - `docs/dev/specs/data-models.md` — Consolidated data model schemas
 - `docs/dev/specs/user-lifecycle-definition.md` — **Root spec**: B1/B2/B3 user types and complete lifecycle definitions
 - `docs/dev/specs/multi-tenancy-auth.md` — Multi-tenancy, authentication, rate limiting, admin dashboard (architectural design; deferred until SSE transport)

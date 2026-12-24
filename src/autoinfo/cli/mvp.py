@@ -5,13 +5,11 @@
 1. **EndUserProfile + Subscription** — the profile is provisioned with
    ``tier="premium"`` / ``status="active"`` DIRECTLY
    (:func:`autoinfo.user_store.create_profile`).  The premium fast path of
-   :func:`autoinfo.billing.check_access` reads ``UserProfile.tier``
-   (billing.py:736-750), NOT the subscription tier — so a
-   ``tier="premium"``/``status="active"`` profile grants premium access
-   with NO Stripe dependency.  A bare
-   :func:`autoinfo.user_store.activate_trial` would set ``status="trial"``
-   and fall through to the Stripe fallback (rejected without Stripe) — it
-   is deliberately NOT used here.  A matching premium subscription row is
+   :func:`autoinfo.access.check_access` reads ``UserProfile.tier`` — so a
+   ``tier="premium"``/``status="active"`` profile grants premium access.
+   A bare :func:`autoinfo.user_store.activate_trial` would only set
+   ``status="trial"`` and leave the tier untouched, so it is deliberately
+   NOT used here.  A matching premium subscription row is
    created alongside.
 2. **Demo domain import** — reuses ``domain.py`` ``import_cmd`` (the
    ``import --from-demo`` source of truth) so the pilot domain config is
@@ -35,7 +33,7 @@ product path.  Every step of ``init`` is idempotent: re-running prints a
 clear ``already exists`` message and creates no duplicates.
 
 Must NOT (plan todo 13): no trial reminders, no email delivery, no
-scheduling, no Stripe, no external channel delivery, no LLM/network calls.
+scheduling, no external channel delivery, no LLM/network calls.
 """
 
 from __future__ import annotations
@@ -394,7 +392,7 @@ def init(
 ) -> None:
     """Provision a Concierge MVP pilot end-to-end (idempotent).
 
-    Creates the premium end-user profile + subscription (no Stripe), imports
+    Creates the premium end-user profile + subscription, imports
     the demo domain config, generates the first product via the hermetic
     seam, and writes the ``mvp/<user>/`` delivery directory: product,
     ``01-QA-GATES/`` reports, ``SOURCES.md``, ``README-给试点用户.md``,
@@ -471,7 +469,7 @@ def init(
             f"(tier={profile.tier}, status={profile.status}) — skipping."
         )
 
-    # --- (3) Premium subscription (no Stripe) -------------------------------
+    # --- (3) Premium subscription -------------------------------------------
     sub = next(
         (s for s in list_subscriptions(user) if s.plan == "premium" and s.tier == "premium"),
         None,

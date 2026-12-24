@@ -120,7 +120,6 @@ def _cases(tmp_path: Path) -> list[tuple[str, list[str]]]:
         ("keywords", ["keywords", "list", "--domain", "medical-research"]),
         ("clean", ["clean", "--collections", "--dry-run"]),
         ("cost", ["cost", "dashboard", "--period", "week"]),
-        ("billing", ["billing", "summary", "--user-id", "parity-user"]),
         ("enduser", ["enduser", "list"]),
         ("portal", ["portal", "history", "--user", "parity-user"]),
         ("trace", ["trace", "deadbeef"]),

@@ -1,6 +1,6 @@
 """MCP server — exposes AutoInfo capabilities as MCP tools over stdio.
 
-This is the primary agent-facing interface for AutoInfo. The catalog is 151
+This is the primary agent-facing interface for AutoInfo. The catalog is 147
 tools across 35 categories (the full catalog lives in the README "MCP Tools"
 table), but the default ``list_tools()`` advertises only 8 workflow-level
 entries: six category workflows plus ``workflow_discover`` / ``workflow_call``
@@ -219,7 +219,7 @@ def _decorate_tools(tools: list[Tool]) -> list[Tool]:
 
     ``outputSchema`` is deliberately not attached: the canonical envelope is
     documented once (ADR 0010, ``docs/dev/specs/mcp-tools.md``) instead of
-    being repeated on all 151 tools.  Per-tool schemas are a follow-up (#581).
+    being repeated on all 147 tools.  Per-tool schemas are a follow-up (#581).
     """
     for tool in tools:
         _inject_param_aliases(tool)
@@ -524,7 +524,7 @@ def _envelope_result(
 
 
 # #581 phase 2: data-driven dispatch.  Handler + invocation mode, in the
-# same category order as the former if/elif chain (151 tools).  Keep this
+# same category order as the former if/elif chain (147 tools).  Keep this
 # table in lock-step with ``_full_tool_list`` (enforced by
 # tests/mcp/test_tool_dispatch_registry.py).
 _TOOL_DISPATCH: dict[str, tuple[str, str]] = {
@@ -706,13 +706,8 @@ _TOOL_DISPATCH: dict[str, tuple[str, str]] = {
     "enduser_update": ("_handle_enduser_update", "kwargs"),
     "enduser_delete": ("_handle_enduser_delete", "kwargs"),
     "enduser_list": ("_handle_enduser_list", "noargs"),
-    # -- Stripe Billing (3) ------------------------------------------------
-    "create_checkout_session": ("_handle_create_checkout_session", "kwargs"),
-    "get_subscription_status": ("_handle_get_subscription_status", "kwargs"),
-    "get_billing_summary": ("_handle_get_billing_summary", "kwargs"),
-    # -- Usage-based Billing (G16 — 2) -----------------------------------
+    # -- Usage-based Billing (G16 — 1) -----------------------------------
     "get_enduser_usage": ("_handle_get_enduser_usage", "kwargs"),
-    "get_enduser_invoice": ("_handle_get_enduser_invoice", "kwargs"),
     # -- Agent Callbacks (3) --------------------------------------------
     "set_agent_callback": ("_handle_set_agent_callback", "kwargs"),
     "list_agent_callbacks": ("_handle_list_agent_callbacks", "noargs"),
@@ -1011,23 +1006,14 @@ from autoinfo.mcp.tools.enduser_billing import _handle_activate_trial as _handle
 from autoinfo.mcp.tools.enduser_billing import (
     _handle_check_trial_expiry as _handle_check_trial_expiry,
 )
-from autoinfo.mcp.tools.enduser_billing import (
-    _handle_create_checkout_session as _handle_create_checkout_session,
-)
 from autoinfo.mcp.tools.enduser_billing import _handle_enduser_create as _handle_enduser_create
 from autoinfo.mcp.tools.enduser_billing import _handle_enduser_delete as _handle_enduser_delete
 from autoinfo.mcp.tools.enduser_billing import _handle_enduser_get as _handle_enduser_get
 from autoinfo.mcp.tools.enduser_billing import _handle_enduser_list as _handle_enduser_list
 from autoinfo.mcp.tools.enduser_billing import _handle_enduser_update as _handle_enduser_update
-from autoinfo.mcp.tools.enduser_billing import (
-    _handle_get_billing_summary as _handle_get_billing_summary,
-)
 from autoinfo.mcp.tools.enduser_billing import _handle_get_delivery_log as _handle_get_delivery_log
 from autoinfo.mcp.tools.enduser_billing import (
     _handle_get_enduser_history as _handle_get_enduser_history,
-)
-from autoinfo.mcp.tools.enduser_billing import (
-    _handle_get_enduser_invoice as _handle_get_enduser_invoice,
 )
 from autoinfo.mcp.tools.enduser_billing import (
     _handle_get_enduser_products as _handle_get_enduser_products,
@@ -1036,9 +1022,6 @@ from autoinfo.mcp.tools.enduser_billing import (
     _handle_get_enduser_usage as _handle_get_enduser_usage,
 )
 from autoinfo.mcp.tools.enduser_billing import _handle_get_preferences as _handle_get_preferences
-from autoinfo.mcp.tools.enduser_billing import (
-    _handle_get_subscription_status as _handle_get_subscription_status,
-)
 from autoinfo.mcp.tools.enduser_billing import (
     _handle_list_active_deliveries as _handle_list_active_deliveries,
 )

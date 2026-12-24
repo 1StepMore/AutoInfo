@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.42.7](https://github.com/1StepMore/AutoInfo/compare/v1.42.6...v1.42.7) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **billing:** archive-delete the Stripe payment surface ([#1206](https://github.com/1StepMore/AutoInfo/issues/1206)) ([#1211](https://github.com/1StepMore/AutoInfo/issues/1211)) ([24afac4](https://github.com/1StepMore/AutoInfo/commit/24afac492a583ed1ef743bc720d277e4c1f33800))
+
 ## [1.42.6](https://github.com/1StepMore/AutoInfo/compare/v1.42.5...v1.42.6) (2026-12-24)
 
 

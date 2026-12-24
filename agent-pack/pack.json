@@ -1,0 +1,19 @@
+{
+  "schema": "agent-pack/1",
+  "name": "autoinfo",
+  "version": "1.0.0",
+  "description": "AutoInfo — agent-oriented information tracking platform. One portable agent pack: entry doc + skills (progressive disclosure) + MCP server config, installable into any harness that supports MCP + Agent Skills.",
+  "entry": {
+    "read_first": "AGENTS.md",
+    "skills_dir": ".opencode/skills"
+  },
+  "mcp": {
+    "name": "autoinfo",
+    "transport": "stdio",
+    "command": ["python3", "-m", "autoinfo.mcp.server"],
+    "env": {
+      "AUTOINFO_MCP_SURFACE": "workflow"
+    }
+  },
+  "harnesses": ["opencode", "codebuddy"]
+}

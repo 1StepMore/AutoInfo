@@ -2,6 +2,15 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.2](https://github.com/1StepMore/AutoInfo/compare/v1.43.1...v1.43.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **mcp:** batch_run accepts batch_size to bound processing phase ([#1203](https://github.com/1StepMore/AutoInfo/issues/1203)) ([#1217](https://github.com/1StepMore/AutoInfo/issues/1217)) ([cd8aa76](https://github.com/1StepMore/AutoInfo/commit/cd8aa76c507a81f1bcf3a28bcad7ef696bf275ad))
+* **quality-gate:** fix C4/H2/H3 false positives (danda, quotes, URL slugs, em-dash) + skip non-domain outputs dirs ([#1218](https://github.com/1StepMore/AutoInfo/issues/1218)) ([#1219](https://github.com/1StepMore/AutoInfo/issues/1219)) ([617ff7d](https://github.com/1StepMore/AutoInfo/commit/617ff7dfeb55c580947bd1a74c6a355c5a6ad7ed))
+* **scenarios:** raise perf-latency digest bound to 240s + pin model (perf-latency, [#1136](https://github.com/1StepMore/AutoInfo/issues/1136)) ([#1220](https://github.com/1StepMore/AutoInfo/issues/1220)) ([0f981a6](https://github.com/1StepMore/AutoInfo/commit/0f981a6b9c7b9bd4c4177765c0d0955e98648567))
+
 ## [1.43.1](https://github.com/1StepMore/AutoInfo/compare/v1.43.0...v1.43.1) (2026-12-24)
 
 

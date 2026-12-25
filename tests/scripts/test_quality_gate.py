@@ -308,6 +308,59 @@ def test_c4_line_ending_in_citation_paren_passes() -> None:
     assert qg.find_truncated_lines(line) == []
 
 
+def test_c4_hindi_danda_terminal_not_truncated() -> None:
+    # Issue #1218: Devanagari danda (।, U+0964) is a sentence terminator.
+    line = (
+        "यह एक लंबा हिंदी वाक्य है जो अस्सी वर्णों से अधिक लंबा है और "
+        "देवनागरी दंड से समाप्त होता है इसलिए इसे काटा नहीं जाना चाहिए।"
+    )
+    assert len(line) >= 80
+    assert qg.find_truncated_lines(line) == []
+
+
+def test_c4_terminal_punct_before_closing_quote_not_truncated() -> None:
+    # Issue #1218: closing quote after terminal punctuation should not trigger C4.
+    line = (
+        "The broadcaster aired a documentary episode that was titled "
+        "exactly as follows in the evening schedule: 'Spin Wars.'"
+    )
+    assert len(line) >= 80
+    assert qg.find_truncated_lines(line) == []
+
+
+def test_c4_bold_label_colon_outside_not_truncated() -> None:
+    # Issue #1218: "**Prerequisites**: ..." (colon outside bold) is metadata.
+    line = (
+        "**Prerequisites**: Basic understanding of machine learning concepts "
+        "and familiarity with Python programming language recommended"
+    )
+    assert len(line) >= 80
+    assert qg.find_truncated_lines(line) == []
+
+
+def test_c4_real_truncation_still_detected_canary() -> None:
+    # Canary: a genuinely truncated 80-250 char line must still be flagged.
+    line = (
+        "This is a deliberately truncated sentence that never finishes with "
+        "any punctuation and keeps going past eighty characters into grey zone"
+    )
+    defects = qg.find_truncated_lines(line)
+    assert len(defects) == 1
+    assert defects[0].startswith("C4 truncated line")
+
+
+def test_c4_truncated_summary_label_still_detected() -> None:
+    # Canary (issue #1218): **Summary**: is a content label; truncation must be flagged.
+    line = (
+        "**Summary**: La Fundación Disenso, vinculada al partido Vox y presidida "
+        "por Santiago Abascal,公公公公公公公公公公公公"
+    )
+    assert len(line) >= 80
+    defects = qg.find_truncated_lines(line)
+    assert len(defects) == 1
+    assert defects[0].startswith("C4 truncated line")
+
+
 # ---------------------------------------------------------------------------
 # C5 source integrity
 # ---------------------------------------------------------------------------
@@ -584,6 +637,57 @@ def test_main_json_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert "TODO" in out
 
 
+def test_main_skips_unknown_outputs_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Issue #1218: outputs/<dir> not in configured domains is skipped (not IO).
+    monkeypatch.setattr(qg, "_configured_domain_names", lambda root=None: {"known-domain"})
+    unknown = tmp_path / "outputs" / "unknown-dir"
+    unknown.mkdir(parents=True)
+    (unknown / "x.md").write_text("short", encoding="utf-8")  # would be F1 if scanned
+    rc = qg.main([str(unknown)])
+    assert rc == 0
+    err = capsys.readouterr().err
+    assert "SKIP non-domain outputs dir: unknown-dir" in err
+
+
+def test_main_skips_unknown_outputs_dir_without_md(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Issue #1218: capability-matrix style dir (subdirs only, no .md) must not be IO.
+    monkeypatch.setattr(qg, "_configured_domain_names", lambda root=None: {"known-domain"})
+    unknown = tmp_path / "outputs" / "capability-matrix"
+    (unknown / "nested").mkdir(parents=True)
+    rc = qg.main([str(unknown)])
+    assert rc == 0
+    err = capsys.readouterr().err
+    assert "SKIP non-domain outputs dir: capability-matrix" in err
+
+
+def test_main_scans_known_outputs_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Issue #1218: outputs/<dir> that IS in configured domains is scanned normally.
+    monkeypatch.setattr(qg, "_configured_domain_names", lambda root=None: {"known-domain"})
+    known = tmp_path / "outputs" / "known-domain"
+    known.mkdir(parents=True)
+    (known / "x.md").write_text("short", encoding="utf-8")  # F1
+    rc = qg.main([str(known)])
+    assert rc == 1
+
+
+def test_main_no_config_falls_back_to_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Issue #1218: unreadable config => None => original behavior (no skip).
+    monkeypatch.setattr(qg, "_configured_domain_names", lambda root=None: None)
+    unknown = tmp_path / "outputs" / "unknown-dir"
+    unknown.mkdir(parents=True)
+    (unknown / "x.md").write_text("short", encoding="utf-8")  # F1
+    rc = qg.main([str(unknown)])
+    assert rc == 1
+
+
 # ---------------------------------------------------------------------------
 # C6 long-form narrative grounding (issue #192)
 # ---------------------------------------------------------------------------
@@ -823,6 +927,22 @@ def test_h2_narrative_line_ending_in_enum_word_still_flagged() -> None:
     assert any("studen" in d for d in defects), defects
 
 
+def test_h2_url_slug_tail_not_truncation() -> None:
+    # Issue #1218: numbered reference line ending with URL slug is not prose truncation.
+    text = (
+        "1. **Title** — https://example.com/a/b-cafe\n"
+        "Somewhere else the word cafeteria appears in full and so does cafecito."
+    )
+    assert qg.find_word_boundary_truncation(text) == []
+
+
+def test_h2_real_word_break_still_detected_canary() -> None:
+    # Canary: a real mid-word cut must still be flagged.
+    text = "The product syste\nis part of a larger system design document with systems."
+    defects = qg.find_word_boundary_truncation(text)
+    assert any("syste" in d for d in defects), defects
+
+
 def test_h3_hyphenated_number_compound_not_glue() -> None:
     """#844: a title's `5- to 7-Week` (digit before '- ') is a compound, not
     a glued bullet."""
@@ -841,6 +961,26 @@ def test_h3_true_glue_after_punctuation_still_flagged() -> None:
     """Guard: a '- ' glued after punctuation (').- **next') is a REAL defect
     and must still be flagged — #844's word-char exemption must not weaken it."""
     text = "## Key Findings\n- First finding (Source: https://a.com/1).- **Second glued finding**"
+    defects = qg.find_bullet_serialization_glue(text)
+    assert len(defects) == 1
+    assert "H3 bullet serialization glue" in defects[0]
+
+
+def test_h3_double_hyphen_em_dash_not_glue() -> None:
+    # Issue #1218: " -- " is an em dash in prose, not a glued bullet.
+    text = (
+        "This is a long enough prose line where an idea took root -- and "
+        "evolved into something larger over many years of practice."
+    )
+    assert qg.find_bullet_serialization_glue(text) == []
+
+
+def test_h3_glue_after_punctuation_still_detected_canary() -> None:
+    # Canary: a real glued bullet after punctuation must still be flagged.
+    text = (
+        "## Key Findings\n"
+        "- First finding (Source: https://a.com/1).- next glued item follows here"
+    )
     defects = qg.find_bullet_serialization_glue(text)
     assert len(defects) == 1
     assert "H3 bullet serialization glue" in defects[0]

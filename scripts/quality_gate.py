@@ -243,11 +243,22 @@ _HONEST_HEDGE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# C4 — a line that is 80-250 chars and lacks terminal punctuation.  A line
-# ending in a balanced citation ``)`` is treated as terminated (real products
-# end key-finding bullets with ``(Source: <url>)``), so only a line that just
-# STOPS mid-thought is flagged as truncated.
-_TERMINAL_PUNCT_RE = re.compile(r"[.!?。！？…:)]$")
+# C4/H2 — terminal punctuation (unified, issue #1218).  A line ending in a
+# balanced citation ``)`` is treated as terminated (real products end
+# key-finding bullets with ``(Source: <url>)``).  Adds Devanagari danda /
+# double-danda (। ॥), Arabic question mark (؟), Urdu full stop (۔).  Before
+# checking, trailing closing quotes are stripped so "'Spin Wars.'" is terminal.
+_TERMINAL_PUNCT_RE = re.compile(r"[.!?。！？…:)।॥؟۔]$")
+_TRAILING_CLOSING_QUOTES_RE = re.compile(r"['\"\u2019\u201d\u00bb]+$")
+
+
+def _ends_with_terminal_punct(line: str) -> bool:
+    """True when *line* ends with terminal punctuation after stripping closing quotes."""
+    s = line.rstrip()
+    s = _TRAILING_CLOSING_QUOTES_RE.sub("", s)
+    if s.endswith("..."):
+        return True
+    return bool(_TERMINAL_PUNCT_RE.search(s))
 
 # C5 — body citation shapes.  A body citation is "(Source: <URL>)" or
 # "(Sources: <URL> and <URL>)" or "[label](<URL>)".  We extract the cited URLs
@@ -323,6 +334,36 @@ def _domain_language(domain: str, root: Path | None = None) -> str:
         return str(data.get("default_language") or "")
     except Exception:
         return ""
+
+
+def _configured_domain_names(root: Path | None = None) -> set[str] | None:
+    """Return domain names from .autoinfo/config.yaml, or None when unreadable.
+
+    None means "config unavailable" so callers keep original behavior (no skip).
+    """
+    root = root or Path(__file__).resolve().parent.parent
+    config_path = root / ".autoinfo" / "config.yaml"
+    if not config_path.is_file():
+        return None
+    try:
+        import yaml  # PyYAML is a project dependency
+
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        domains = raw.get("domains")
+        if not isinstance(domains, list):
+            return None
+        names: set[str] = set()
+        for d in domains:
+            if isinstance(d, dict) and d.get("name"):
+                names.add(str(d["name"]).strip().lower())
+        return names
+    except Exception:
+        return None
+
+
+def _is_outputs_dir(directory: Path) -> bool:
+    """True when *directory* is a direct child of an ``outputs`` directory."""
+    return directory.parent.name == "outputs"
 
 
 # ---------------------------------------------------------------------------
@@ -462,13 +503,28 @@ def find_truncated_lines(text: str) -> list[str]:
         # prepended), not truncated prose — skip so C2 owns that defect class.
         if line.startswith("\x1b["):
             continue
-        if _TERMINAL_PUNCT_RE.search(line):
+        if _ends_with_terminal_punct(line):
             continue
         if re.match(r"^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|---+$|\|.*\||!?\[[^\]]*\]\()", line):
             continue
         # Bold label/action lines: "**Actions:** **Council: Draft ..." are
         # chrome (label + instruction), never truncated prose.
         if re.match(r"^\*\*[^*]+:\*\*", line):
+            continue
+        # Bold label + colon outside bold: "**Prerequisites**: ..." is metadata
+        # (issue #1218), not truncated prose. Content-carrying labels (Summary/
+        # 摘要/Description/...) are excluded: their values can be truncated.
+        _label_m = re.match(r"^\*\*([^*]+)\*\*\s*[:：]", line)
+        if _label_m and _label_m.group(1).strip().lower() not in {
+            "summary",
+            "摘要",
+            "description",
+            "描述",
+            "overview",
+            "概述",
+            "简介",
+            "abstract",
+        }:
             continue
         # Metadata chrome: "**domain** · 2026-08-19 – 2026-08-26 · **N
         # articles** from M publications" (a real summary is not truncated).
@@ -1032,6 +1088,10 @@ def find_word_boundary_truncation(text: str) -> list[str]:
             continue  # heading / fence / quote chrome
         if re.fullmatch(r"!?\[[^\]]*\]\([^)]*\)", line):
             continue  # bare link/image
+        # Issue #1218: numbered reference lines end with a URL whose slug tail
+        # (e.g. "...-cafe") can look like a mid-word truncation; URLs are not prose.
+        if "http://" in line or "https://" in line:
+            continue
         # #844: the `**Source**: <slug>` field is a configuration fact, not
         # narrative prose. A source slug like `retail-dive` ends in a bare
         # prefix of an unrelated title word (`Diversify`/`diversify`) and was
@@ -1047,7 +1107,7 @@ def find_word_boundary_truncation(text: str) -> list[str]:
         # prose `students` (2026-11-20 capability-matrix L0 run).
         if re.match(r"^\*\*Target Audience\*\*\s*:", line):
             continue
-        if re.search(r"[.!?。！？…]$|\.\.\.$", line):
+        if _ends_with_terminal_punct(line):
             continue  # terminated normally
         m = re.search(r"([A-Za-z]{2,})\s*$", line)
         if not m:
@@ -1116,6 +1176,10 @@ def find_bullet_serialization_glue(text: str) -> list[str]:
     out: list[str] = []
     for m in _H3_BULLET_GLUE_RE.finditer(text):
         prev = text[m.start() - 1]
+        # Issue #1218: " -- " (em dash written as double hyphen) is prose, not
+        # a glued bullet boundary.
+        if prev == "-":
+            continue
         # #844: a real glued bullet follows a *punctuation* char that closes
         # the previous field/sentence (').- **next', '!.- next'). A "- "
         # glued onto a word char is a legitimate hyphenated compound inside a
@@ -1698,9 +1762,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     forbidden = [w.strip() for w in args.forbidden_words.split(",") if w.strip()]
     blocklist = parse_domain_blocklist(args.domain_blocklist)
 
+    configured_domains = _configured_domain_names()
     all_defects: list[str] = []
     for directory in args.directories:
         dom = _normalize_domain(directory.name)
+        if (
+            configured_domains is not None
+            and _is_outputs_dir(directory)
+            and dom not in configured_domains
+        ):
+            print(f"SKIP non-domain outputs dir: {directory.name}", file=sys.stderr)
+            continue
         dom_words = forbidden + blocklist.get(dom, [])
         all_defects.extend(
             gate_directory(

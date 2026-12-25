@@ -38,6 +38,7 @@ steps:
     arguments:
       domain: medical-research
       limit: 1
+      batch_size: 1
     expect:
       success: true
       llm_assert: "Does the response contain a 'phases' array with both 'collection' and 'processing' phase entries, each having a 'status' field?"

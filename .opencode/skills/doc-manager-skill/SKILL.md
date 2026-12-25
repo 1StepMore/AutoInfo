@@ -122,7 +122,7 @@ categories · CLI groups 31 · delivery channels 13 · validation scenarios 185
 (82 functional + 103 regression) · demo domains 21.
 Also keep consistent wherever they appear (README, AGENTS, CHANGELOG, specs,
 skills): source types 29, collector handlers 30, output templates 8,
-LLM-required tools 16, test count ~7465 tests.
+LLM-required tools 16, test count ~7467 tests.
 
 ### Step 4 — Verify
 1. `python3 scripts/doc_inventory.py --check` — must exit 0 (README↔AGENTS↔skill

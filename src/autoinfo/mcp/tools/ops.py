@@ -211,8 +211,13 @@ def build_tools() -> list[Tool]:
                     },
                     "limit": {
                         "type": "integer",
-                        "description": "Max items per source",
+                        "description": "Max items per source for collection only — does NOT bound processing; use batch_size for that",
                         "default": 20,
+                    },
+                    "batch_size": {
+                        "type": "integer",
+                        "description": "Max items to process in the processing phase (0 = all pending; same meaning as process_collection's batch_size)",
+                        "default": 0,
                     },
                     "model": {
                         "type": "string",
@@ -649,8 +654,13 @@ def _handle_batch_run(
     limit: int = 20,
     model: str = "",
     resume_from: str = "",
+    batch_size: int = 0,
 ) -> dict[str, Any]:
     """Run collect + process in sequence for a domain. Returns per-phase results.
+
+    ``limit`` bounds collection only (max items per source).  ``batch_size``
+    bounds the processing phase (0 = all pending), mirroring
+    ``process_collection``'s ``batch_size``.
 
     ``resume_from`` (R-A-01) resumes each phase from its persisted
     checkpoint: ``"auto"`` skips already-completed collection sources and
@@ -700,6 +710,8 @@ def _handle_batch_run(
             process_args["model"] = model
         if resume_from:
             process_args["resume_from"] = resume_from
+        if batch_size:
+            process_args["batch_size"] = batch_size
 
         phase_start = datetime.now(timezone.utc)
         try:

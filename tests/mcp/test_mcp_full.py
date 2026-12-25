@@ -348,6 +348,52 @@ class TestBatchRun:
         assert "total_duration_s" in result
         assert "topic" in result
 
+    def test_batch_run_passes_batch_size_to_processing(self) -> None:
+        """batch_size is forwarded to run_processing; limit stays collection-only."""
+        from autoinfo.process import ProcessResult
+
+        proc_result = ProcessResult(
+            domain="medical-research",
+            processed_count=1,
+            kb_entries_created=1,
+            errors=[],
+        )
+
+        with (
+            patch("autoinfo.collect.run_collection") as mock_collect,
+            patch("autoinfo.process.run_processing") as mock_process,
+        ):
+            mock_collect.return_value = {"items_found": 1, "items_new": 1, "status": "completed"}
+            mock_process.return_value = proc_result
+
+            _handle_batch_run(domain="medical-research", limit=1, batch_size=1)
+
+        mock_collect.assert_called_once()
+        collect_kwargs = mock_collect.call_args.kwargs
+        assert collect_kwargs["domain"] == "medical-research"
+        assert collect_kwargs["limit"] == 1
+
+        mock_process.assert_called_once()
+        process_kwargs = mock_process.call_args.kwargs
+        assert process_kwargs["domain"] == "medical-research"
+        assert process_kwargs["batch_size"] == 1
+        assert "limit" not in process_kwargs
+
+    def test_batch_run_schema_exposes_batch_size_and_clarifies_limit(self) -> None:
+        """Schema declares batch_size and makes limit's collection-only scope explicit."""
+        from autoinfo.mcp.tools.ops import build_tools
+
+        batch_tool = next(t for t in build_tools() if t.name == "batch_run")
+        props = batch_tool.inputSchema["properties"]
+
+        assert "batch_size" in props
+        assert props["batch_size"]["default"] == 0
+        assert "processing" in props["batch_size"]["description"].lower()
+
+        limit_desc = props["limit"]["description"].lower()
+        assert "collection" in limit_desc
+        assert "does not bound processing" in limit_desc
+
 
 # ======================================================================
 # list_active_collections

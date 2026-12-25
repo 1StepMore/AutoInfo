@@ -3,8 +3,15 @@
 # PINNED CRITERION: p95 wall-clock latency, nearest-rank over N=5 runs, for
 # real product generation in the medical-research domain, weekly period,
 # default configured model:
-#   * digest (generate_digest, markdown)  p95 <= 120 s
+#   * digest (generate_digest, markdown)  p95 <= 240 s
 #   * report (generate_report, markdown)  p95 <= 300 s
+# Pinned model (the bound only holds for this chain; re-measure if it changes):
+#   primary  AMD free tier Qwen4-35B-A3B  →  fallback Magpie deepseek-v4.1-flash
+#   via the local 8787 bridge (.autoinfo/config.yaml)
+# Bound history: digest bound was 120 s on the older paid model; raised to
+# 240 s by owner decision 2026-12-19 (measured digest_p95 = 132.1 s on
+# 2026-12-17, 125.0 s on 2026-12-20, 78.1 s on 2026-12-24 — nearest-rank
+# over N=5). report bound 300 s unchanged (measured 145.2 s on 2026-12-24).
 # With N=5 the nearest-rank p95 is the 5th ordered sample (the max), i.e. a
 # conservative upper bound on the 95th percentile.  Domain scope is pinned:
 # medical-research only (7 curated sources, weekly window) — a different
@@ -17,7 +24,7 @@
 name: perf-latency
 description: >-
   Performance latency with pinned p95 bounds: real digest generation
-  (medical-research, weekly, markdown) p95 <= 120s and real report
+  (medical-research, weekly, markdown) p95 <= 240s and real report
   generation p95 <= 300s, nearest-rank over 5 runs each. Real LLM calls, so
   env-gated on AUTOINFO_LLM_API_KEY and domain-gated on medical-research
   (reports unconfigured without them); domain scope documented and pinned.
@@ -29,7 +36,7 @@ requires_env: ["AUTOINFO_LLM_API_KEY"]
 requires_domain: ["medical-research"]
 timeout: 3600
 steps:
-  - name: "digest p95 <= 120s and report p95 <= 300s over the medical-research domain"
+  - name: "digest p95 <= 240s and report p95 <= 300s over the medical-research domain"
     kind: cli
     timeout_seconds: 3600
     command: |-
@@ -40,7 +47,7 @@ steps:
       DOMAIN = "medical-research"
       PERIOD = "weekly"
       N = int(os.environ.get("PERF_LATENCY_N", "5"))
-      DIGEST_BOUND = 120.0
+      DIGEST_BOUND = 240.0
       REPORT_BOUND = 300.0
 
       def p95(values):

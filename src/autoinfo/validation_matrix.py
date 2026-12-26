@@ -1163,9 +1163,6 @@ def _original_line(raw: str, body: str, m: re.Match[str]) -> str:
     return ""
 
 
-_VIEW_SOURCE_RE = re.compile(r"\[view\s+source\]\(", re.IGNORECASE)
-
-
 def _entry_block_has_source(
     raw_body: str,
     body: str,

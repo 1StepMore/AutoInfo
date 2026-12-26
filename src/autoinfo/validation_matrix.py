@@ -426,9 +426,7 @@ _SOURCE_LABEL_RE = re.compile(r"(?:source\s*:|来源\s*[:：]|source_url)", re.I
 # English apostrophe (don't / it's / Alejandro's) must never pair with another
 # apostrophe.  A '…' span therefore only opens when the preceding character is
 # not a letter/digit, and it never crosses a line break.
-_QUOTE_SPAN_RE = re.compile(
-    r"“[^”]*”|\"[^\"]*\"|「[^」]*」|『[^』]*』|(?<![A-Za-z0-9])'[^'\n]*'"
-)
+_QUOTE_SPAN_RE = re.compile(r"“[^”]*”|\"[^\"]*\"|「[^」]*」|『[^』]*』|(?<![A-Za-z0-9])'[^'\n]*'")
 _ATTRIBUTION_RE = re.compile(r"(?:said|announced|according\s+to|报道|表示)", re.IGNORECASE)
 # #351 V4 + #41 — a FUTURE year is only a hallucination when it is asserted as
 # a completed fact.  Forward-looking projections ("Revenue to double by 2030",
@@ -466,6 +464,20 @@ _MODAL_FUTURE_DATE_RE = re.compile(
     r"\s*\*{0,2}\s*(?:18|19|20)\d{2}\b",
     re.IGNORECASE,
 )
+# #1229 — a complete calendar date that includes an explicit day number is a
+# concrete dated reference, not a hallucinated bare future year.  Span-level
+# only: the specific day-dated token is exempted; other bare future years on
+# the same line still fail.
+_MONTH_NAME_ALT = (
+    "January|February|March|April|May|June|July|August|September|October|November|December"
+)
+_MONTH_DAY_BEFORE_YEAR_RE = re.compile(
+    rf"\b(?:{_MONTH_NAME_ALT})\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+$",
+    re.IGNORECASE,
+)
+_MONTH_BEFORE_YEAR_RE = re.compile(rf"\b(?:{_MONTH_NAME_ALT})\s+$", re.IGNORECASE)
+_DAY_NUM_END_RE = re.compile(r"\b\d{1,2}(?:st|nd|rd|th)?\s+$", re.IGNORECASE)
+_MONTH_AT_START_RE = re.compile(rf"^(?:{_MONTH_NAME_ALT})\b", re.IGNORECASE)
 # Chinese forward-looking / deadline markers (#851): mixed-corpus domains
 # (e.g. tech-ai-developer) produce Chinese-language products whose future
 # years sit in legitimate forward/deadline contexts — compliance deadlines
@@ -1047,7 +1059,7 @@ def _no_year_hallucination(text: str, domain: str, product: str) -> AssertionRes
             and not _is_named_year(body, m)
         ):
             raw_line = _original_line(raw_body, body, m)
-            if _is_source_grounded(raw_line, m.group(0)):
+            if _is_source_grounded(raw_line, m.group(0), raw_body, body, m):
                 informational.append(
                     "informational (source-grounded, not a failure): "
                     f"future bare month-year {m.group(0)!r} ({year})"
@@ -1055,6 +1067,11 @@ def _no_year_hallucination(text: str, domain: str, product: str) -> AssertionRes
             elif _is_modal_future_date(*_line_span(body, m)):
                 informational.append(
                     "informational (forward-looking date, not a failure): "
+                    f"future date-year {m.group(0)!r} ({year})"
+                )
+            elif _is_day_dated_year(body, m):
+                informational.append(
+                    "informational (dated with explicit day, not a failure): "
                     f"future date-year {m.group(0)!r} ({year})"
                 )
             else:
@@ -1074,13 +1091,18 @@ def _no_year_hallucination(text: str, domain: str, product: str) -> AssertionRes
             and not _is_named_year(body, m)
         ):
             raw_line = _original_line(raw_body, body, m)
-            if _is_source_grounded(raw_line, m.group(0)):
+            if _is_source_grounded(raw_line, m.group(0), raw_body, body, m):
                 informational.append(
                     f"informational (source-grounded, not a failure): future year {year}"
                 )
             elif _is_modal_future_date(*_line_span(body, m)):
                 informational.append(
                     "informational (forward-looking date, not a failure): "
+                    f"future date-year {m.group(0)!r} ({year})"
+                )
+            elif _is_day_dated_year(body, m):
+                informational.append(
+                    "informational (dated with explicit day, not a failure): "
                     f"future date-year {m.group(0)!r} ({year})"
                 )
             else:
@@ -1141,13 +1163,69 @@ def _original_line(raw: str, body: str, m: re.Match[str]) -> str:
     return ""
 
 
-def _is_source_grounded(raw_line: str, token: str) -> bool:
+_VIEW_SOURCE_RE = re.compile(r"\[view\s+source\]\(", re.IGNORECASE)
+
+
+def _entry_block_has_source(
+    raw_body: str,
+    body: str,
+    match: re.Match[str] | None,
+) -> bool:
+    """#1229 — True when the match's markdown entry block carries a source marker.
+
+    Block = nearest previous ``### `` line .. next ``### `` / ``---`` separator
+    (exclusive).  No ``### `` before the line => False (keep same-line behavior).
+    """
+    if not raw_body or match is None:
+        return False
+    # match offsets come from body (URL-stripped); newline counts are preserved.
+    ref = body if body else raw_body
+    line_index = ref.count("\n", 0, match.start())
+    lines = raw_body.split("\n")
+    if line_index < 0 or line_index >= len(lines):
+        return False
+    start = None
+    for i in range(line_index, -1, -1):
+        if lines[i].startswith("### "):
+            start = i
+            break
+    if start is None:
+        return False
+    end = len(lines)
+    for i in range(start + 1, len(lines)):
+        stripped = lines[i].strip()
+        if lines[i].startswith("### ") or stripped == "---":
+            end = i
+            break
+    block = "\n".join(lines[start:end])
+    if _SOURCE_LABEL_RE.search(block):
+        return True
+    if _VIEW_SOURCE_RE.search(block):
+        return True
+    if _URL_RE.search(block):
+        return True
+    return False
+
+
+def _is_source_grounded(
+    raw_line: str,
+    token: str,
+    raw_body: str = "",
+    body: str = "",
+    match: re.Match[str] | None = None,
+) -> bool:
     """True when ``raw_line`` carries source evidence for the year ``token``
     (#864): an inline URL / markdown link, a ``Source:`` / ``来源：`` /
     ``source_url`` label, or a quotation that contains the year (wrapped in
     ``“…”`` / ``"…"`` / ``「…」`` / ``'…'``) or is immediately attributed
-    (``said`` / ``announced`` / ``according to`` / ``报道`` / ``表示``).  A future
-    year with none of these is still a hallucination (P0)."""
+    (``said`` / ``announced`` / ``according to`` / ``报道`` / ``表示``).
+
+    #1229 — also True when the token sits inside a markdown entry block
+    (nearest previous ``### `` heading .. next ``### `` / ``---`` separator)
+    that contains a source marker (``Source:`` / ``来源：`` / ``[View Source]``
+    / bare URL).  If there is no ``### `` heading before the line, keep the
+    original same-line behavior.
+    A future year with none of these is still a hallucination (P0)."""
     if _URL_RE.search(raw_line) or _MARKDOWN_LINK_RE.search(raw_line):
         return True
     if _SOURCE_LABEL_RE.search(raw_line):
@@ -1163,6 +1241,8 @@ def _is_source_grounded(raw_line: str, token: str) -> bool:
         head = raw_line[:idx]
         if _ATTRIBUTION_RE.search(head):
             return True
+    if _entry_block_has_source(raw_body, body, match):
+        return True
     return False
 
 
@@ -1213,6 +1293,29 @@ def _line_span(text: str, m: re.Match[str]) -> tuple[str, int, int]:
     if line_end == -1:
         line_end = len(text)
     return text[line_start:line_end], m.start() - line_start, m.end() - line_start
+
+
+def _is_day_dated_year(body: str, m: re.Match[str]) -> bool:
+    """#1229 — True when the matched year token is part of a complete calendar
+    date that includes an explicit day number (span-level).
+
+    Covers:
+      - month day, year: ``January 12, 2027`` (day between month and year)
+      - day month year:  ``1 January 2027`` / ``1st January 2027`` (day before month)
+    """
+    line_start = body.rfind("\n", 0, m.start()) + 1
+    prefix = body[line_start : m.start()]
+    # Case 1: "January 12, 2027" — month+day immediately before the year token.
+    if _MONTH_DAY_BEFORE_YEAR_RE.search(prefix):
+        return True
+    # Case 2a: "1 January 2027" where match starts at the month ("January 2027").
+    if _DAY_NUM_END_RE.search(prefix) and _MONTH_AT_START_RE.match(body[m.start() : m.end()]):
+        return True
+    # Case 2b: "1 January 2027" where match starts at the year token.
+    month_before = _MONTH_BEFORE_YEAR_RE.search(prefix)
+    if month_before and _DAY_NUM_END_RE.search(prefix[: month_before.start()]):
+        return True
+    return False
 
 
 def _is_named_year(text: str, m: re.Match[str]) -> bool:

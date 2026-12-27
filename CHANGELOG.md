@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.5](https://github.com/1StepMore/AutoInfo/compare/v1.43.4...v1.43.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **scenario:** make data-lifecycle-e2e cli steps cross-platform ([#1234](https://github.com/1StepMore/AutoInfo/issues/1234)) ([#1235](https://github.com/1StepMore/AutoInfo/issues/1235)) ([7980d7f](https://github.com/1StepMore/AutoInfo/commit/7980d7f28cf34a5292e1504a518c8a4276ff6f19))
+
 ## [1.43.4](https://github.com/1StepMore/AutoInfo/compare/v1.43.3...v1.43.4) (2026-12-27)
 
 

@@ -1,3 +1,3 @@
 """Single source of truth for the AutoInfo package version."""
 
-__version__ = "1.43.4"  # x-release-please-version
+__version__ = "1.43.5"  # x-release-please-version

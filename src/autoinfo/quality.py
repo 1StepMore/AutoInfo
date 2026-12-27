@@ -18,12 +18,12 @@ can raise it to ``block``).
 
 from __future__ import annotations
 
-import difflib
 import html.parser
 import json
 import logging
 import os
 import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
@@ -722,6 +722,135 @@ class G1TosCompliance:
 # ---------------------------------------------------------------------------
 
 
+# Fuzzy-title dedup signals (AI-H3-1 rubric R1-R7).  The original
+# character-level SequenceMatcher ratio was both too weak on reordered /
+# synonym-rewritten headlines (missed real duplicates) and too forgiving on
+# version/year changes (merged distinct events).  We compare token sets
+# instead of raw characters: punctuation/case/full-width noise is already
+# handled by normalize_title_for_dedup; here we additionally:
+#   - canonicalize common action/entity synonyms and drop generic filler
+#     words ("正式", "最新", "模型") so rewrites score as the same event;
+#   - treat CJK characters as individual tokens (robust to word-order and
+#     phrasing changes) alongside Latin/digit word tokens;
+#   - reject conflicting number/version/year sets (R4) and question-intent
+#     mismatches (R2/R3);
+#   - reject generic-only titles against more specific ones (R7);
+#   - accept token-set containment so a headline that merely adds detail to
+#     the same event still converges (R1).
+_TITLE_CANONICAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"开源发布"), "开源"),
+    (re.compile(r"估值达"), "估值"),
+    (re.compile(r"更新了(?=\s|$)"), "更新"),
+    (re.compile(r"推出"), "发布"),
+    (re.compile(r"上线"), "发布"),
+    (re.compile(r"\bagent\b"), "代理"),
+    (re.compile(r"了(?=\s|$)"), " "),
+    (re.compile(r"正式|最新|完成|新增|版本|功能|更正"), " "),
+    (re.compile(r"创业公司|美元|集团"), " "),
+    (re.compile(r"大模型|模型"), " "),
+)
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+|[^\s]")
+_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
+_QUESTION_INTENT_RE = re.compile(r"哪个|哪些|怎么|如何|为什么|为何|吗|呢")
+
+_GENERIC_TITLE_TOKENS: frozenset[str] = frozenset(
+    {
+        "ai",
+        "人",
+        "工",
+        "智",
+        "能",
+        "具",
+        "技",
+        "术",
+        "科",
+        "模",
+        "型",
+        "新",
+        "闻",
+        "资",
+        "讯",
+        "对",
+        "比",
+        "测",
+        "评",
+        "排",
+        "行",
+        "报",
+        "告",
+        "指",
+        "南",
+    }
+)
+
+
+def _title_tokens(title: str) -> set[str]:
+    normalized = normalize_title_for_dedup(title)
+    if not normalized:
+        return set()
+    for pattern, replacement in _TITLE_CANONICAL_PATTERNS:
+        normalized = pattern.sub(replacement, normalized)
+    return set(_TOKEN_RE.findall(normalized))
+
+
+def _title_numbers(title: str) -> set[str]:
+    if not title:
+        return set()
+    normalized = unicodedata.normalize("NFKC", str(title)).casefold()
+    return {match.group(0) for match in _NUMBER_RE.finditer(normalized)}
+
+
+def _titles_number_conflict(item_title: str, entry_title: str) -> bool:
+    """True when both titles carry numbers and neither set is a subset.
+
+    R4: different versions/years/counts are different events.  A number present
+    only in the longer headline is treated as added detail (R1), so subset
+    containment is allowed.
+    """
+    item_numbers = _title_numbers(item_title)
+    entry_numbers = _title_numbers(entry_title)
+    if not item_numbers or not entry_numbers:
+        return False
+    return not (item_numbers <= entry_numbers or entry_numbers <= item_numbers)
+
+
+def _fuzzy_title_match(item_title: str, entry_title: str) -> tuple[bool, float]:
+    """Decide whether two titles describe the same event, returning similarity."""
+    item_norm = normalize_title_for_dedup(item_title)
+    entry_norm = normalize_title_for_dedup(entry_title)
+    if not item_norm or not entry_norm:
+        return False, 0.0
+    if item_norm == entry_norm:
+        return True, 1.0
+
+    if bool(_QUESTION_INTENT_RE.search(item_norm)) != bool(
+        _QUESTION_INTENT_RE.search(entry_norm)
+    ):
+        return False, 0.0
+    if _titles_number_conflict(item_title, entry_title):
+        return False, 0.0
+
+    item_tokens = _title_tokens(item_title)
+    entry_tokens = _title_tokens(entry_title)
+    if not item_tokens or not entry_tokens:
+        return False, 0.0
+
+    smaller, larger = (
+        (item_tokens, entry_tokens)
+        if len(item_tokens) <= len(entry_tokens)
+        else (entry_tokens, item_tokens)
+    )
+    if smaller != larger and smaller <= _GENERIC_TITLE_TOKENS:
+        return False, 0.0
+
+    intersection = len(item_tokens & entry_tokens)
+    similarity = 2 * intersection / (len(item_tokens) + len(entry_tokens))
+    if item_tokens <= entry_tokens or entry_tokens <= item_tokens:
+        return True, similarity
+    return similarity >= 0.85, similarity
+
+
 class G2Dedup:
     """Checks whether an item is a duplicate of an existing KB entry.
 
@@ -852,8 +981,10 @@ class G2Dedup:
 
                 entry_title = normalize_title_for_dedup(entry.title or "")
                 if entry_title:
-                    similarity = difflib.SequenceMatcher(None, item_title, entry_title).ratio()
-                    if similarity >= 0.85:
+                    is_match, similarity = _fuzzy_title_match(
+                        item.title or "", entry.title or ""
+                    )
+                    if is_match:
                         logger.info(
                             "G2-Dedup: duplicate detected (fuzzy title: %.2f) - "
                             "new='%s' matched existing='%s' (%s)",

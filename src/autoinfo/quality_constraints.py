@@ -111,3 +111,21 @@ SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT: str = (
     "sentence cites (Source: URL), that entry's own text must be what the "
     "sentence is about \u2014 never attach a claim to an unrelated source."
 )
+
+# Issue #1226: the Executive Summary and the Key Findings are produced in ONE
+# synthesis pass from the same entries, and a source that reports the SAME
+# result under BOTH an adjusted and an unadjusted analysis can be conflated
+# across the two fields.  Observed: the Executive Summary said ethnicity was
+# associated with "live birth and pregnancy loss \u2014 even after adjustment
+# for age, BMI and AMH" while Key Takeaway #1 correctly placed the pregnancy-
+# loss difference "in unadjusted analysis".  The fields are never cross-checked,
+# so the summary silently upgraded an unadjusted finding to an adjusted one.
+# This constraint pins the rule; the deterministic backstop is
+# ``autoinfo.output._reconcile_adjustment_claims``.
+SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT: str = (
+    "When a source reports a result under a specific analysis qualifier \u2014 "
+    "adjusted for covariates, or unadjusted \u2014 keep that qualifier attached "
+    "to that result in EVERY field (Executive Summary AND Key Findings). Never "
+    "describe an unadjusted result as adjusted, or the reverse. If a finding is "
+    "reported both ways, state each result separately with its own qualifier."
+)

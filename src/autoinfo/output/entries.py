@@ -950,14 +950,80 @@ def _converge_near_duplicates(entries: list[dict[str, Any]]) -> list[dict[str, A
     return reps
 
 
+def _summary_from_content(content: str, max_chars: int = 240) -> str:
+    """Derive a readable summary line from an entry's body text (issue #1222).
+
+    A digest entry with an empty ``summary`` (failed extraction) still carries
+    its markdown body after ``_enrich_product_entries``; the template only
+    renders ``**Summary**`` when the entry has one.  Taking the first sentence
+    (or a truncated first chunk) of the body gives the row the summary element
+    it needs without inventing anything.  Deterministic, no LLM.
+    """
+    text = str(content or "").strip()
+    if not text:
+        return ""
+    lines = [
+        ln.strip()
+        for ln in text.splitlines()
+        if ln.strip() and not ln.lstrip().startswith("#")
+    ]
+    joined = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    if not joined:
+        return ""
+    match = re.search(r"(?<=[.!?\u3002\uff01\uff1f])\s", joined)
+    first = joined[: match.start()] if match else joined
+    first = first.strip()
+    if not first:
+        first = joined
+    if len(first) > max_chars:
+        first = first[:max_chars].rstrip() + "\u2026"
+    return first
+
+
+def _fill_digest_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Make every digest entry carry a summary (issue #1222).
+
+    A failed extraction (empty ``tl_dr``) stores the entry with an empty
+    summary; ``_enrich_product_entries`` then loads its markdown body, so
+    ``_is_test_entry`` keeps it and the digest template (``digest.md.j2``)
+    renders ``**Summary**`` only when the entry carries one -- producing a
+    Summary-less row (observed: digest entries 13/14).  Instead of dropping
+    such entries (they are real KB content, and other products' Deep Dive
+    sections rely on them), back-fill the summary from the body text.  An
+    entry with neither summary nor body is dropped as before.  Deterministic.
+
+    """
+    kept: list[dict[str, Any]] = []
+    filled = 0
+    dropped = 0
+    for entry in entries:
+        if _is_empty_summary(str(entry.get("summary") or "")):
+            derived = _summary_from_content(str(entry.get("content") or ""))
+            if derived:
+                entry["summary"] = derived
+                filled += 1
+            else:
+                dropped += 1
+                continue
+        kept.append(entry)
+    if filled or dropped:
+        logger.info(
+            "Digest summaries (issue #1222): back-filled %d from body text, "
+            "dropped %d without body",
+            filled,
+            dropped,
+        )
+    return kept
+
+
 def _filter_digest_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Run the digest's content filter chain over a candidate entry set.
 
-    Archive/deprecated exclusion, test/empty-entry filtering and
-    near-duplicate convergence — the same chain the digest applies to a
-    window query, shared so the #83 full-domain fallback runs identical
-    filters over its candidate set (only non-archived active content is
-    ever recovered).  Deterministic, no LLM.
+    Archive/deprecated exclusion, test/empty-entry filtering,
+    summary back-fill (issue #1222) and near-duplicate convergence — the
+    same chain the digest applies to a window query, shared so the #83
+    full-domain fallback runs identical filters over its candidate set (only
+    non-archived active content is ever recovered).  Deterministic, no LLM.
     """
     active: list[dict[str, Any]] = []
     for entry in entries:
@@ -969,7 +1035,11 @@ def _filter_digest_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]
         if cf_dict.get("status") in ("archived", "deprecated"):
             continue
         active.append(entry)
-    return _converge_near_duplicates(_filter_product_entries(_enrich_product_entries(active)))
+    return _converge_near_duplicates(
+        _fill_digest_summaries(
+            _filter_product_entries(_enrich_product_entries(active))
+        )
+    )
 
 
 _LANG_ALIASES: dict[str, str] = {

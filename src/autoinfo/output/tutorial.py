@@ -1614,6 +1614,74 @@ def _entry_derived_sections(
     return objectives[:5], content, exercises, further_reading[:20]
 
 
+# Issue #1227: an entry whose only appearance in the tutorial Content is a
+# disclaimer that it carries no substantive detail ("no substantive policy
+# specifics", "no substantive interview content") must not spawn an exercise.
+_NO_SUBSTANTIVE_DETAIL_RE = re.compile(
+    r"no substantive|not substantive|without (?:any )?substantive|"
+    r"no (?:real|further|additional) (?:detail|content|findings)|"
+    r"contains? no .{0,24}(?:content|detail|findings)",
+    re.IGNORECASE,
+)
+_ENTRY_URL_RE = re.compile(r"https?://[^\s)>\]]+")
+
+
+def _normalized_entry_title(title: str) -> str:
+    """Case/whitespace-normalized entry title for coverage matching."""
+    return re.sub(r"\s+", " ", title.strip().lower())
+
+
+def _content_covered_entries(
+    content: list[dict[str, Any]], entries: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Entries substantively covered by the tutorial Content (issue #1227).
+
+    The KB-derived exercise fallback used to iterate EVERY entry while the
+    Content covered only the entries the lesson actually cited — a 333-entry
+    domain rendered 333 exercises for a 10-entry lesson, and exercises asked
+    about entries whose Content explicitly said they carried no substantive
+    detail.  An entry counts as covered when a Content section cites its source
+    URL (or repeats its title) in a passage that is NOT a "no substantive
+    detail" disclaimer.  Falls back to the full *entries* list when the Content
+    carries no URL/title signal (e.g. the deterministic KB-derived content,
+    whose headings ARE the entry titles).
+    """
+    if not entries or not content:
+        return list(entries)
+    url_substantive: dict[str, bool] = {}
+    title_substantive: dict[str, bool] = {}
+    for section in content:
+        body = str(section.get("body") or "")
+        heading = str(section.get("heading") or "")
+        substantive = not _NO_SUBSTANTIVE_DETAIL_RE.search(body)
+        for url in _ENTRY_URL_RE.findall(body):
+            clean_url = url.rstrip(".,;:")
+            url_substantive[clean_url] = url_substantive.get(clean_url, False) or substantive
+        norm_heading = _normalized_entry_title(heading)
+        if norm_heading:
+            title_substantive[norm_heading] = (
+                title_substantive.get(norm_heading, False) or substantive
+            )
+    covered: list[dict[str, Any]] = []
+    for entry in entries:
+        url = str(entry.get("source_url") or "").strip()
+        title = _normalized_entry_title(str(entry.get("title") or ""))
+        if (url and url_substantive.get(url)) or title_substantive.get(title):
+            covered.append(entry)
+    return covered or list(entries)
+
+
+def _derive_tutorial_duration(exercises: list[dict[str, str]]) -> str:
+    """Deterministic tutorial duration from the final exercise volume (#1227).
+
+    The LLM estimated "40 minutes" for a lesson that shipped 333 exercises;
+    the header must reflect the work the reader actually has to do, so the
+    duration is derived from the final exercise count (1 minute per exercise,
+    floor 1).  Deterministic, no LLM.
+    """
+    return f"{max(1, len(exercises))} minutes"
+
+
 def _validated_exercises(
     llm_exercises: list[Any], fallback: list[dict[str, str]]
 ) -> list[dict[str, str]]:
@@ -1713,31 +1781,41 @@ def _ensure_tutorial_complete(
             llm_grammar.append(
                 f'Sentence structure — follow the clause order in "{first_summary.strip()[:60]}"'
             )
-    # Issue #92: treat placeholder duration/prerequisites ("TBD", "None",
-    # "0 minutes") as empty so a shell LLM result is filled deterministically.
-    raw_duration = str(llm_result.get("duration") or "").strip()
-    if raw_duration.lower() in ("tbd", "none", "0 minutes", "", "n/a"):
-        duration = f"{len(entries)} minutes"
-    else:
-        duration = raw_duration
+    # Issue #92: treat placeholder prerequisites ("None", "TBD") as empty so a
+    # shell LLM result is filled deterministically.  Duration is NOT taken from
+    # the LLM (issue #1227) — it is derived below from the final exercise
+    # volume, because the model estimated "40 minutes" for a 333-exercise lesson.
     raw_prereq = str(llm_result.get("prerequisites") or "").strip()
     if raw_prereq.lower() in ("tbd", "none", "", "n/a"):
         prerequisites = "None (no prior experience required)"
     else:
         prerequisites = raw_prereq
+    # Issue #1227: the exercise fallback must ask only about the entries the
+    # Content actually covers (a 333-entry domain previously rendered 333
+    # exercises for a 10-entry lesson, including entries whose Content said
+    # they carried no substantive detail).
+    final_content = llm_result.get("content") or content
+    covered_entries = _content_covered_entries(final_content, entries)
+    if len(covered_entries) != len(entries):
+        _, _, exercises, _ = _entry_derived_sections(
+            covered_entries,
+            lang_learning=lang_learning,
+            target_language=target_language,
+        )
+    # Issue #163/#164: the flat-markdown parse can yield "### Exercise N:"
+    # shells whose description is empty (the model emitted only a title —
+    # observed with ark-code-latest: 21 titles / 1 non-empty, 13 titles /
+    # 5 non-empty).  Drop empty-bodied exercises; if fewer than 2 real
+    # exercises survive, fall back to the deterministic KB-derived set so
+    # the tutorial never ships a hollow exercise section.
+    final_exercises = _validated_exercises(llm_result.get("exercises") or [], exercises)
     return {
         "title": title,
-        "duration": duration,
+        "duration": _derive_tutorial_duration(final_exercises),
         "prerequisites": prerequisites,
         "objectives": llm_objectives or objectives,
-        "content": llm_result.get("content") or content,
-        # Issue #163/#164: the flat-markdown parse can yield "### Exercise N:"
-        # shells whose description is empty (the model emitted only a title —
-        # observed with ark-code-latest: 21 titles / 1 non-empty, 13 titles /
-        # 5 non-empty).  Drop empty-bodied exercises; if fewer than 2 real
-        # exercises survive, fall back to the deterministic KB-derived set so
-        # the tutorial never ships a hollow exercise section.
-        "exercises": _validated_exercises(llm_result.get("exercises") or [], exercises),
+        "content": final_content,
+        "exercises": final_exercises,
         "summary": llm_result.get("summary")
         or (
             f"This tutorial walks through {len(entries)} knowledge base "

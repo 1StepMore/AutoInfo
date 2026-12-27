@@ -248,6 +248,10 @@ def _build_report_synthesis_prompt(
     # Issue #445: every named entity must exist in a supplied entry, and a
     # (Source: URL) must point at the entry the sentence is actually about.
     prompt += f"\n\n{SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT}"
+    # Issue #1226: the report prompt is already at its condensed-size budget
+    # (see TestExecutiveSummaryPromptSizeRetry), so the adjusted/unadjusted
+    # discipline rides the digest prompt and the report path's deterministic
+    # backstop (_reconcile_adjustment_claims) rather than this prompt.
     # Issue #207: every (Source: URL) must be taken VERBATIM from the KB
     # Entries list — never re-slug or invent a URL (mirror of the presentation
     # prompt's #93 wording).  Canonical string lives in quality_constraints.

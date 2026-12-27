@@ -2055,6 +2055,34 @@ def _entity_names(extraction: ExtractionResult) -> list[str]:
     return names
 
 
+def _prose_entity_claims(extraction: ExtractionResult) -> list[tuple[str, str]]:
+    """Multi-token proper-noun claims in the extraction prose (issue #1223).
+
+    G7 already checks the STRUCTURED ``entities`` list against the source, but
+    the observed misattribution ("Portuguese Prime Minister Passos Coelho" for
+    a source naming only "Seguro") lived in the ``tl_dr`` prose, not in that
+    list.  This extracts multi-token Title-Case phrases from the title / TL;DR
+    / key points so they can be checked the same way.  Only multi-token
+    phrases are considered — a single capitalised word is too often a
+    sentence-initial name or an acronym the source spells out, and the
+    precision model in :mod:`autoinfo.grounding` deliberately declines those.
+    Honest hedges are skipped.  Deterministic, no LLM.
+    """
+    from autoinfo.grounding import _entity_claims  # noqa: PLC0415 - deferred
+
+    claims: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for sentence in _candidate_sentences(extraction):
+        if _is_hedged(sentence):
+            continue
+        for claim in _entity_claims(sentence):
+            if " " not in claim or claim in seen:
+                continue
+            seen.add(claim)
+            claims.append((claim, sentence[:240]))
+    return claims
+
+
 def _entity_supported(name: str, source_lower: str) -> bool:
     """True when *name* (or a significant token of it) appears in the source."""
     normalized = name.lower().strip()
@@ -2155,6 +2183,15 @@ class G7EntityFactConsistency:
         for name in entity_names:
             if not _entity_supported(name, source_lower):
                 unsupported.append({"kind": "entity", "claim": name})
+
+        # Issue #1223: the misattribution the review found lived in the TL;DR
+        # prose, not in the structured entity list.  Check multi-token proper
+        # nouns there too (single-token claims are declined for precision).
+        for claim, sentence in _prose_entity_claims(extraction):
+            if not _entity_supported(claim, source_lower):
+                unsupported.append(
+                    {"kind": "prose_entity", "claim": claim, "sentence": sentence}
+                )
 
         total_checked = checked + len(entity_names)
         flagged = bool(unsupported)

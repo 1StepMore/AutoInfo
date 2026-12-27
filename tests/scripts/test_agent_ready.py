@@ -34,8 +34,11 @@ _LADDER_ENV_VARS = (
 
 @pytest.fixture(autouse=True)
 def _hermetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point the config seam at tmp_path and clear every ladder env var."""
+    """Point config discovery at tmp_path and clear every ladder env var."""
     monkeypatch.setattr(ar, "REPO_ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     for var in _LADDER_ENV_VARS:
         monkeypatch.delenv(var, raising=False)
 
@@ -107,6 +110,47 @@ def test_ladder_step2_config_reference_hit(tmp_path: Path, monkeypatch: pytest.M
     check = ar.check_llm()
     assert check["status"] == "ok"
     assert "${MY_TEST_KEY_VAR}" in check["ladder"][1]["result"]
+
+
+def test_ladder_step2_config_literal_key_ok(tmp_path: Path) -> None:
+    # #1245: a non-empty literal llm.api_key is configured; never echo it.
+    (tmp_path / ".autoinfo").mkdir()
+    (tmp_path / ".autoinfo" / "config.yaml").write_text(
+        "llm:\n  api_key: rc-literal-secret-value\n", encoding="utf-8"
+    )
+    check = ar.check_llm()
+    assert check["status"] == "ok"
+    assert check["code"] == "ok"
+    assert check["ladder"][1]["result"] == "present (config llm.api_key literal)"
+    assert "rc-literal-secret-value" not in str(check)
+
+
+def test_ladder_step2_config_reference_unset_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".autoinfo").mkdir()
+    (tmp_path / ".autoinfo" / "config.yaml").write_text(
+        "llm:\n  api_key: ${MY_UNSET_KEY_VAR}\n", encoding="utf-8"
+    )
+    monkeypatch.delenv("MY_UNSET_KEY_VAR", raising=False)
+    check = ar.check_llm()
+    assert check["status"] == "blocked"
+    assert check["code"] == "blocked:no-llm-key"
+    assert check["ladder"][1]["result"] == "absent"
+
+
+def test_ladder_step2_config_reference_set_ok(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".autoinfo").mkdir()
+    (tmp_path / ".autoinfo" / "config.yaml").write_text(
+        "llm:\n  api_key: ${MY_SET_KEY_VAR}\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("MY_SET_KEY_VAR", "test-set-key")
+    check = ar.check_llm()
+    assert check["status"] == "ok"
+    assert check["code"] == "ok"
+    assert check["ladder"][1]["result"] == "present (config llm.api_key -> ${MY_SET_KEY_VAR})"
 
 
 # ---------------------------------------------------------------------------

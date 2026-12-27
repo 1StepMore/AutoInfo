@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.4](https://github.com/1StepMore/AutoInfo/compare/v1.43.3...v1.43.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **blind-review:** address AutoInfo blind-review defects ([#1222](https://github.com/1StepMore/AutoInfo/issues/1222) [#1223](https://github.com/1StepMore/AutoInfo/issues/1223) [#1224](https://github.com/1StepMore/AutoInfo/issues/1224) [#1225](https://github.com/1StepMore/AutoInfo/issues/1225) [#1226](https://github.com/1StepMore/AutoInfo/issues/1226) [#1227](https://github.com/1StepMore/AutoInfo/issues/1227)) ([#1232](https://github.com/1StepMore/AutoInfo/issues/1232)) ([e72798b](https://github.com/1StepMore/AutoInfo/commit/e72798b54c0177bdc5cb83a33576ad3ba6a08b6d))
+
 ## [1.43.3](https://github.com/1StepMore/AutoInfo/compare/v1.43.2...v1.43.3) (2026-12-27)
 
 

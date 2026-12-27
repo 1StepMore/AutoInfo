@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.3](https://github.com/1StepMore/AutoInfo/compare/v1.43.2...v1.43.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **validation:** exempt day-first dates and entry-block source grounding in _no_year_hallucination ([#1229](https://github.com/1StepMore/AutoInfo/issues/1229)) ([#1230](https://github.com/1StepMore/AutoInfo/issues/1230)) ([1b764c6](https://github.com/1StepMore/AutoInfo/commit/1b764c62eb1290a2329340714e084f165053023a))
+
 ## [1.43.2](https://github.com/1StepMore/AutoInfo/compare/v1.43.1...v1.43.2) (2026-12-25)
 
 

@@ -211,6 +211,50 @@ def _store_entry_with_retry(
     raise last_error
 
 
+def _ground_extraction_geo_claims(
+    extraction: ExtractionResult, item: Item
+) -> ExtractionResult:
+    """Remove unsupported country / demonym terms from the extraction prose (#1237).
+
+    The extraction prompt forbids naming a place the article does not
+    (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``) and G7 flags the residual, but
+    a flag does not remove the text — a one-word country substitution ("em
+    Portugal" for a Spain story) reached the stored summary and every product.
+    This is the deterministic repair: the offending term (and an adjacent
+    preposition) is removed before the gates and storage see it.  A summary
+    that would be emptied is left untouched, and G7's geo check flags it.
+
+    Deterministic, no LLM, no network.
+    """
+    from autoinfo.grounding import strip_ungrounded_geo_claims  # noqa: PLC0415
+
+    source = f"{item.title}\n{item.content}"
+    removed: list[str] = []
+
+    repaired, terms = strip_ungrounded_geo_claims(extraction.tl_dr, source)
+    if terms:
+        extraction.tl_dr = repaired
+        removed.extend(terms)
+
+    if extraction.key_points:
+        points: list[str] = []
+        for point in extraction.key_points:
+            point_text, point_terms = strip_ungrounded_geo_claims(str(point), source)
+            points.append(point_text)
+            removed.extend(point_terms)
+        if removed:
+            extraction.key_points = points
+
+    if removed:
+        logger.warning(
+            "Extraction geo-fidelity (#1237): removed unsupported country "
+            "claim(s) %s for item %s",
+            sorted(set(removed)),
+            item.id,
+        )
+    return extraction
+
+
 def _resolve_process_workers() -> int:
     """Resolve the processing thread-pool size from ``AUTOINFO_PROCESS_WORKERS``."""
     try:
@@ -1446,6 +1490,10 @@ def run_processing(
             # metering here as well would double-count.
             with cost_attributes(domain=domain, item_id=item.id):
                 extraction = extractor.extract(item, schema=extract_fields)
+            # Issue #1237: deterministic geo-fidelity repair — remove a
+            # one-word country/demonym substitution the source does not name
+            # BEFORE the gates and storage see it (G7 flags any residual).
+            extraction = _ground_extraction_geo_claims(extraction, item)
             # Aggregate token usage from this item.  The cost_log row itself
             # is written once by the llm.call_with_fallback choke point
             # (#863) — billing / budget-alert / cost-dashboard tools query it

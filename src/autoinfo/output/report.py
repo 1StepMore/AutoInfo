@@ -256,6 +256,11 @@ def _build_report_synthesis_prompt(
     # Entries list — never re-slug or invent a URL (mirror of the presentation
     # prompt's #93 wording).  Canonical string lives in quality_constraints.
     prompt += f"\n\n{URL_VERBATIM_CONSTRAINT}"
+    # Issue #1239: the report prompt is at its condensed-size budget (see
+    # TestExecutiveSummaryPromptSizeRetry), so the deadline-freshness rule
+    # rides the digest prompt and the report path's deterministic backstop
+    # (``autoinfo.output._flag_overdue_deadlines``) rather than this prompt —
+    # the same split issue #1226 used.
     # Issue #210: the Executive Summary / Recommendations opener is an
     # editorial voice that invited unhedged market-direction/motive assertions
     # ("the smart money is betting on…").  Hedge discipline pinned (mirrors

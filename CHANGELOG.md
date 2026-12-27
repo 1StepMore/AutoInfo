@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.7](https://github.com/1StepMore/AutoInfo/compare/v1.43.6...v1.43.7) (2026-12-27)
+
+
+### Bug Fixes
+
+* **g2:** align fuzzy-title dedup with AI-H3-1 rubric ([#1242](https://github.com/1StepMore/AutoInfo/issues/1242)) ([#1243](https://github.com/1StepMore/AutoInfo/issues/1243)) ([edd6244](https://github.com/1StepMore/AutoInfo/commit/edd6244f7d83b0127927634b0b91e22c14893198))
+
 ## [1.43.6](https://github.com/1StepMore/AutoInfo/compare/v1.43.5...v1.43.6) (2026-12-27)
 
 

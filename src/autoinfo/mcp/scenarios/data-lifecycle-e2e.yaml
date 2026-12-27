@@ -90,7 +90,13 @@ steps:
 
   - name: "cached items exist on disk"
     kind: cli
-    command: "ls collections/medical-research/*/ 2>/dev/null | head -5"
+    command: |-
+      python3 -c '
+      import pathlib
+
+      hits = [str(p) for p in sorted(pathlib.Path("collections/medical-research").glob("*/*.json"))]
+      print(*hits[:5], sep=chr(10))
+      '
     expect:
       exit_code: 0
       stdout_has: [".json"]
@@ -106,7 +112,13 @@ steps:
 
   - name: "KB 01-Raw contains a produced entry"
     kind: cli
-    command: "find knowledge/medical-research/01-Raw -name '*.md' 2>/dev/null | head -3"
+    command: |-
+      python3 -c '
+      import pathlib
+
+      hits = [str(p) for p in sorted(pathlib.Path("knowledge/medical-research/01-Raw").rglob("*.md"))]
+      print(*hits[:3], sep=chr(10))
+      '
     expect:
       exit_code: 0
       stdout_has: [".md"]

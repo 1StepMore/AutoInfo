@@ -345,6 +345,7 @@ from autoinfo.quality_constraints import (
     FEATURE_STORY_GROUNDING_CONSTRAINT,
     NO_FABRICATION_CONSTRAINT,
     SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT,
+    SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
     SYNTHESIS_SIGNAL_TRACEABILITY_CONSTRAINT,
 )
@@ -1821,6 +1822,11 @@ def _build_digest_llm_prompt(
     # _reconcile_adjustment_claims.
     lines.append("")
     lines.append(SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT)
+    # Issue #1239: never give an Action a deadline that has already passed.
+    # Canonical string in quality_constraints; the deterministic backstop is
+    # _flag_overdue_deadlines.
+    lines.append("")
+    lines.append(SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT)
     # Issue #207: every (Source: URL) must be taken VERBATIM from the KB
     # Entries list above — never re-slug or invent a URL (mirror of the
     # presentation prompt's #93 wording).  Canonical string in quality_constraints.
@@ -2558,6 +2564,26 @@ _CITED_URL_RE = re.compile(r"\(Sources?:\s*([^)]+)\)", re.IGNORECASE)
 _URL_IN_TEXT_RE = re.compile(r"https?://[^\s)\]]+")
 
 
+def _collect_urls_in_value(value: Any) -> set[str]:
+    """Every http(s) URL cited anywhere in a (nested) synthesis value (#1238).
+
+    A product body's inline citations are the alignment target for its
+    References / Sources list: a reference the body never cites is a source
+    the product did not actually draw on.  Accepts a string, a dict (any
+    nested value), or a list/tuple/set of either.
+    """
+    found: set[str] = set()
+    if isinstance(value, str):
+        found.update(_URL_IN_TEXT_RE.findall(value))
+    elif isinstance(value, dict):
+        for nested in value.values():
+            found |= _collect_urls_in_value(nested)
+    elif isinstance(value, (list, tuple, set)):
+        for nested in value:
+            found |= _collect_urls_in_value(nested)
+    return found
+
+
 def _distinctive_words(text: str) -> set[str]:
     return {
         word
@@ -2629,6 +2655,81 @@ def _log_grounding_drop(sentence: str, missing: list[str]) -> None:
         ", ".join(missing),
         sentence[:120],
     )
+
+
+# Issue #1239: an Action whose stated deadline has already passed at generation
+# time tells the reader to act "by 2026-Q1" in a product generated on
+# 2026-12-27.  The prompt constraint is the first line of defense; this is the
+# deterministic backstop.  An overdue action is MARKED in place — never
+# rewritten into a new deadline (that would invent a claim the synthesis never
+# made), and never dropped (the action itself is still real).
+_OVERDUE_DEADLINE_MARKER = "**[overdue]** "
+_ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_QUARTER_RE = re.compile(r"\b(\d{4})\s*[-\s]?\s*Q([1-4])\b", re.IGNORECASE)
+
+
+def _generated_date(generated_at: Any) -> date | None:
+    """The calendar date an ISO-ish ``generated_at`` names, else ``None``."""
+    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(generated_at or ""))
+    if not match:
+        return None
+    try:
+        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    except ValueError:
+        return None
+
+
+def _deadline_is_past(text: str, generated: date) -> bool:
+    """True when *text* names an ISO date or a closed quarter before *generated*.
+
+    A quarter counts as past only once its last month is before the generated
+    month (``2026-Q4`` is still current in December), so a deadline the reader
+    can still meet is never marked.
+    """
+    for match in _ISO_DATE_RE.finditer(text):
+        try:
+            named = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            continue
+        if named < generated:
+            return True
+    for match in _QUARTER_RE.finditer(text):
+        if (int(match.group(1)), int(match.group(2)) * 3) < (
+            generated.year,
+            generated.month,
+        ):
+            return True
+    return False
+
+
+def _flag_overdue_deadlines(
+    action_required: list[Any] | None,
+    generated_at: Any,
+) -> list[Any]:
+    """Mark Actions whose stated deadline already passed at generation time."""
+    if not action_required:
+        return action_required or []
+    generated = _generated_date(generated_at)
+    if generated is None:
+        return list(action_required)
+    flagged: list[Any] = []
+    changed = 0
+    for action in action_required:
+        text = str(action)
+        if not text.lstrip().startswith(_OVERDUE_DEADLINE_MARKER) and _deadline_is_past(
+            text, generated
+        ):
+            flagged.append(f"{_OVERDUE_DEADLINE_MARKER}{text}")
+            changed += 1
+        else:
+            flagged.append(action)
+    if changed:
+        logger.warning(
+            "Action deadlines (#1239): marked %d overdue action(s) relative to %s",
+            changed,
+            generated.isoformat(),
+        )
+    return flagged
 
 
 # Issue #1226: the Executive Summary and Key Findings come from one synthesis
@@ -2904,6 +3005,19 @@ def _normalize_digest_product_context(
             value if isinstance(value, list) else (str(value) if isinstance(value, str) else [])
         )
 
+    # Issue #1238: capture the LLM-authored citations BEFORE the deterministic
+    # premium backfill below — that backfill names every entry, which would
+    # defeat the body↔references alignment.
+    _llm_cited = _collect_urls_in_value(
+        [
+            flat.get("executive_summary"),
+            flat.get("key_findings"),
+            flat.get("implications"),
+            flat.get("action_required"),
+            flat.get("risks"),
+        ]
+    )
+
     # --- Deterministic per-takeaway fields (issue #329) --------------------
     # premium-briefing's takeaway layer renders per-takeaway implication /
     # risk / action by index-aligning with key_findings.  When the LLM
@@ -2923,6 +3037,11 @@ def _normalize_digest_product_context(
                 domain,
             )
         )
+
+    # Issue #1239: never ship an Action whose stated deadline already passed.
+    flat["action_required"] = _flag_overdue_deadlines(
+        flat.get("action_required"), flat.get("generated_at")
+    )
 
     # --- Column deep-dive sections (issue #316) ---------------------------
     # The column template renders ``sections`` (list of {title, content,
@@ -3003,6 +3122,18 @@ def _normalize_digest_product_context(
     # key_findings) is already in place and is itself a legitimate fallback
     # for anything grounding removes.
     _ground_flat_synthesis(flat, entries_list, product_family)
+
+    # Issue #1238: a premium briefing's References list the sources the body
+    # actually cites (mirror of the report path).  Applied AFTER grounding so a
+    # dropped citation can never leave a dangling reference behind.
+    if product_family == "premium-briefing" and _llm_cited:
+        _cited_refs = [
+            ref
+            for ref in flat.get("references", [])
+            if str(ref.get("source_url") or "") in _llm_cited
+        ]
+        if _cited_refs:
+            flat["references"] = _cited_refs
 
     return flat
 
@@ -4722,9 +4853,33 @@ def generate_report(
             if _s.content:
                 _s.content = _sanitize_report_urls(_s.content, _report_whitelist)
 
+    # Issue #1238: a premium briefing's ``## References`` must list the
+    # sources the rendered body actually cites, not every entry in the
+    # domain.  The body is built from a handful of takeaways (2 in the
+    # observed product) while the entry pool carried 19 sources.  When the
+    # body cites at least one URL, keep only the references those citations
+    # name; a citation-free body keeps the entry-derived list (the historical
+    # contract, and what D1/C5 check).  ``report_family`` is the resolved
+    # product family, so the default ``report`` / ``enterprise-briefing``
+    # contracts are untouched.
+    if report_family == "premium-briefing":
+        _cited = _collect_urls_in_value(
+            [executive_summary, key_findings, implications, action_required, risks]
+        )
+        if _cited:
+            _cited_refs = [
+                r for r in references if str(r.get("source_url") or "") in _cited
+            ]
+            if _cited_refs:
+                references = _cited_refs
+
+    # Issue #1239: never ship an Action whose stated deadline already passed.
+    _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    action_required = _flag_overdue_deadlines(action_required, _report_generated_at)
+
     report_data = ReportData(
         title=f"{report_title_domain_display} \u2014 {report_h1_word}",
-        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        generated_at=_report_generated_at,
         domain=report_title_domain,
         collection_id=collection_id or "",
         executive_summary=executive_summary,

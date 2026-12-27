@@ -447,3 +447,525 @@ def ungrounded_entities(text: str, corpus: str) -> list[str]:
                 continue
             unsupported.setdefault(candidate, None)
     return list(unsupported)
+
+
+# ---------------------------------------------------------------------------
+# Geo-entity fidelity (issue #1237)
+# ---------------------------------------------------------------------------
+#
+# G7's prose-entity check deliberately considers only multi-token Title-Case
+# runs (issue #1223): a single capitalised word is too often a sentence-initial
+# name or an acronym the source spells out.  The residual is a ONE-WORD country
+# substitution — a summary said "PP e Vox chegaram a um acordo político em
+# Portugal" for a Spain story (the source names no country at all), and the
+# sentence reached the stored summary and every product.
+#
+# The extraction prompt already forbids it
+# (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``: "do not place an event in a
+# country the article does not name"), so this is the missing deterministic
+# backstop.  A gazetteer of country / demonym surface forms maps every form to
+# ONE canonical entity; grounding is therefore cross-lingual — a Portuguese
+# source naming "português" grounds an English summary's "Portuguese", because
+# both map to ``Portugal``.  A prose geo term whose canonical is absent from
+# the source is unsupported.
+#
+# Coverage is deliberately bounded (the countries a general news digest
+# actually names, in the en/pt/es forms the extraction prose uses, plus the
+# common endonyms so a local-language source still grounds its own demonym).
+# A country outside the table is simply not checked — a missed check is a
+# false negative, never a wrong edit.
+
+#: canonical country -> lower-cased surface forms (country names + demonyms,
+#: English / Portuguese / Spanish, plus the common endonym).
+_GEO_ENTITY_FORMS: dict[str, tuple[str, ...]] = {
+    "Afghanistan": ("afghanistan", "afeg\u00e3", "afeg\u00e3"),
+    "Albania": ("albania", "albanian", "alb\u00e2nia", "albanesa", "alban\u00e9s"),
+    "Algeria": ("algeria", "algerian", "arg\u00e9lia", "argelino", "argelina", "argelinos"),
+    "Angola": ("angola", "angolan", "angolano", "angolana", "angolanos"),
+    "Argentina": ("argentina", "argentinian", "argentino", "argentinos", "argentinas"),
+    "Armenia": ("armenia", "armenian", "arm\u00e9nia", "arm\u00e9nio", "armenia"),
+    "Australia": ("australia", "australian", "austr\u00e1lia", "australiano", "australiana"),
+    "Austria": ("austria", "austrian", "\u00e1ustria", "austríaco", "austriaca", "austriaco"),
+    "Azerbaijan": ("azerbaijan", "azerbaijani", "azerbaij\u00e3o", "azerbaijana"),
+    "Bangladesh": ("bangladesh", "bangladeshi", "banglad\u00e9s", "bangladesa"),
+    "Belarus": ("belarus", "belarusian", "bielorr\u00fasssia", "belarusso", "bielorrusso"),
+    "Belgium": ("belgium", "belgian", "b\u00e9lgica", "belga", "belgas"),
+    "Bolivia": ("bolivia", "bolivian", "bol\u00edvia", "boliviano", "boliviana"),
+    "Bosnia": ("bosnia", "bosnian", "b\u00f3snia", "b\u00f3snio", "bosnio", "bosniana"),
+    "Botswana": ("botswana", "botswanan", "botsuana"),
+    "Brazil": (
+        "brazil",
+        "brazilian",
+        "brasil",
+        "brasileiro",
+        "brasileira",
+        "brasileiros",
+        "brasileiras",
+    ),
+    "Bulgaria": ("bulgaria", "bulgarian", "bulg\u00e1ria", "b\u00falgaro", "b\u00falgar"),
+    "Cambodia": ("cambodia", "cambodian", "camboja", "cambojano", "cambojana"),
+    "Cameroon": ("cameroon", "cameroonian", "camar\u00f5es", "camaroneso"),
+    "Canada": ("canada", "canadian", "canad\u00e1", "canadense", "canadenses"),
+    "Chile": ("chile", "chilean", "chileno", "chilena", "chilenos", "chilenas"),
+    "China": ("china", "chinese", "chin\u00eas", "chinesa", "chineses", "chinesas"),
+    "Colombia": ("colombia", "colombian", "col\u00f4mbia", "colombiano", "colombiana"),
+    "Costa Rica": ("costa rica", "costa-rican", "costa-riquenho", "costa-riquenha"),
+    "Croatia": ("croatia", "croatian", "cro\u00e1cia", "croata", "croatas"),
+    "Cuba": ("cuba", "cuban", "cubano", "cubana", "cubanos", "cubanas"),
+    "Cyprus": ("cyprus", "cypriot", "chipre", "cipriota", "cipriotas"),
+    "Czechia": (
+        "czechia",
+        "czech",
+        "czech republic",
+        "ch\u00e9cia",
+        "checa",
+        "checo",
+        "tcheca",
+        "tcheco",
+    ),
+    "Denmark": ("denmark", "danish", "dinamarca", "dinamarqu\u00eas", "dinamarquesa"),
+    "Ecuador": ("ecuador", "ecuadorian", "equador", "equatoriano", "equatoriana"),
+    "Egypt": ("egypt", "egyptian", "egito", "eg\u00edpcio", "eg\u00edpcia", "egipcio", "egipcia"),
+    "El Salvador": ("el salvador", "salvadoran", "salvadorenho", "salvadorenha"),
+    "Estonia": ("estonia", "estonian", "est\u00f3nia", "estoniano", "estoniana"),
+    "Ethiopia": ("ethiopia", "ethiopian", "eti\u00f3pia", "et\u00edope", "et\u00edopes"),
+    "Finland": ("finland", "finnish", "finl\u00e2ndia", "finland\u00eas", "finlandesa"),
+    "France": (
+        "france",
+        "french",
+        "fran\u00e7a",
+        "franc\u00eas",
+        "francesa",
+        "franceses",
+        "francesas",
+        "fran\u00e7ais",
+    ),
+    "Georgia": ("georgia", "georgian", "ge\u00f3rgia", "georgiano", "georgiana"),
+    "Germany": (
+        "germany",
+        "german",
+        "deutschland",
+        "alemanha",
+        "alem\u00e3o",
+        "alem\u00e3",
+        "alem\u00e3es",
+        "alemanya",
+        "alem\u00e0",
+        "alemany",
+    ),
+    "Ghana": ("ghana", "ghanaian", "gan\u00eaa", "ganense"),
+    "Greece": (
+        "greece",
+        "greek",
+        "gr\u00e9cia",
+        "grego",
+        "grega",
+        "gregos",
+        "gregas",
+        "grecia",
+        "griego",
+        "griega",
+    ),
+    "Guatemala": ("guatemala", "guatemalan", "guatemalteco", "guatemalteca"),
+    "Haiti": ("haiti", "haitian", "haitiano", "haitiana"),
+    "Honduras": ("honduras", "honduran", "hondurenho", "hondurenha"),
+    "Hungary": ("hungary", "hungarian", "hungria", "h\u00fangaro", "h\u00fangara"),
+    "Iceland": ("iceland", "icelandic", "isl\u00e2ndia", "island\u00eas", "islandesa"),
+    "India": ("india", "indian", "\u00edndia", "indiano", "indiana", "indios", "ind\u00edas"),
+    "Indonesia": ("indonesia", "indonesian", "indon\u00e9sia", "indon\u00e9sio", "indon\u00e9sia"),
+    "Iran": ("iran", "iranian", "ir\u00e3", "iraniano", "iraniana", "persa"),
+    "Iraq": ("iraq", "iraqi", "iraque", "iraquiano", "iraquiana"),
+    "Ireland": ("ireland", "irish", "irlanda", "irland\u00eas", "irlandesa"),
+    "Israel": ("israel", "israeli", "israelense", "israelenses", "israelita", "israelitas"),
+    "Italy": ("italy", "italian", "italia", "italiano", "italiana", "italianos", "italianas"),
+    "Ivory Coast": ("ivory coast", "c\u00f4te d'ivoire", "cote d'ivoire", "marfim"),
+    "Jamaica": ("jamaica", "jamaican", "jamaicano", "jamaicana"),
+    "Japan": (
+        "japan",
+        "japanese",
+        "jap\u00e3o",
+        "japon\u00eas",
+        "japonesa",
+        "japoneses",
+        "japonesas",
+    ),
+    "Jordan": ("jordan", "jordanian", "jord\u00e2nia", "jordaniano", "jordaniana"),
+    "Kazakhstan": ("kazakhstan", "kazakh", "cazaquist\u00e3o", "cazaque"),
+    "Kenya": ("kenya", "kenyan", "qu\u00e9nia", "queniano", "queniana", "quenianos"),
+    "Kuwait": ("kuwait", "kuwaiti", "cuveite", "kuwaitiano"),
+    "Laos": ("laos", "lao", "laotiano", "laotiana"),
+    "Latvia": ("latvia", "latvian", "let\u00f3nia", "let\u00e3o", "let\u00e3", "let\u00f5es"),
+    "Lebanon": ("lebanon", "lebanese", "l\u00edbano", "liban\u00eas", "libanesa"),
+    "Libya": ("libya", "libyan", "l\u00edbia", "l\u00edbio", "l\u00edbia"),
+    "Lithuania": ("lithuania", "lithuanian", "litu\u00e2nia", "lituano", "lituana"),
+    "Luxembourg": ("luxembourg", "luxembourgish", "luxemburgo", "luxemburgu\u00eas"),
+    "Madagascar": ("madagascar", "malagasy", "malgaxe", "malgaxes"),
+    "Malaysia": ("malaysia", "malaysian", "mal\u00e1sia", "malaio", "malaia", "malaios"),
+    "Mali": ("mali", "malian", "maliense", "malienses"),
+    "Malta": ("malta", "maltese", "malt\u00eas", "maltesa"),
+    "Mauritania": ("mauritania", "mauritanian", "maurit\u00e2nia", "mauritano", "mauritana"),
+    "Mexico": ("mexico", "mexican", "méxico", "mexicano", "mexicana", "mexicanos", "mexicanas"),
+    "Moldova": ("moldova", "moldovan", "mold\u00e1via", "moldavo", "moldava"),
+    "Mongolia": ("mongolia", "mongolian", "mong\u00f3lia", "mongol", "mong\u00f3is"),
+    "Montenegro": ("montenegro", "montenegrin", "montenegrino", "montenegrina"),
+    "Morocco": ("morocco", "moroccan", "marrocos", "marroquino", "marroquina", "marroquinos"),
+    "Mozambique": (
+        "mozambique",
+        "mozambican",
+        "mo\u00e7ambique",
+        "mo\u00e7ambicano",
+        "mo\u00e7ambicana",
+    ),
+    "Myanmar": ("myanmar", "burma", "myanmarian", "birmania", "birman\u00eas", "mianmar"),
+    "Namibia": ("namibia", "namibian", "nam\u00edbia", "namibiano", "namibiana"),
+    "Nepal": ("nepal", "nepali", "nepal\u00eas", "nepalesa"),
+    "Netherlands": (
+        "netherlands",
+        "dutch",
+        "holanda",
+        "holand\u00eas",
+        "holandesa",
+        "pa\u00edses baixos",
+        "paises baixos",
+        "neerland\u00eas",
+        "pa\u00eds basco",
+    ),
+    "New Zealand": ("new zealand", "zealand", "neozeland\u00eas", "neozelandesa", "novoxelandez"),
+    "Nicaragua": ("nicaragua", "nicaraguan", "nicaraguano", "nicarag\u00fcense", "nicaraguense"),
+    "Niger": ("niger", "nigerien", "n\u00edger", "nigerino", "nigerina"),
+    "Nigeria": ("nigeria", "nigerian", "nig\u00e9ria", "nigeriano", "nigeriana", "nigerianos"),
+    "North Korea": ("north korea", "coreia do norte", "norcoreano", "norcoreana"),
+    "North Macedonia": (
+        "north macedonia",
+        "maced\u00f4nia do norte",
+        "maced\u00f4nio",
+        "maced\u00f4nia",
+        "macedonio",
+    ),
+    "Norway": ("norway", "norwegian", "noruega", "noruegu\u00eas", "norueguesa", "noruegueses"),
+    "Oman": ("oman", "omani", "om\u00e3", "omanense"),
+    "Pakistan": ("pakistan", "pakistani", "paquistan\u00e9s", "paquistanesa", "paquistan\u00eas"),
+    "Palestine": (
+        "palestine",
+        "palestinian",
+        "palestina",
+        "palestino",
+        "palestina",
+        "palestinos",
+        "palestinas",
+    ),
+    "Panama": ("panama", "panamanian", "panamenho", "panamenha"),
+    "Paraguay": ("paraguay", "paraguayan", "paraguaio", "paraguaia", "paraguaios"),
+    "Peru": ("peru", "peruvian", "peruano", "peruana", "peruanos", "peruanas"),
+    "Philippines": ("philippines", "filipino", "filipina", "filipinas", "filipinos", "filipinas"),
+    "Poland": (
+        "poland",
+        "polish",
+        "pol\u00f4nia",
+        "polon\u00eas",
+        "polonesa",
+        "poloneses",
+        "polacos",
+        "polaco",
+        "polaca",
+    ),
+    "Portugal": (
+        "portugal",
+        "portuguese",
+        "portugu\u00eas",
+        "portuguesa",
+        "portugueses",
+        "portuguesas",
+        "luso",
+        "lusa",
+    ),
+    "Qatar": ("qatar", "qatari", "catar", "catarense", "catarenses"),
+    "Romania": ("romania", "romanian", "rom\u00e9nia", "romeno", "romena", "romenos"),
+    "Russia": ("russia", "russian", "r\u00fassia", "russo", "russa", "russos", "russas"),
+    "Rwanda": ("rwanda", "rwandan", "ruand\u00eas", "ruandesa", "ruanda"),
+    "Saudi Arabia": ("saudi arabia", "saudi", "arabia saudita", "saudita", "sauditas", "saudita"),
+    "Senegal": ("senegal", "senegalese", "senegal\u00eas", "senegalesa"),
+    "Serbia": (
+        "serbia",
+        "serbian",
+        "s\u00e9rvia",
+        "s\u00e9rvio",
+        "s\u00e9rvia",
+        "servio",
+        "servia",
+    ),
+    "Singapore": ("singapore", "singaporean", "singapura", "singapurano", "singapurense"),
+    "Slovakia": ("slovakia", "slovak", "eslov\u00e1quia", "eslovaco", "eslovaca"),
+    "Slovenia": ("slovenia", "slovenian", "eslov\u00e9nia", "esloveno", "eslovena"),
+    "Somalia": ("somalia", "somali", "som\u00e1lia", "somali", "somalianos"),
+    "South Africa": (
+        "south africa",
+        "\u00e1frica do sul",
+        "sul-africano",
+        "sul-africana",
+        "sul-africanos",
+        "sul-africanas",
+    ),
+    "South Korea": (
+        "south korea",
+        "coreia do sul",
+        "sul-coreano",
+        "sul-coreana",
+        "sul-coreanos",
+        "sul-coreanas",
+    ),
+    "Spain": (
+        "spain",
+        "spanish",
+        "espa\u00f1a",
+        "espanha",
+        "espanhol",
+        "espanhola",
+        "espanh\u00f3is",
+        "espanholas",
+        "espa\u00f1ol",
+        "espa\u00f1ola",
+        "espa\u00f1oles",
+        "hispano",
+        "hispano",
+    ),
+    "Sri Lanka": ("sri lanka", "ceilan\u00eas", "srilank\u00eas"),
+    "Sudan": ("sudan", "sudanese", "sud\u00e3o", "sudan\u00eas", "sudanesa", "sudaneses"),
+    "Sweden": ("sweden", "swedish", "su\u00e9cia", "sueco", "sueca", "suecos", "suecas"),
+    "Switzerland": (
+        "switzerland",
+        "swiss",
+        "su\u00ed\u00e7a",
+        "su\u00ed\u00e7o",
+        "su\u00ed\u00e7a",
+        "helv\u00e9tico",
+        "helv\u00e9tica",
+    ),
+    "Syria": ("syria", "syrian", "s\u00edria", "s\u00edrio", "s\u00edria", "sirio", "siria"),
+    "Taiwan": ("taiwan", "taiwanese", "taiwan\u00eas", "taiwan\u00e9s"),
+    "Tanzania": ("tanzania", "tanzanian", "tanz\u00e2nia", "tanzaniano", "tanzaniana"),
+    "Thailand": (
+        "thailand",
+        "thai",
+        "tail\u00e2ndia",
+        "tailand\u00eas",
+        "tailandesa",
+        "tailandeses",
+    ),
+    "Tunisia": ("tunisia", "tunisian", "tun\u00edsia", "tun\u00edsio", "t\u00fanis", "tunisino"),
+    "Turkey": (
+        "turkey",
+        "turkish",
+        "t\u00fcrkiye",
+        "turquia",
+        "turco",
+        "turca",
+        "turcos",
+        "turcas",
+    ),
+    "Uganda": ("uganda", "ugandan", "ugand\u00eaa", "ugandense"),
+    "Ukraine": (
+        "ukraine",
+        "ukrainian",
+        "ucr\u00e2nia",
+        "ucraniano",
+        "ucraniana",
+        "ucranianos",
+        "ucranianas",
+    ),
+    "United Arab Emirates": (
+        "united arab emirates",
+        "uae",
+        "emirados \u00e1rabes",
+        "emirados-arabes",
+        "emiradense",
+    ),
+    "United Kingdom": (
+        "united kingdom",
+        "uk",
+        "britain",
+        "british",
+        "reino unido",
+        "brit\u00e2nico",
+        "brit\u00e2nica",
+        "brit\u00e2nicos",
+        "brit\u00e2nicas",
+        "ingl\u00eas",
+        "inglesa",
+        "ingleses",
+        "britanico",
+    ),
+    "United States": (
+        "united states",
+        "estados unidos",
+        "eua",
+        "american",
+        "americano",
+        "americana",
+        "americanos",
+        "americanas",
+        "norte-americano",
+        "norte-americana",
+        "estadunidense",
+        "estadunidenses",
+    ),
+    "Uruguay": ("uruguay", "uruguayan", "uruguaio", "uruguaia", "uruguaios"),
+    "Uzbekistan": ("uzbekistan", "uzbek", "uzbequist\u00e3o", "uzbeque"),
+    "Venezuela": ("venezuela", "venezuelan", "venezuelano", "venezuelana", "venezuelanos"),
+    "Vietnam": ("vietnam", "vietnamese", "vietnamita", "vietnamitas", "vietn\u00e2m", "vietnamita"),
+    "Yemen": ("yemen", "yemeni", "i\u00e9men", "iemenita", "iem\u00ean"),
+    "Zambia": ("zambia", "zambian", "z\u00e2mbia", "zambiano", "zambiana"),
+    "Zimbabwe": ("zimbabwe", "zimbabwean", "zimb\u00e1bue", "zimbabuense"),
+}
+
+_GEO_FORM_TO_CANONICAL: dict[str, str] = {
+    form: canonical for canonical, forms in _GEO_ENTITY_FORMS.items() for form in forms
+}
+
+#: Every gazetteer surface form, longest-first so "costa rica" wins over
+#: "rica" (there is no "rica" form, but "south korea" must win over "korea").
+_GEO_FORM_RE = re.compile(
+    r"(?<!\w)(?P<form>"
+    + "|".join(re.escape(form) for form in sorted(_GEO_FORM_TO_CANONICAL, key=len, reverse=True))
+    + r")(?!\w)",
+    re.IGNORECASE,
+)
+
+#: Prepositions dropped together with an unsupported geo term, so
+#: "em Portugal" / "in Portugal" / "de Portugal" never leave a dangling
+#: preposition behind.  Kept small and closed: a wrong extension would edit
+#: the sentence rather than the claim.
+_GEO_PREPOSITIONS: frozenset[str] = frozenset(
+    {
+        # English
+        "in",
+        "of",
+        "from",
+        "to",
+        "at",
+        "on",
+        "for",
+        "by",
+        "with",
+        "into",
+        "over",
+        "across",
+        "about",
+        "toward",
+        "towards",
+        # Portuguese
+        "em",
+        "de",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "a",
+        "ao",
+        "à",
+        "para",
+        "por",
+        "com",
+        "sobre",
+        "at\u00e9",
+        # Spanish
+        "en",
+        "del",
+        "el",
+        "la",
+        "los",
+        "las",
+        "hacia",
+        "desde",
+        "sobre",
+    }
+)
+
+_GEO_LEADING_CONJUNCTION_RE = re.compile(r"^(?:and|e|y|und|et)\s+", re.IGNORECASE)
+
+
+def geo_entities(text: str) -> list[str]:
+    """Canonical country entities named in *text* (en/pt/es gazetteer)."""
+    seen: dict[str, None] = {}
+    for match in _GEO_FORM_RE.finditer(text):
+        canonical = _GEO_FORM_TO_CANONICAL.get(match.group("form").lower())
+        if canonical:
+            seen.setdefault(canonical, None)
+    return list(seen)
+
+
+def ungrounded_geo_entities(text: str, corpus: str) -> list[str]:
+    """Country/demonym claims in *text* that *corpus* does not name (#1237).
+
+    Grounding is cross-lingual (every surface form maps to one canonical), so
+    a Portuguese source naming "português" grounds an English summary's
+    "Portuguese".  An empty *corpus* yields no findings, exactly like
+    :func:`ungrounded_entities`.
+    """
+    if not corpus.strip():
+        return []
+    grounded = set(geo_entities(corpus))
+    return [canonical for canonical in geo_entities(text) if canonical not in grounded]
+
+
+def _strip_geo_forms(sentence: str, ungrounded: set[str]) -> tuple[str, list[str]]:
+    """Remove *ungrounded* geo forms (and an adjacent preposition) from one sentence."""
+    matches = [
+        match
+        for match in _GEO_FORM_RE.finditer(sentence)
+        if _GEO_FORM_TO_CANONICAL.get(match.group("form").lower()) in ungrounded
+    ]
+    if not matches:
+        return sentence, []
+    removed: list[str] = []
+    for match in reversed(matches):
+        start, end = match.start(), match.end()
+        removed.append(match.group("form"))
+        preceding = re.search(r"(\w[\w\u00c0-\u024f]*)\s+\Z", sentence[:start])
+        if preceding and preceding.group(1).lower() in _GEO_PREPOSITIONS:
+            start = preceding.start(1)
+        sentence = sentence[:start] + sentence[end:]
+    sentence = re.sub(r"\s{2,}", " ", sentence)
+    sentence = re.sub(r"\s+([,.;:!?])", r"\1", sentence)
+    sentence = re.sub(r"([,.;:!?])(?:\s*,\s*)", r"\1 ", sentence)
+    sentence = sentence.strip()
+    if start == 0:  # a leading geo term left a leading conjunction / comma
+        sentence = _GEO_LEADING_CONJUNCTION_RE.sub("", sentence).lstrip(" ,;:")
+    return sentence, removed
+
+
+def strip_ungrounded_geo_claims(text: str, corpus: str) -> tuple[str, list[str]]:
+    """Drop geo terms from *text* that *corpus* does not name (#1237).
+
+    The extraction prompt forbids naming a place the article does not
+    (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``) and G7 now flags the residual,
+    but a flag does not remove the text — a one-word country substitution
+    reached the stored summary and every product.  This is the deterministic
+    backstop: the offending term (and an adjacent preposition) is removed,
+    never rewritten into a new claim.
+
+    Returns ``(repaired_text, removed_forms)``.  *text* is returned unchanged
+    when *corpus* is empty (nothing to ground against) or when every geo term
+    is grounded.
+    """
+    if not text.strip() or not corpus.strip():
+        return text, []
+    ungrounded = set(ungrounded_geo_entities(text, corpus))
+    if not ungrounded:
+        return text, []
+    removed: list[str] = []
+    kept: list[str] = []
+    for sentence in split_sentences(text):
+        stripped, sentence_removed = _strip_geo_forms(sentence, ungrounded)
+        removed.extend(sentence_removed)
+        if stripped.strip(" ,;:.\u2014-"):
+            kept.append(stripped.strip())
+    if not kept:
+        # Never empty a summary to remove one word: fall back to the original
+        # text and let the caller's gate flag it instead of shipping a blank.
+        return text, []
+    return " ".join(kept), removed

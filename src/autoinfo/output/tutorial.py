@@ -21,6 +21,10 @@ import logging
 
 logger = logging.getLogger("autoinfo.output")
 
+#: Entries handed to the LLM in one tutorial prompt (issue #178 / backup #103).
+#: The Sources list is aligned to this cap's citations (#1238).
+_TUTORIAL_LLM_ENTRY_CAP = 10
+
 
 def generate_tutorial(
     domain: str,
@@ -77,10 +81,12 @@ def generate_tutorial(
         KBStore,
         _build_tutorial_markdown_prompt,
         _call_llm_for_tutorial,
+        _collect_urls_in_value,
         _filter_entries_by_content_preference,
         _filter_product_entries,
         _filter_stale_entries,
         _fire_agent_notification,
+        _output_config_ref_limit,
         _resolve_content_preference,
         _seed_domain_default_language,
     )
@@ -244,7 +250,7 @@ def generate_tutorial(
         f"- [{e.get('entry_id', '?')}] {e.get('title', '?')}: "
         f"{e.get('summary', '(no summary)')}"
         + (f" (Source: {e['source_url']})" if e.get("source_url") else "")
-        for e in entries[:10]  # cap entries sent to LLM (#178 protocol, backup #103)
+        for e in entries[:_TUTORIAL_LLM_ENTRY_CAP]
     )
 
     if format == "agent":
@@ -329,6 +335,13 @@ def generate_tutorial(
 
     # P0-2: KB references for the tutorial template's ``## Sources`` section
     # (report-context item shape, deduplicated in entry order, no LLM call).
+    # Issue #1238: the body is built from the entries the LLM was handed
+    # (``_TUTORIAL_LLM_ENTRY_CAP``), but this list used to carry EVERY entry
+    # in the domain — 305 rows in one product while the body cited 10.  When
+    # the rendered body cites at least one URL, list only those sources (the
+    # alignment target is the body's own ``(Source: URL)`` citations); a
+    # citation-free body falls back to the entry-derived list, still bounded
+    # by ``ref_limit`` so a thick domain can never dump its whole KB.
     kb_references: list[dict[str, Any]] = []
     _seen_urls: set[str] = set()
     for entry in entries:
@@ -346,6 +359,18 @@ def generate_tutorial(
                 "domain": entry.get("domain") or domain,
             }
         )
+    # The alignment target is the teaching body's own inline citations — the
+    # Content sections, exercises and summary.  ``further_reading`` is a
+    # separate rendered section (and the deterministic fallback derives it from
+    # every entry), so it is deliberately excluded.
+    _cited_urls = _collect_urls_in_value(
+        [llm_result.get("content"), llm_result.get("exercises"), llm_result.get("summary")]
+    )
+    if _cited_urls:
+        _cited_refs = [ref for ref in kb_references if ref["source_url"] in _cited_urls]
+        if _cited_refs:
+            kb_references = _cited_refs
+    kb_references = kb_references[:_output_config_ref_limit()]
 
     context = {
         "title": llm_result.get("title", f"{_domain_display_name(domain)} — Tutorial"),

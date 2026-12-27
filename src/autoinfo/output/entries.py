@@ -980,6 +980,74 @@ def _summary_from_content(content: str, max_chars: int = 240) -> str:
     return first
 
 
+def _entry_source_text(entry: dict[str, Any]) -> str:
+    """The entry's own source text (``## Original Content``), for grounding.
+
+    ``_enrich_entry_content`` only loads the KB file body when the DB summary
+    is empty, so a summary-bearing entry carries no ``content`` in the product
+    context.  Grounding its summary (#1237) needs the source, so it is read
+    here.  The body stops at the NEXT section heading: the KB file tail also
+    carries ``## Summary`` / ``## Key Points``, and grounding against those
+    would let the very claim under test ground itself.
+
+    Returns ``""`` when there is nothing to ground against.
+    """
+    content = str(entry.get("content") or "").strip()
+    if content:
+        return _original_content_section(content)
+    file_path = entry.get("file_path")
+    if not file_path or not Path(str(file_path)).is_file():
+        return ""
+    try:
+        raw = Path(str(file_path)).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    return _original_content_section(raw)
+
+
+def _original_content_section(text: str) -> str:
+    """The ``## Original Content`` body of a KB markdown file, next heading cut."""
+    marker = "## Original Content"
+    body = text.split(marker, 1)[1] if marker in text else text
+    next_heading = re.search(r"\n##\s", body)
+    if next_heading:
+        body = body[: next_heading.start()]
+    return body.strip()
+
+
+def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove unsupported country claims from digest entry summaries (#1237).
+
+    The digest renders each entry's stored summary verbatim, and the summary
+    is the extraction's TL;DR.  G7 now flags a one-word country substitution
+    and the extraction path repairs it, but an entry already stored before
+    that fix still carries the wrong country — so the digest re-checks each
+    summary against its own source text and drops the unsupported term.
+    Deterministic, no LLM.
+    """
+    from autoinfo.grounding import strip_ungrounded_geo_claims  # noqa: PLC0415
+
+    repaired = 0
+    for entry in entries:
+        summary = str(entry.get("summary") or "").strip()
+        if not summary:
+            continue
+        source = _entry_source_text(entry)
+        if not source:
+            continue
+        fixed, removed = strip_ungrounded_geo_claims(summary, source)
+        if removed and fixed:
+            entry["summary"] = fixed
+            repaired += 1
+    if repaired:
+        logger.info(
+            "Digest entry summaries (issue #1237): removed unsupported country "
+            "claim(s) from %d entr(ies)",
+            repaired,
+        )
+    return entries
+
+
 def _fill_digest_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Make every digest entry carry a summary (issue #1222).
 
@@ -1036,8 +1104,8 @@ def _filter_digest_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]
             continue
         active.append(entry)
     return _converge_near_duplicates(
-        _fill_digest_summaries(
-            _filter_product_entries(_enrich_product_entries(active))
+        _ground_digest_entry_summaries(
+            _fill_digest_summaries(_filter_product_entries(_enrich_product_entries(active)))
         )
     )
 

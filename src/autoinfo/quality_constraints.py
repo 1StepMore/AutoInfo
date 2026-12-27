@@ -129,3 +129,17 @@ SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT: str = (
     "describe an unadjusted result as adjusted, or the reverse. If a finding is "
     "reported both ways, state each result separately with its own qualifier."
 )
+
+# Issue #1239: the premium briefing's Actions carried deadlines that had ALREADY
+# passed at generation time ("by 2026-Q1" / "by 2026-03-31" / "by 2026-06-30" in
+# a product generated 2026-12-27).  The synthesis is given no "today", so it
+# writes absolute dates relative to a stale frame.  This constraint pins the
+# rule; the deterministic backstop is
+# ``autoinfo.output._flag_overdue_deadlines``.
+SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT: str = (
+    "The product's generation date is today. Every deadline, target date, "
+    "quarter or timeframe in Actions or Recommendations must fall AFTER today "
+    "\u2014 never write a date, quarter or year that has already passed. When "
+    "the entries state no date, express the timeframe relative to today "
+    "('within 30 days', 'by next quarter') rather than an absolute past date."
+)

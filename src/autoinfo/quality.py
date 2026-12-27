@@ -2083,6 +2083,29 @@ def _prose_entity_claims(extraction: ExtractionResult) -> list[tuple[str, str]]:
     return claims
 
 
+def _prose_geo_claims(extraction: ExtractionResult, source_text: str) -> list[tuple[str, str]]:
+    """Single-token country / demonym claims the source does not name (#1237).
+
+    G7's prose-entity check (:func:`_prose_entity_claims`) considers only
+    multi-token Title-Case runs, so a one-word country substitution ("em
+    Portugal" for a Spain story) escaped it.  Country names are the exception
+    to the multi-token precision rule: the gazetteer in
+    :mod:`autoinfo.grounding` identifies them unambiguously, and the
+    extraction prompt already forbids naming a place the article does not
+    (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``).  Honest hedges are skipped.
+    Deterministic, no LLM.
+    """
+    from autoinfo.grounding import ungrounded_geo_entities  # noqa: PLC0415 - deferred
+
+    claims: list[tuple[str, str]] = []
+    for sentence in _candidate_sentences(extraction):
+        if _is_hedged(sentence):
+            continue
+        for canonical in ungrounded_geo_entities(sentence, source_text):
+            claims.append((canonical, sentence[:240]))
+    return claims
+
+
 def _entity_supported(name: str, source_lower: str) -> bool:
     """True when *name* (or a significant token of it) appears in the source."""
     normalized = name.lower().strip()
@@ -2192,6 +2215,17 @@ class G7EntityFactConsistency:
                 unsupported.append(
                     {"kind": "prose_entity", "claim": claim, "sentence": sentence}
                 )
+
+        # Issue #1237: a ONE-WORD country substitution ("em Portugal" for a
+        # Spain story) is the precision rule's residual.  Country names are
+        # identified unambiguously by the grounding gazetteer, so they are
+        # checked even as single tokens.
+        for claim, sentence in _prose_geo_claims(
+            extraction, f"{item.title}\n{item.content}"
+        ):
+            unsupported.append(
+                {"kind": "geo_entity", "claim": claim, "sentence": sentence}
+            )
 
         total_checked = checked + len(entity_names)
         flagged = bool(unsupported)

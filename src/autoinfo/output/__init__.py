@@ -288,6 +288,12 @@ from autoinfo.output.tutorial import (
     _call_llm_for_tutorial as _call_llm_for_tutorial,
 )
 from autoinfo.output.tutorial import (
+    _content_covered_entries as _content_covered_entries,
+)
+from autoinfo.output.tutorial import (
+    _derive_tutorial_duration as _derive_tutorial_duration,
+)
+from autoinfo.output.tutorial import (
     _ensure_tutorial_complete as _ensure_tutorial_complete,
 )
 from autoinfo.output.tutorial import (
@@ -338,6 +344,7 @@ from autoinfo.quality_constraints import (
     EDITORIAL_OPENING_HEDGE_CONSTRAINT,
     FEATURE_STORY_GROUNDING_CONSTRAINT,
     NO_FABRICATION_CONSTRAINT,
+    SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
     SYNTHESIS_SIGNAL_TRACEABILITY_CONSTRAINT,
 )
@@ -555,6 +562,9 @@ from autoinfo.output.entries import (  # noqa: E402
 )
 from autoinfo.output.entries import _entry_source_cell as _entry_source_cell  # noqa: E402
 from autoinfo.output.entries import _extract_proper_nouns as _extract_proper_nouns  # noqa: E402
+from autoinfo.output.entries import (  # noqa: E402
+    _fill_digest_summaries as _fill_digest_summaries,
+)
 from autoinfo.output.entries import _filter_digest_entries as _filter_digest_entries  # noqa: E402
 from autoinfo.output.entries import (  # noqa: E402
     _filter_entries_by_domain_exclusions as _filter_entries_by_domain_exclusions,
@@ -1250,7 +1260,7 @@ def _select_family_entry_subset(
 def _sorted_ref_entries(
     entries: list[dict[str, Any]], domain: str | None = None
 ) -> list[dict[str, Any]]:
-    """Return *entries* ordered for the References list (issues #11, #42).
+    """Return *entries* ordered for the References list (issues #11, #42, #1225).
 
     Issue #11: the references context list is capped at ``ref_limit``, so the
     sort MUST run on the full ``entries`` list BEFORE the ref dicts are built
@@ -1269,6 +1279,12 @@ def _sorted_ref_entries(
     otherwise a few survive at the tail rather than leaving the list sparse.
     Entries are never deleted from the KB — this only affects References
     ordering.  Deterministic: same input → same output, no LLM calls.
+
+    Issue #1225: two KB entries can carry the SAME source (same PubMed id /
+    normalized URL) while keeping distinct summaries (two extraction runs of
+    one paper), and the reference builder listed both — the same source twice.
+    The result is de-duplicated by :func:`_reference_dedup_key` (highest-ranked
+    occurrence kept), so a source is listed once.  Deterministic, no LLM.
     """
     lang_mode = domain is None or _is_lang_learning_domain(domain or "")
     clean: list[dict[str, Any]] = []
@@ -1289,8 +1305,56 @@ def _sorted_ref_entries(
     )
     kept = lang_flagged + ([] if drop_commercial else commercial_flagged)
     if not kept:
-        return clean_sorted
-    return clean_sorted + sorted(kept, key=_ref_sort_key, reverse=True)
+        ordered = clean_sorted
+    else:
+        ordered = clean_sorted + sorted(kept, key=_ref_sort_key, reverse=True)
+    return _dedupe_reference_entries(ordered)
+
+
+# Issue #1225: identity of a reference for de-duplication.  A PubMed entry is
+# identified by its PubMed id whether the URL is the efetch endpoint
+# (?db=pubmed&id=43181645&retmode=xml) or the canonical article page
+# (pubmed.ncbi.nlm.nih.gov/43181645/); every other URL is normalized (scheme +
+# host lower-cased, fragment dropped, trailing slash and query order ignored).
+_PUBMED_URL_ID_RE = re.compile(
+    r"pubmed\.ncbi\.nlm\.nih\.gov/(\d+)|[?&]id=(\d+)", re.IGNORECASE
+)
+
+
+def _reference_dedup_key(entry: dict[str, Any]) -> str:
+    """Return the normalized identity of *entry* for reference de-duplication.
+
+    Empty when the entry carries no usable ``source_url`` (such entries are
+    never collapsed against each other — they may be distinct title-only
+    references).  Deterministic, no network.
+    """
+    url = str(entry.get("source_url") or "").strip()
+    if not url:
+        return ""
+    pubmed = _PUBMED_URL_ID_RE.search(url)
+    if pubmed:
+        return "pubmed:" + (pubmed.group(1) or pubmed.group(2))
+    from urllib.parse import urlsplit, urlunsplit  # noqa: PLC0415 - tiny stdlib import
+
+    parts = urlsplit(url)
+    query = "&".join(sorted(parts.query.split("&"))) if parts.query else ""
+    return urlunsplit(
+        (parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), query, "")
+    )
+
+
+def _dedupe_reference_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the first (highest-ranked) entry per normalized source (issue #1225)."""
+    seen: set[str] = set()
+    kept: list[dict[str, Any]] = []
+    for entry in entries:
+        key = _reference_dedup_key(entry)
+        if key:
+            if key in seen:
+                continue
+            seen.add(key)
+        kept.append(entry)
+    return kept
 
 
 def _cap_product_key_findings(
@@ -1751,6 +1815,12 @@ def _build_digest_llm_prompt(
     # deterministic backstop is _ground_synthesis_citations.
     lines.append("")
     lines.append(SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT)
+    # Issue #1226: keep adjusted/unadjusted results from contradicting across
+    # the Executive Summary and the Key Findings.  Canonical string in
+    # quality_constraints; the deterministic backstop is
+    # _reconcile_adjustment_claims.
+    lines.append("")
+    lines.append(SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT)
     # Issue #207: every (Source: URL) must be taken VERBATIM from the KB
     # Entries list above — never re-slug or invent a URL (mirror of the
     # presentation prompt's #93 wording).  Canonical string in quality_constraints.
@@ -2561,6 +2631,112 @@ def _log_grounding_drop(sentence: str, missing: list[str]) -> None:
     )
 
 
+# Issue #1226: the Executive Summary and Key Findings come from one synthesis
+# pass, so a source that reports the same result under BOTH an adjusted and an
+# unadjusted analysis can be conflated across the fields.  These two regexes
+# and the reconciliation below are the deterministic backstop for the
+# prompt-level SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT.
+_ADJUSTED_CLAIM_RE = re.compile(
+    r"\b(?:even\s+)?(?:after|with|following)\s+adjustment(?:\s+for\s+[^,.;)]*)?"
+    r"|\badjusted\s+for\s+[^,.;)]*"
+    r"|\bin\s+adjusted\s+analysis\b"
+    r"|\badjusted\s+analysis\b",
+    re.IGNORECASE,
+)
+_UNADJUSTED_CLAIM_RE = re.compile(r"\bunadjusted\b", re.IGNORECASE)
+# Qualifier words excluded from the subject-overlap test (they are what differs
+# between the two claims, not the subject).
+_ADJUSTMENT_STOPWORDS = frozenset(
+    {
+        "adjusted",
+        "adjustment",
+        "unadjusted",
+        "analysis",
+        "even",
+        "after",
+        "with",
+        "following",
+        "for",
+    }
+)
+
+
+def _shares_distinctive_subject(a: str, b: str) -> bool:
+    """True when *a* and *b* share at least two distinctive content tokens."""
+    from autoinfo.grounding import _tokenize  # noqa: PLC0415 - deferred import
+
+    tokens_a = set(_tokenize(a)) - _ADJUSTMENT_STOPWORDS
+    tokens_b = set(_tokenize(b)) - _ADJUSTMENT_STOPWORDS
+    return len(tokens_a & tokens_b) >= 2
+
+
+def _adjustment_claim_conflicts(
+    executive_summary: str, key_findings: list[Any]
+) -> list[str]:
+    """Executive-summary sentences that over-claim an adjusted result (#1226).
+
+    A conflict is a summary sentence that asserts an adjusted association while
+    a key finding places an overlapping subject in "unadjusted analysis".
+    Deterministic, no LLM.
+    """
+    if not isinstance(executive_summary, str) or not executive_summary.strip():
+        return []
+    unadjusted: list[str] = []
+    for finding in key_findings:
+        text = finding.get("text") if isinstance(finding, dict) else finding
+        if isinstance(text, str) and _UNADJUSTED_CLAIM_RE.search(text):
+            unadjusted.append(text)
+    if not unadjusted:
+        return []
+    conflicts: list[str] = []
+    for sentence in split_sentences(executive_summary):
+        if not _ADJUSTED_CLAIM_RE.search(sentence) or _UNADJUSTED_CLAIM_RE.search(sentence):
+            continue
+        if any(_shares_distinctive_subject(sentence, finding) for finding in unadjusted):
+            conflicts.append(sentence)
+    return conflicts
+
+
+def _reconcile_adjustment_claims(synthesis: dict[str, Any]) -> dict[str, Any]:
+    """Drop summary sentences that over-claim an adjusted result (#1226).
+
+    The prompt constraint keeps the model honest in the common case; this is
+    the deterministic backstop for the residual.  A conflicting sentence is
+    REMOVED (never rewritten into a new claim), so an unadjusted finding can
+    never reach the Executive Summary as an adjusted one.  Mutates and returns
+    *synthesis*.
+    """
+    summary = synthesis.get("executive_summary")
+    findings = synthesis.get("key_findings")
+    if not isinstance(summary, str) or not isinstance(findings, list):
+        return synthesis
+    conflicts = set(_adjustment_claim_conflicts(summary, findings))
+    if not conflicts:
+        return synthesis
+    sentences = split_sentences(summary)
+    kept = [sentence for sentence in sentences if sentence not in conflicts]
+    if kept:
+        synthesis["executive_summary"] = " ".join(kept).strip()
+    else:
+        # Dropping the only sentence would empty the summary; strip the
+        # adjusted qualifier instead so the surviving claim is no longer an
+        # adjusted one.
+        stripped = " ".join(_ADJUSTED_CLAIM_RE.sub(" ", sentence) for sentence in sentences)
+        stripped = re.sub(r"\s*[\u2014\u2013-]\s*,", ", ", stripped)
+        stripped = re.sub(r"\s+([,.;:])", r"\1", stripped)
+        stripped = re.sub(r"\s{2,}", " ", stripped).strip(" ,;\u2014\u2013-")
+        if not stripped:
+            return synthesis
+        synthesis["executive_summary"] = stripped
+    logger.warning(
+        "Synthesis adjustment reconciliation (#1226): dropped %d "
+        "executive-summary sentence(s) that presented an unadjusted "
+        "finding as adjusted",
+        len(conflicts),
+    )
+    return synthesis
+
+
 def _normalize_digest_product_context(
     context: dict[str, Any],
     domain: str,
@@ -2846,6 +3022,10 @@ def _ground_flat_synthesis(
     """
     if not entries:
         return
+    # Issue #1226: reconcile adjusted/unadjusted claims across the flat fields
+    # BEFORE the citation grounding runs (so the reconciliation's sentence drop
+    # is not undone by a later fallback).
+    _reconcile_adjustment_claims(flat)
     had_summary = bool(str(flat.get("executive_summary") or "").strip())
     for key in ("executive_summary", "editorial_intro", "feature_story"):
         value = flat.get(key)
@@ -4349,6 +4529,13 @@ def generate_report(
         risks = []
         action_required = []
         key_metrics = []
+
+    # Issue #1226: deterministic cross-field reconciliation — an Executive
+    # Summary sentence must not present an unadjusted finding as adjusted.  The
+    # prompt constraint is the first line of defense; this is the backstop.
+    executive_summary = _reconcile_adjustment_claims(
+        {"executive_summary": executive_summary, "key_findings": key_findings}
+    )["executive_summary"]
 
     # -- Issue #217 follow-up: empty LLM synthesis → KB-derived fallback ----
     # DeepSeek empty/truncated synthesis (issue #178) must not ship a

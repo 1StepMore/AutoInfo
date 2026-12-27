@@ -58,8 +58,35 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
         '"entities": [{"name": "Entity name", '
         '"type": "concept|person|org|drug|technology|procedure"}]'
     ),
-    "relevance_score": '"relevance_score": integer 0-100 indicating relevance to medical research',
+    # Issue #1224: this description used to read "indicating relevance to
+    # medical research" — a hard-coded demo-domain phrase that leaked into every
+    # non-medical extraction prompt and made the model echo cross-domain
+    # boilerplate into summaries ("It contains no medical or health-related
+    # information." in a Portuguese politics digest).  The description must be
+    # domain-agnostic; the domain lives in the collector config, not here.
+    "relevance_score": (
+        '"relevance_score": integer 0-100 indicating the article\'s relevance '
+        "to the configured domain and topic"
+    ),
 }
+
+# Issue #1223: the extraction prompt carried no entity-fidelity rule, so the
+# model invented a name/title absent from the source (observed: a Portuguese
+# digest summary attributed a statement to "Portuguese Prime Minister Passos
+# Coelho" when the article named only "Seguro").  Issue #1224: the same prompt
+# let the model describe the article's domain instead of its content.  This
+# constraint is appended to the extraction system prompt so every domain gets
+# the same discipline (the deterministic backstop is G7's prose-entity check).
+EXTRACTION_ENTITY_FIDELITY_CONSTRAINT: str = (
+    "Write the summary and key points ONLY from the article's own text. Every "
+    "person, organisation, place, date and number you name must already appear "
+    "in the article; never add, substitute, or upgrade a name, title, or place "
+    "the article does not state (do not attach a famous surname or an office "
+    "to a person the article names only by surname, and do not place an event "
+    "in a country the article does not name). Do not describe the article's "
+    "topic domain, and never add boilerplate about what the article does or "
+    "does not cover \u2014 summarise what it says, not the prompt."
+)
 
 # Supported entity types for knowledge graph extraction.
 ENTITY_TYPES: list[str] = [
@@ -647,7 +674,13 @@ class LLMExtractor:
             fields = DEFAULT_FIELDS[:]
             custom = [f for f in schema if f not in DEFAULT_FIELDS]
 
-        lines = [SYSTEM_PROMPT, "", "Extract the following fields:"]
+        lines = [
+            SYSTEM_PROMPT,
+            "",
+            EXTRACTION_ENTITY_FIDELITY_CONSTRAINT,
+            "",
+            "Extract the following fields:",
+        ]
         for field in fields:
             desc = FIELD_DESCRIPTIONS.get(field, f'"{field}": <value>')
             lines.append(f"  - {desc}")

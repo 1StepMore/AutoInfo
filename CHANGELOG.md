@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.6](https://github.com/1StepMore/AutoInfo/compare/v1.43.5...v1.43.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* **blind-review:** digest geo fidelity + reference scope + deadline freshness ([#1237](https://github.com/1StepMore/AutoInfo/issues/1237) [#1238](https://github.com/1StepMore/AutoInfo/issues/1238) [#1239](https://github.com/1StepMore/AutoInfo/issues/1239)) ([#1240](https://github.com/1StepMore/AutoInfo/issues/1240)) ([fe890bb](https://github.com/1StepMore/AutoInfo/commit/fe890bbe959364df300994f844413cc6b698065f))
+
 ## [1.43.5](https://github.com/1StepMore/AutoInfo/compare/v1.43.4...v1.43.5) (2026-12-27)
 
 

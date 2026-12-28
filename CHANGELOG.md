@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.45.0](https://github.com/1StepMore/AutoInfo/compare/v1.44.0...v1.45.0) (2026-12-28)
+
+
+### Features
+
+* **dedup:** read the AI-H3-1 threshold and window from the runtime registry ([#1263](https://github.com/1StepMore/AutoInfo/issues/1263)) ([#1264](https://github.com/1StepMore/AutoInfo/issues/1264)) ([4a4d66f](https://github.com/1StepMore/AutoInfo/commit/4a4d66fbd806c459a02279288236667598b0af84))
+
 ## [1.44.0](https://github.com/1StepMore/AutoInfo/compare/v1.43.11...v1.44.0) (2026-12-28)
 
 

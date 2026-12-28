@@ -18,6 +18,7 @@ from typing import Any, Final
 
 import yaml
 
+from autoinfo.decision_rules import load_rule
 from autoinfo.defaults import DEFAULT_LLM_TIMEOUT, DEFAULT_PROVIDER, DEFAULT_TIMEOUT_SECONDS
 from autoinfo.defaults import DEFAULT_MODEL as _DEFAULT_MODEL
 from autoinfo.defaults import DEFAULT_TTL_DAYS as _DEFAULT_TTL_DAYS
@@ -1414,24 +1415,29 @@ def validate_config(config: Config) -> list[str]:
 # quality_gates at all — otherwise G3 falls back to lexical scoring and
 # systematically rejects multilingual/weak-keyword-hit content.  Mirrors the
 # quality_gates block create_default_config writes for `init`.
-_DEFAULT_QUALITY_GATES: Final[dict[str, dict[str, Any]]] = {
-    # Issue #583 / #565: G0 is deterministic — one attempt, no retry.
-    "G0": {"category": "hard", "retries": 0, "action": "block"},
-    "G1": {"category": "soft", "action": "flag"},
-    "G1-TosCompliance": {"category": "soft", "action": "flag"},
-    "G2": {"category": "soft", "action": "flag", "window_days": 30},
-    "G3": {"category": "soft", "retries": 2, "action": "archive", "threshold": 30},
-    # Issue #1018: retry escalation follows the deployment's own
-    # ``llm.fallback`` chain (resolved at check time), never a vendor list
-    # baked into this template.
-    "G4": {
-        "category": "hard",
-        "retries": 3,
-        "action": "block",
-    },
-    "G5": {"category": "soft", "action": "flag"},
-    "G7": {"category": "soft", "action": "flag"},
-}
+def _default_quality_gates_template() -> dict[str, dict[str, Any]]:
+    g2_window_days = int(load_rule("AI-H3-1")["params"]["window_days"])
+    return {
+        # Issue #583 / #565: G0 is deterministic — one attempt, no retry.
+        "G0": {"category": "hard", "retries": 0, "action": "block"},
+        "G1": {"category": "soft", "action": "flag"},
+        "G1-TosCompliance": {"category": "soft", "action": "flag"},
+        "G2": {"category": "soft", "action": "flag", "window_days": g2_window_days},
+        "G3": {"category": "soft", "retries": 2, "action": "archive", "threshold": 30},
+        # Issue #1018: retry escalation follows the deployment's own
+        # ``llm.fallback`` chain (resolved at check time), never a vendor list
+        # baked into this template.
+        "G4": {
+            "category": "hard",
+            "retries": 3,
+            "action": "block",
+        },
+        "G5": {"category": "soft", "action": "flag"},
+        "G7": {"category": "soft", "action": "flag"},
+    }
+
+
+_DEFAULT_QUALITY_GATES: Final[dict[str, dict[str, Any]]] = _default_quality_gates_template()
 
 
 def default_quality_gates() -> dict[str, QualityGateConfig]:
@@ -1444,7 +1450,7 @@ def default_quality_gates() -> dict[str, QualityGateConfig]:
     scoring.
     """
     gates: dict[str, QualityGateConfig] = {}
-    for gate_name, gc_raw in _DEFAULT_QUALITY_GATES.items():
+    for gate_name, gc_raw in _default_quality_gates_template().items():
         gc = gc_raw or {}
         long_name = _GATE_CONFIG_KEY_MAP.get(gate_name, gate_name)
         gates[long_name] = QualityGateConfig(
@@ -1484,7 +1490,7 @@ def create_default_config(domain: str) -> dict[str, Any]:
                 "topics": [],
             }
         ],
-        "quality_gates": _DEFAULT_QUALITY_GATES,
+        "quality_gates": _default_quality_gates_template(),
         "delivery_gates": {
             "D1": {"enabled": True, "action_on_failure": "block"},
             "D2": {"enabled": True, "action_on_failure": "fallback"},

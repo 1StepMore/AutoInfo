@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from autoinfo.decision_rules import load_rule
 from autoinfo.models import Item, KBEntry
 from autoinfo.textutil import (
     _NEAR_DUP_WINDOW_DAYS,
@@ -39,7 +40,7 @@ class DedupChecker:
     Priority:
         1. URL exact match (comparing ``item.source_url``)
         2. PMID/DOI match (if the item has raw_data with these identifiers)
-        3. Fuzzy title match (SequenceMatcher, threshold 0.85)
+        3. Fuzzy title match (SequenceMatcher, threshold from AI-H3-1 registry)
         4. Cross-domain event match (shared proper noun + death-word signal)
 
     Usage::
@@ -131,7 +132,7 @@ class DedupChecker:
             1. Exact URL match
             2. PMID match (from ``item.raw_data``)
             3. DOI match (from ``item.raw_data``)
-            4. Fuzzy title match (SequenceMatcher, threshold 0.85)
+            4. Fuzzy title match (SequenceMatcher, threshold from AI-H3-1 registry)
             5. Cross-domain event match (shared proper noun + death-word
                co-occurrence within the window)
 
@@ -193,7 +194,10 @@ class DedupChecker:
                 entry_title = normalize_title_for_dedup(entry.title or "")
                 if entry_title:
                     similarity = difflib.SequenceMatcher(None, item_title, entry_title).ratio()
-                    if similarity >= 0.85:
+                    threshold = float(
+                        load_rule("AI-H3-1")["params"]["fuzzy_title_threshold"]
+                    )
+                    if similarity >= threshold:
                         logger.info(
                             "DedupChecker: duplicate detected (fuzzy title: %.2f) - "
                             "new='%s' matched existing='%s' (%s)",

@@ -33,6 +33,7 @@ from typing import Any, Literal, Protocol, TypeVar
 import yaml
 
 from autoinfo.config import QualityGateConfig
+from autoinfo.decision_rules import load_rule
 from autoinfo.llm import call_with_fallback, parse_json_response
 from autoinfo.models import ExtractionResult, Item, KBEntry
 from autoinfo.prompts import get_prompt
@@ -848,7 +849,8 @@ def _fuzzy_title_match(item_title: str, entry_title: str) -> tuple[bool, float]:
     similarity = 2 * intersection / (len(item_tokens) + len(entry_tokens))
     if item_tokens <= entry_tokens or entry_tokens <= item_tokens:
         return True, similarity
-    return similarity >= 0.85, similarity
+    threshold = float(load_rule("AI-H3-1")["params"]["fuzzy_title_threshold"])
+    return similarity >= threshold, similarity
 
 
 class G2Dedup:
@@ -872,7 +874,9 @@ class G2Dedup:
     gate_name = "G2-Dedup"
     category = "soft"
 
-    def __init__(self, window_days: int = 30) -> None:
+    def __init__(self, window_days: int | None = None) -> None:
+        if window_days is None:
+            window_days = int(load_rule("AI-H3-1")["params"]["window_days"])
         self.window_days = window_days
 
     def check(

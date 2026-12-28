@@ -302,7 +302,11 @@ class TestD2SelfClaimGate:
         judge_calls: list[int] = []
 
         def _stub_call(*args: Any, **kwargs: Any) -> str:
-            judge_calls.append(1)
+            # Count only the product-judge call: the bounded content review
+            # pass shares ``call_with_fallback`` (task="content_review") and
+            # is a separate LLM call, not part of the judge-attempt count.
+            if kwargs.get("task") == "product_judge":
+                judge_calls.append(1)
             return '{"ok": true, "reason": ""}'
 
         monkeypatch.setattr("autoinfo.output.call_with_fallback", _stub_call)

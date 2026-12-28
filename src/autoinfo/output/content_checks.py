@@ -1,0 +1,285 @@
+"""Deterministic content checks for rendered products (M5.4 B).
+
+Pure, offline checks that spot the residues the blind6 audit found in
+generated products: unreplaced placeholders, untranslated English blocks in a
+Portuguese/Chinese product, truncated sentence fragments, duplicated tutorial
+questions, and one URL attributed to two different entries.
+
+Every check is deliberately conservative (low false-positive bias, "prefer a
+miss over a false hit") and every finding carries a verbatim ``quote`` taken
+from the input text so a reviewer pass can locate and replace it.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ContentIssue:
+    kind: str
+    detail: str
+    quote: str
+
+
+_PLACEHOLDER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("TODO marker", re.compile(r"\bTODO\b")),
+    ("TBD marker", re.compile(r"\bTBD\b")),
+    ("Lorem ipsum filler", re.compile(r"Lorem\s+ipsum", re.IGNORECASE)),
+    ("unrendered template token", re.compile(r"\{\{[^{}\n]{1,120}\}\}")),
+    ("unrendered template token", re.compile(r"\{[a-z_][a-z0-9_]{0,40}\}")),
+)
+
+_EN_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "of", "and", "is", "that", "for", "with", "to", "in", "a", "an",
+        "on", "at", "by", "it", "as", "be", "or", "from", "this", "these",
+        "those", "are", "was", "were", "has", "have", "had", "will", "would",
+        "can", "could", "should", "not", "but", "they", "their", "its", "which",
+        "who", "what", "when", "where", "how", "why", "than", "into", "over",
+        "after", "before", "also", "more", "most", "such", "there", "been",
+        "being", "about", "between", "through", "during", "while", "if", "then",
+        "so", "up", "out", "no", "we", "you", "he", "she", "his", "her", "our",
+        "new", "one", "two", "all", "any", "each", "other", "some", "very",
+        "just", "only", "own", "same", "now", "like", "get", "make", "made",
+        "take", "see", "know", "think", "come", "go", "say", "said", "use",
+        "used", "find", "give", "tell", "work", "call", "called", "try", "ask",
+        "need", "become", "leave", "put", "mean", "keep", "still", "even",
+    }
+)
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_LATIN_WORD = re.compile(r"[A-Za-z']+")
+_HEADING_RE = re.compile(r"^#{1,6}\s+")
+_FENCE_RE = re.compile(r"^\s*```")
+_LIST_PREFIX_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+_TERMINAL_CHARS = "。！？.!?…:："
+
+
+def _placeholder_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[tuple[str, str]] = set()
+    for label, pattern in _PLACEHOLDER_PATTERNS:
+        for match in pattern.finditer(text):
+            quote = match.group(0)
+            key = (label, quote)
+            if key in seen:
+                continue
+            seen.add(key)
+            start = max(0, match.start() - 30)
+            end = min(len(text), match.end() + 30)
+            detail = f"{label} {quote!r} near: {text[start:end].strip()!r}"
+            issues.append(ContentIssue("placeholder", detail, quote))
+    return issues
+
+
+def _looks_english(sentence: str) -> bool:
+    words = _LATIN_WORD.findall(sentence.lower())
+    if len(words) < 4:
+        return False
+    ascii_alpha = sum(1 for ch in sentence if ch.isascii() and ch.isalpha())
+    other_alpha = sum(1 for ch in sentence if ch.isalpha() and not ch.isascii())
+    if other_alpha > ascii_alpha * 0.15:
+        return False
+    stop_ratio = sum(1 for w in words if w in _EN_STOPWORDS) / len(words)
+    return stop_ratio > 0.5
+
+
+def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
+    lang = language.strip().lower()
+    if not (lang.startswith("pt") or lang.startswith("zh")):
+        return []
+    issues: list[ContentIssue] = []
+    for block in re.split(r"\n\s*\n", text):
+        block = block.strip()
+        if not block:
+            continue
+        sentences = [s.strip() for s in _SENTENCE_SPLIT.split(block) if s.strip()]
+        run: list[str] = []
+        for sentence in sentences + [""]:
+            if sentence and _looks_english(sentence):
+                run.append(sentence)
+                continue
+            if len(run) >= 2:
+                joined = " ".join(run)
+                if len(joined) >= 60:
+                    issues.append(
+                        ContentIssue(
+                            "untranslated",
+                            f"English block in {lang} product ({len(run)} sentences, "
+                            f"{len(joined)} chars)",
+                            joined,
+                        )
+                    )
+            run = []
+    return issues
+
+
+def _strip_item_prefix(line: str) -> str:
+    return _LIST_PREFIX_RE.sub("", line).strip()
+
+
+def _has_separator_early(item: str) -> bool:
+    head = item[:20]
+    return any(ch in head for ch in "\u2014\uff1a:：\"'“”‘’«»")
+
+
+def _fragment_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        if not line or _HEADING_RE.match(line):
+            continue
+        if line.startswith("|") or re.fullmatch(r"[-*_]{3,}", line):
+            continue
+        item = _strip_item_prefix(line)
+        if not item or item.lower().startswith(("http://", "https://")):
+            continue
+        if item.startswith("[") and "](" in item:
+            continue
+        if len(item) < 15:
+            continue
+        if item[0].isascii() and item[0].islower() and not _has_separator_early(item):
+            quote = item if len(item) <= 160 else item[:160]
+            issues.append(
+                ContentIssue(
+                    "fragment",
+                    "item starts with a lowercase latin letter (possible sentence fragment)",
+                    quote,
+                )
+            )
+            continue
+        if len(item) >= 25:
+            tail = item.rstrip().rstrip("*_\"')]”’")
+            if tail and tail[-1] not in _TERMINAL_CHARS:
+                quote = item if len(item) <= 160 else item[:160]
+                issues.append(
+                    ContentIssue(
+                        "fragment",
+                        "item has no terminal punctuation (possible truncation)",
+                        quote,
+                    )
+                )
+    return issues
+
+
+def _normalize_question(text: str) -> str:
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", text.lower())
+
+
+def _duplicate_question_issues(text: str, product_type: str) -> list[ContentIssue]:
+    if product_type.strip().upper() != "TUTORIAL":
+        return []
+    issues: list[ContentIssue] = []
+    seen: dict[str, str] = {}
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        stem = ""
+        heading = re.match(r"^###\s+(.+)$", line)
+        question = re.match(r"^(?:\u95ee\s*[：:]|Q\s*[：:])\s*(.+)$", line)
+        if heading:
+            stem = heading.group(1).strip()
+        elif question:
+            stem = question.group(1).strip()
+        if not stem:
+            continue
+        norm = _normalize_question(stem)
+        if not norm:
+            continue
+        if norm in seen:
+            issues.append(
+                ContentIssue(
+                    "duplicate_question",
+                    f"duplicate question stem; first seen as {seen[norm]!r}",
+                    stem,
+                )
+            )
+        else:
+            seen[norm] = stem
+    return issues
+
+
+_URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
+_REFERENCE_HEADINGS = {
+    "references", "reference", "sources", "source", "\u53c2\u8003",
+    "\u53c2\u8003\u8d44\u6599", "\u6765\u6e90", "\u5f15\u7528",
+}
+
+
+def _trim_url(url: str) -> str:
+    return url.rstrip(".,;:!?)]}>＂’")
+
+
+def _cross_item_url_issues(text: str) -> list[ContentIssue]:
+    url_items: dict[str, list[str]] = {}
+    current_item: str | None = None
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        h2 = re.match(r"^##\s+(.+)$", line)
+        if h2:
+            heading = h2.group(1).strip()
+            if _normalize_question(heading) in {
+                _normalize_question(h) for h in _REFERENCE_HEADINGS
+            }:
+                current_item = None
+            else:
+                current_item = f"## {heading}"
+            continue
+        bullet = re.match(r"^-\s+\*\*(.+)$", line)
+        if bullet:
+            current_item = f"- **{bullet.group(1)[:80]}"
+            continue
+        if current_item is None:
+            continue
+        for match in _URL_RE.finditer(line):
+            url = _trim_url(match.group(0))
+            if not url:
+                continue
+            items = url_items.setdefault(url, [])
+            if current_item not in items:
+                items.append(current_item)
+    issues: list[ContentIssue] = []
+    for url, items in url_items.items():
+        if len(items) >= 2:
+            issues.append(
+                ContentIssue(
+                    "cross_item_url",
+                    f"same URL appears under {len(items)} different items: {items}",
+                    url,
+                )
+            )
+    return issues
+
+
+def deterministic_issues(
+    text: str, *, product_type: str, language: str = ""
+) -> list[ContentIssue]:
+    """Return all deterministic content issues found in *text*."""
+    if not text:
+        return []
+    issues: list[ContentIssue] = []
+    issues.extend(_placeholder_issues(text))
+    issues.extend(_untranslated_issues(text, language))
+    issues.extend(_fragment_issues(text))
+    issues.extend(_duplicate_question_issues(text, product_type))
+    issues.extend(_cross_item_url_issues(text))
+    return issues

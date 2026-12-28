@@ -267,6 +267,7 @@ _PINNED: dict[str, str] = {
 # Templated prompts: the render is pinned at a non-empty sentinel so a dropped
 # or reordered placeholder shows up as a diff, not as a coincidence.
 _PINNED_TEMPLATES: dict[str, dict[str, object]] = {
+    "content_reviewer": {"product_type": "PT", "language": "PT", "body": "BODY"},
     "keyword_suggestion_system": {"limit": 5},
     "product_judge": {"output_format": "HTML", "body": "BODY"},
     "translator_system": {"source": "EN", "target": "ZH"},
@@ -274,6 +275,21 @@ _PINNED_TEMPLATES: dict[str, dict[str, object]] = {
 }
 
 _PINNED_RENDERS: dict[str, str] = {
+    "content_reviewer": (
+        "你是产品正文审校员。请审校下面这份由自动流程生成的产品正文，只列出能够精确定位并可直接替换的问题。\n\n"
+        "产品类型：PT\n目标语言：PT\n\n"
+        "审校清单（只列命中以下类别的问题）：\n"
+        "- 无据量化断言（没有来源支撑的具体数字/断言）\n"
+        "- 语种混杂（正文里混入与目标语言不一致的整段/整句）\n"
+        "- 句子碎片（缺主语、截断、小写动词开头）\n"
+        "- 事实与条目标题对不上\n"
+        "- 重复（重复的题干、段落或小标题）\n\n"
+        "只输出 JSON，不要任何解释或代码块，格式：\n"
+        '{"issues":[{"quote":"原文逐字片段（≤120字符，必须能在正文里原样找到）",'
+        '"problem":"问题","replacement":"改成什么（与 quote 同长度量级）"}]}\n\n'
+        '没有可精确替换的问题时输出 {"issues":[]}。\n\n'
+        "--- 正文开始 ---\nBODY\n--- 正文结束 ---"
+    ),
     "keyword_suggestion_system": (
         "You are a keyword extraction assistant. Given a text, suggest up to 5 "
         "relevant keywords or short phrases (2-5 words) that capture the core "

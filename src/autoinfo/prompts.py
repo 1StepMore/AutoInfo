@@ -49,6 +49,7 @@ _PROMPT_SUFFIX = ".md"
 #: Prompt name -> the placeholders its file declares.  A prompt absent from
 #: this mapping is static: ``render_prompt`` rejects any value for it.
 PROMPT_PLACEHOLDERS: dict[str, tuple[str, ...]] = {
+    "content_reviewer": ("product_type", "language", "body"),
     "keyword_suggestion_system": ("limit",),
     "product_judge": ("output_format", "body"),
     "translator_system": ("source", "target"),
@@ -60,6 +61,7 @@ PROMPT_PLACEHOLDERS: dict[str, tuple[str, ...]] = {
 #: wording edit and the major on a structural (placeholder set) edit.
 PROMPT_VERSIONS: dict[str, str] = {
     "cefr_system": "1.0.0",
+    "content_reviewer": "1.0.0",
     "digest_system": "1.0.0",
     "extraction_system": "1.0.0",
     "g4_factual_system": "1.0.0",

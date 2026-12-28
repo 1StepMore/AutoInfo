@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.44.0](https://github.com/1StepMore/AutoInfo/compare/v1.43.11...v1.44.0) (2026-12-28)
+
+
+### Features
+
+* **errors:** add §1.6 fix_hint/retryable fields to error_response ([#1252](https://github.com/1StepMore/AutoInfo/issues/1252)) ([#1261](https://github.com/1StepMore/AutoInfo/issues/1261)) ([742ba12](https://github.com/1StepMore/AutoInfo/commit/742ba1231bab747f03074e701f42dbc8ce7616f8))
+
 ## [1.43.11](https://github.com/1StepMore/AutoInfo/compare/v1.43.10...v1.43.11) (2026-12-28)
 
 

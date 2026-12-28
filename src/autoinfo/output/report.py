@@ -23,6 +23,7 @@ from autoinfo.prompts import get_prompt
 from autoinfo.quality_constraints import (
     EDITORIAL_OPENING_HEDGE_CONSTRAINT,
     NO_FABRICATION_CONSTRAINT,
+    SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
     SYNTHESIS_SIGNAL_TRACEABILITY_CONSTRAINT,
     URL_VERBATIM_CONSTRAINT,
@@ -47,7 +48,10 @@ _RETRY_MAX_DETAIL_ENTRIES = 12
 _RETRY_MAX_ENTRY_SUMMARY_CHARS = 80
 
 
-_RETRY_DETAIL_CHAR_BUDGET = 4000
+# Issue #1248: the attribution-fidelity constraint rides the report prompt too,
+# so the condensed retry budget is trimmed by ~600 chars to keep the retry
+# prompt inside the endpoint's proven-safe size (≤8000 chars).
+_RETRY_DETAIL_CHAR_BUDGET = 2800
 
 
 _RETRY_MAX_ATTEMPTS = 4
@@ -248,6 +252,10 @@ def _build_report_synthesis_prompt(
     # Issue #445: every named entity must exist in a supplied entry, and a
     # (Source: URL) must point at the entry the sentence is actually about.
     prompt += f"\n\n{SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT}"
+    # Issue #1248: keep every person/role/organisation exactly as the entries
+    # state them — never merge two entities into one and never rewrite a name.
+    # Canonical string lives in quality_constraints (rides digest + report).
+    prompt += f"\n\n{SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT}"
     # Issue #1226: the report prompt is already at its condensed-size budget
     # (see TestExecutiveSummaryPromptSizeRetry), so the adjusted/unadjusted
     # discipline rides the digest prompt and the report path's deterministic

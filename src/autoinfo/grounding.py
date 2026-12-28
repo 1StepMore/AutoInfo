@@ -969,3 +969,101 @@ def strip_ungrounded_geo_claims(text: str, corpus: str) -> tuple[str, list[str]]
         # text and let the caller's gate flag it instead of shipping a blank.
         return text, []
     return " ".join(kept), removed
+
+
+# ---------------------------------------------------------------------------
+# Entity-name attribution fidelity (issue #1248)
+# ---------------------------------------------------------------------------
+#
+# The extraction prompt (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``) forbids
+# adding/substituting a name the source never states, but the observed defect
+# attached a DIFFERENT person's name to the one the source names:
+# "if Prime Minister Passos Coelho (Seguro) promulgates the national budget"
+# for a source that names only "Seguro".  The substitution survived because the
+# fabricated surname ("Passos Coelho") is a Title-Case run the G7 prose check
+# only flags (never repairs), and the parenthetical alias reading made the
+# sentence look plausible.
+#
+# The signal is structural: an alias pair ``NameA (NameB)`` where the two names
+# are DIFFERENT entities and exactly one of them is grounded in the source is a
+# substitution, not an expansion.  A real expansion ("Biop-C (a chromatin
+# assay)", "MEmEBG (Multitask Embedding for …)") is either grounded on both
+# sides or has a multi-token parenthetical, so it never matches.  Deterministic,
+# no LLM.
+
+#: ``NameA (NameB)`` — outer = 2+ Title-Case tokens, inner = ONE Title-Case
+#: token.  A multi-token parenthetical (a real expansion) never matches.
+_ALIAS_PAIR_RE = re.compile(
+    rf"\b([{_UPPER}][{_WORD}]*(?:\s+[{_UPPER}][{_WORD}]*)+)"
+    rf"\s*\(\s*([{_UPPER}][{_WORD}]*)\s*\)"
+)
+
+
+def conflicting_entity_aliases(text: str, corpus: str) -> list[tuple[str, str]]:
+    """``(outer, inner)`` alias pairs naming two different entities (#1248).
+
+    A pair is a conflict when exactly one side is grounded in *corpus*: the
+    ungrounded name is the substitution and the grounded one is what the source
+    actually names.  An empty *corpus* yields no findings (nothing to ground
+    against), and a pair where both sides are grounded (a real expansion or a
+    genuine two-name reference) is left alone.
+    """
+    if not corpus.strip():
+        return []
+    corpus_lower = corpus.lower()
+    corpus_tokens = _tokenize(corpus)
+    found: list[tuple[str, str]] = []
+    for match in _ALIAS_PAIR_RE.finditer(text):
+        outer = match.group(1).strip()
+        inner = match.group(2).strip()
+        if not inner or inner.lower() in outer.lower():
+            continue  # an abbreviation whose expansion repeats a token
+        letters = "".join(ch for ch in inner if ch.isalpha())
+        if letters and letters.isupper() and len(letters) <= 6:
+            continue  # acronym, not a name
+        outer_supported = _is_supported(outer, corpus_lower, corpus_tokens)
+        inner_supported = _is_supported(inner, corpus_lower, corpus_tokens)
+        if outer_supported == inner_supported:
+            continue  # both grounded (expansion) or neither (no verdict)
+        found.append((outer, inner))
+    return found
+
+
+def strip_conflicting_entity_aliases(
+    text: str, corpus: str
+) -> tuple[str, list[str]]:
+    """Resolve ``NameA (NameB)`` alias pairs to the grounded name (#1248).
+
+    When the outer multi-token name is ungrounded and the inner parenthetical
+    is grounded, the fabricated outer name is removed and the grounded name
+    kept (``Prime Minister Passos Coelho (Seguro)`` → ``Seguro``); the reverse
+    pair drops the spurious parenthetical.  Never rewrites a name into a new
+    one, and never empties a sentence.  Returns ``(repaired_text, removed)``
+    where *removed* lists the discarded name forms.  *text* is returned
+    unchanged when *corpus* is empty or no pair is a substitution.
+    """
+    if not text.strip() or not corpus.strip():
+        return text, []
+    pairs = conflicting_entity_aliases(text, corpus)
+    if not pairs:
+        return text, []
+    removed: list[str] = []
+    out = text
+    for outer, inner in pairs:
+        pattern = re.compile(
+            re.escape(outer) + r"\s*\(\s*" + re.escape(inner) + r"\s*\)"
+        )
+        corpus_lower = corpus.lower()
+        corpus_tokens = _tokenize(corpus)
+        outer_supported = _is_supported(outer, corpus_lower, corpus_tokens)
+        inner_supported = _is_supported(inner, corpus_lower, corpus_tokens)
+        if inner_supported and not outer_supported:
+            out = pattern.sub(inner, out)
+            removed.append(outer)
+        elif outer_supported and not inner_supported:
+            out = pattern.sub(outer, out)
+            removed.append(inner)
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r"\(\s*\)", "", out)
+    return out.strip(), removed

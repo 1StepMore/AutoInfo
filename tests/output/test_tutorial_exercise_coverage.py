@@ -21,6 +21,11 @@ from autoinfo.output import (
     _derive_tutorial_duration,
     _ensure_tutorial_complete,
 )
+from autoinfo.output.tutorial import (
+    _align_further_reading,
+    _entry_derived_sections,
+    _grounded_objectives,
+)
 
 
 def _entry(eid: str, title: str, url: str) -> dict[str, Any]:
@@ -124,3 +129,127 @@ class TestDurationMatchesVolume:
             "student",
         )
         assert result["duration"] == "2 minutes"
+
+
+# ---------------------------------------------------------------------------
+# Issue #1251 — differentiated exercises, grounded objectives, aligned reading
+# ---------------------------------------------------------------------------
+
+
+class TestExerciseDifferentiation:
+    def test_exercises_differ_beyond_the_entry_title(self) -> None:
+        """The KB-derived fallback used one identical question for every entry."""
+        _, _, exercises, _ = _entry_derived_sections(_entries(5))
+        titles = [ex["title"] for ex in exercises]
+        assert len(set(titles)) == 5
+        # At least four distinct task shapes (not one template repeated).
+        shapes = {title.split("'")[0] for title in titles}
+        assert len(shapes) >= 4, titles
+
+    def test_exercise_is_anchored_in_the_entry_content(self) -> None:
+        entries = [
+            {
+                "entry_id": "e1",
+                "title": "Alpha",
+                "summary": "Alpha finding is important. A second sentence follows.",
+            }
+        ]
+        _, _, exercises, _ = _entry_derived_sections(entries)
+        assert "Alpha finding is important." in exercises[0]["description"]
+
+    def test_language_learning_exercises_unchanged_shape(self) -> None:
+        _, _, exercises, _ = _entry_derived_sections(
+            _entries(2), lang_learning=True, target_language="pt"
+        )
+        assert all("summary in pt" in ex["description"] for ex in exercises)
+
+
+class TestObjectiveGrounding:
+    def test_objective_promising_uncovered_subject_is_dropped(self) -> None:
+        content = [
+            {
+                "heading": "Engineering",
+                "body": "The Brooklyn Bridge was an engineering and history milestone.",
+            }
+        ]
+        objectives = [
+            "Understand the engineering behind the bridge.",
+            "Identify connections between history and broader themes in "
+            "education, engineering, and the arts.",
+        ]
+        assert _grounded_objectives(objectives, content) == [
+            "Understand the engineering behind the bridge."
+        ]
+
+    def test_ensure_complete_drops_an_unmet_objective(self) -> None:
+        entries = [
+            {
+                "entry_id": "e1",
+                "title": "Bridge",
+                "summary": "The Brooklyn Bridge was an engineering and history feat.",
+            }
+        ]
+        llm = {
+            "title": "T",
+            "objectives": [
+                "Identify themes in education, engineering, and history."
+            ],
+            "content": [
+                {
+                    "heading": "Bridge",
+                    "body": "The Brooklyn Bridge was an engineering and history feat.",
+                }
+            ],
+            "exercises": [
+                {"title": "A", "description": "B"},
+                {"title": "C", "description": "D"},
+            ],
+            "summary": "S.",
+            "further_reading": [],
+        }
+        result = _ensure_tutorial_complete(llm, "online-education", entries, "student")
+        assert all("education" not in objective for objective in result["objectives"])
+        assert result["objectives"], "the section must never empty"
+
+
+class TestFurtherReadingAlignment:
+    def test_further_reading_covers_the_cited_sources(self) -> None:
+        entries = _entries(5)
+        body = " ".join(
+            f"Body (Source: https://example.com/{i})." for i in range(1, 6)
+        )
+        llm = {
+            "title": "T",
+            "objectives": ["Understand the topic."],
+            "content": [{"heading": "S", "body": body}],
+            "exercises": [
+                {"title": "A", "description": "B"},
+                {"title": "C", "description": "D"},
+            ],
+            "summary": "S.",
+            "further_reading": ["Only one reading item."],
+        }
+        result = _ensure_tutorial_complete(llm, "online-education", entries, "student")
+        # Sources lists the 5 cited entries; Further Reading must not list fewer.
+        assert len(result["further_reading"]) >= 5
+
+    def test_no_citations_leaves_further_reading_unchanged(self) -> None:
+        existing = ["Only one reading item."]
+        assert (
+            _align_further_reading(existing, [{"heading": "S", "body": "No URL."}], [], "", [])
+            == existing
+        )
+
+    def test_title_match_prevents_duplicate_reading_item(self) -> None:
+        entry: dict[str, Any] = {
+            "entry_id": "e1",
+            "title": "The Weird Christmas Cards of Victorian England: A Mouse Riding a Lobster",
+            "summary": "Victorian cards were bizarre.",
+            "source_url": "https://example.com/cards",
+        }
+        content = [{"heading": "Cards", "body": "Text (Source: https://example.com/cards)."}]
+        existing = [
+            '- "The Weird Christmas Cards of Victorian England" on Open Culture \u2014 a look'
+        ]
+        out = _align_further_reading(existing, content, [], "", [entry])
+        assert out == existing

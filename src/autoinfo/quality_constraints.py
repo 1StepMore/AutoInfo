@@ -130,6 +130,27 @@ SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT: str = (
     "reported both ways, state each result separately with its own qualifier."
 )
 
+# Issue #1248: the entity-grounding rule forbids INVENTING an entity the entries
+# never name, but the observed defect was a NAME SUBSTITUTION — one entity's name
+# attached to another's role, or two entities merged into one.  Observed in a
+# Portuguese digest: "após ter sido submetido a uma cirurgia de urgência no CGD"
+# (CGD is a bank, the source's surgery and the source's CGD cyberattack were
+# conflated) and "Prime Minister Passos Coelho (Seguro)" (the source names only
+# "Seguro").  This pins the rule the model's vocabulary: keep every name with
+# the role and organisation the source states, never merge two entities into one
+# and never rewrite a name.  The deterministic backstop is
+# ``autoinfo.grounding.strip_conflicting_entity_aliases`` (wired into the
+# extraction path and the digest entry-summary render).
+SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT: str = (
+    "Keep every person, role and organisation attached exactly as the entries "
+    "state them. Never merge two entities into one and never rewrite a name: do "
+    "not write 'Person A (Person B)', substitute a surname or office for the one "
+    "the entries give, or attach an event or claim to an organisation of a "
+    "different type (a bank is not a hospital, a minister is not a president). "
+    "If an entry names a person only by surname, do not add a different given "
+    "name; if two entities are both mentioned, keep their actions separate."
+)
+
 # Issue #1239: the premium briefing's Actions carried deadlines that had ALREADY
 # passed at generation time ("by 2026-Q1" / "by 2026-03-31" / "by 2026-06-30" in
 # a product generated 2026-12-27).  The synthesis is given no "today", so it

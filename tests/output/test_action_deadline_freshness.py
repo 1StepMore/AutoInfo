@@ -8,8 +8,9 @@ Two layers close it:
 
 1. :data:`autoinfo.quality_constraints.SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT`
    rides both synthesis prompts (digest + report).
-2. :func:`autoinfo.output._flag_overdue_deadlines` marks an overdue action in
-   place — the deadline is never rewritten into a new claim.
+2. :func:`autoinfo.output._flag_overdue_deadlines` annotates an overdue action
+   with a human-readable note (issue #1249: an internal marker previously leaked
+   into customer-facing text) — the deadline is never rewritten into a new claim.
 
 TDD: the deterministic-marking assertions are RED on main.
 """
@@ -73,23 +74,28 @@ class TestDeadlineIsPast:
 
 
 class TestFlagOverdueDeadlines:
-    def test_past_deadlines_are_marked(self) -> None:
+    def test_past_deadlines_are_annotated(self) -> None:
         actions = [
             "Lead labs should establish a committee by 2026-Q1 to track validation.",
             "Audit current intervals and present findings by 2026-03-31, with review.",
             "Fund prospective validation trials.",
         ]
         flagged = _flag_overdue_deadlines(actions, _GENERATED)
-        assert flagged[0].startswith("**[overdue]** ")
-        assert flagged[1].startswith("**[overdue]** ")
+        # Issue #1249: the annotation is human-readable — the internal
+        # ``**[overdue]**`` marker must NEVER appear in customer-facing text.
+        assert flagged[0].endswith("The stated deadline has already passed.")
+        assert flagged[1].endswith("The stated deadline has already passed.")
+        assert "**[overdue]**" not in flagged[0]
+        assert "**[overdue]**" not in flagged[1]
+        assert flagged[0].startswith("Lead labs should establish a committee")
         assert flagged[2] == "Fund prospective validation trials."
 
     def test_future_deadline_is_untouched(self) -> None:
         actions = ["Ship the Q3 experiment by 2027-09-15."]
         assert _flag_overdue_deadlines(actions, _GENERATED) == actions
 
-    def test_already_marked_action_is_not_double_marked(self) -> None:
-        actions = ["**[overdue]** Ship it by 2026-03-31."]
+    def test_already_annotated_action_is_not_double_annotated(self) -> None:
+        actions = ["Ship it by 2026-03-31. The stated deadline has already passed."]
         assert _flag_overdue_deadlines(actions, _GENERATED) == actions
 
     def test_missing_generated_at_is_a_noop(self) -> None:
@@ -121,8 +127,8 @@ class TestDeadlineFreshnessConstraint:
             [_entry(1)], "medical-research", product_family="premium-briefing"
         )
         assert SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT not in prompt
-        assert _flag_overdue_deadlines(["x by 2026-03-31"], _GENERATED)[0].startswith(
-            "**[overdue]** "
+        assert _flag_overdue_deadlines(["x by 2026-03-31"], _GENERATED)[0].endswith(
+            "The stated deadline has already passed."
         )
 
 
@@ -132,7 +138,7 @@ class TestDeadlineFreshnessConstraint:
 
 
 class TestPremiumBriefingOverdueRender:
-    def test_rendered_action_is_marked_overdue(self) -> None:
+    def test_rendered_action_is_annotated_without_internal_marker(self) -> None:
         from unittest.mock import MagicMock, patch
 
         from autoinfo.llm import LLMExtractor
@@ -175,4 +181,8 @@ class TestPremiumBriefingOverdueRender:
                 product_template=template,
             )
         assert isinstance(result, str)
-        assert "**Actions:** **[overdue]** Review the assay specifications by 2026-06-30" in result
+        # Issue #1249: the internal marker never reaches the rendered product;
+        # the reader gets a human-readable note instead.
+        assert "**[overdue]**" not in result
+        assert "**Actions:** Review the assay specifications by 2026-06-30" in result
+        assert "The stated deadline has already passed." in result

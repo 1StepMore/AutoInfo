@@ -135,7 +135,13 @@ class TestPremiumBriefingReferencesCitedOnly:
         assert len(refs) == 3
 
     def test_citation_free_body_keeps_entry_derived_references(self) -> None:
-        """No inline citation → historical entry-derived list (still bounded)."""
+        """No inline citation → entry-derived list, bounded by the takeaways.
+
+        Issue #1250 tightened the #1238 contract: a citation-free body lists
+        no more sources than it discusses, so the entry-derived list is capped
+        at the takeaway count (here the KB fallback's 5 findings → 5 sources,
+        never the whole 19-entry pool).
+        """
         with (
             patch("autoinfo.output.KBStore") as mock_kb_cls,
             patch.object(LLMExtractor, "extract", MagicMock(side_effect=[_grouping_result()])),
@@ -154,7 +160,41 @@ class TestPremiumBriefingReferencesCitedOnly:
                 product_template=_registry_template("premium-briefing"),
             )
         assert isinstance(result, str)
-        assert len(_urls_in_section(result, "References")) == 19
+        takeaways = len(re.findall(r"^### \d+\.", result, re.MULTILINE))
+        refs = _urls_in_section(result, "References")
+        assert takeaways == 5
+        assert len(refs) == takeaways
+        assert len(refs) < 19
+
+    def test_citation_free_body_does_not_outlist_its_takeaways(self) -> None:
+        """Issue #1250: the body covers its takeaways, so References must not
+        list more sources than it discusses ("2 selected items" vs 4 refs)."""
+        synthesis = (
+            "## Executive Summary\nThis briefing details 2 selected items.\n\n"
+            "## Key Findings\n"
+            "- Biop-C enables detection of structural rearrangements.\n"
+            "- MEmEBG grades blastocysts with a multitask embedding.\n"
+        )
+        with (
+            patch("autoinfo.output.KBStore") as mock_kb_cls,
+            patch.object(LLMExtractor, "extract", MagicMock(side_effect=[_grouping_result()])),
+            patch(
+                "autoinfo.output._call_llm_for_report_synthesis",
+                MagicMock(return_value=synthesis),
+            ),
+        ):
+            store = MagicMock()
+            store.list_entries.return_value = [_entry(i) for i in range(1, 20)]
+            mock_kb_cls.return_value = store
+            result = generate_report(
+                domain="medical-research",
+                format="markdown",
+                report_type="standard",
+                product_template=_registry_template("premium-briefing"),
+            )
+        assert isinstance(result, str)
+        refs = _urls_in_section(result, "References")
+        assert len(refs) == 2, refs
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +247,21 @@ class TestPremiumBriefingDigestPathReferences:
             ctx, "medical-research", product_family="enterprise-briefing"
         )
         assert len(flat["references"]) == 19
+
+    def test_citation_free_body_does_not_outlist_its_takeaways(self) -> None:
+        """Issue #1250 (digest path): a citation-free premium body lists no
+        more references than its takeaways."""
+        flat = self._flat(
+            {
+                "executive_summary": "This briefing details 2 selected items.",
+                "key_findings": [
+                    {"topic": "Biop-C", "detail": "Detects structural rearrangements."},
+                    {"topic": "MEmEBG", "detail": "Grades blastocysts."},
+                ],
+                "recommendations": [],
+            }
+        )
+        assert len(flat["references"]) == 2
 
 
 # ---------------------------------------------------------------------------

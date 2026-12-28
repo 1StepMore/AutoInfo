@@ -1016,16 +1016,24 @@ def _original_content_section(text: str) -> str:
 
 
 def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Remove unsupported country claims from digest entry summaries (#1237).
+    """Repair unsupported entity claims in digest entry summaries (#1237, #1248).
 
     The digest renders each entry's stored summary verbatim, and the summary
-    is the extraction's TL;DR.  G7 now flags a one-word country substitution
-    and the extraction path repairs it, but an entry already stored before
-    that fix still carries the wrong country — so the digest re-checks each
-    summary against its own source text and drops the unsupported term.
+    is the extraction's TL;DR.  G7 flags an unsupported country / a substituted
+    name and the extraction path repairs it, but an entry already stored before
+    those fixes still carries the wrong claim — so the digest re-checks each
+    summary against its own source text and repairs it:
+
+    * #1237 — a country / demonym the source does not name is removed;
+    * #1248 — a ``NameA (NameB)`` alias pair naming two different entities is
+      resolved to the name the source actually grounds.
+
     Deterministic, no LLM.
     """
-    from autoinfo.grounding import strip_ungrounded_geo_claims  # noqa: PLC0415
+    from autoinfo.grounding import (  # noqa: PLC0415
+        strip_conflicting_entity_aliases,
+        strip_ungrounded_geo_claims,
+    )
 
     repaired = 0
     for entry in entries:
@@ -1036,13 +1044,14 @@ def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[s
         if not source:
             continue
         fixed, removed = strip_ungrounded_geo_claims(summary, source)
-        if removed and fixed:
+        fixed, aliases = strip_conflicting_entity_aliases(fixed, source)
+        if (removed or aliases) and fixed:
             entry["summary"] = fixed
             repaired += 1
     if repaired:
         logger.info(
-            "Digest entry summaries (issue #1237): removed unsupported country "
-            "claim(s) from %d entr(ies)",
+            "Digest entry summaries (issues #1237/#1248): repaired unsupported "
+            "country / entity-name claim(s) in %d entr(ies)",
             repaired,
         )
     return entries

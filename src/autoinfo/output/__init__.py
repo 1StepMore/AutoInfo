@@ -346,6 +346,7 @@ from autoinfo.quality_constraints import (
     NO_FABRICATION_CONSTRAINT,
     SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT,
     SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT,
+    SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
     SYNTHESIS_SIGNAL_TRACEABILITY_CONSTRAINT,
 )
@@ -716,6 +717,45 @@ def _strip_fake_source_placeholders(text: str) -> str:
     any other ``(Source: X)`` payload is stripped).
     """
     return _FABRICATED_SOURCE_RE.sub("", text)
+
+
+# Issue #1249: every markdown product template ends with a provenance footer
+# line of a uniform shape (``*Premium Briefing · <domain> · <generated_at>*``).
+# A rendered product that carries content AFTER its footer was assembled from
+# more than one render — the observed premium briefing shipped a truncated
+# reference residue and a SECOND, differently-stamped footer after the template
+# footer.  The footer is the product's canonical end, so anything after the
+# FIRST footer is residue and is dropped.
+_PRODUCT_FOOTER_LINE_RE = re.compile(r"^\*[^*\n]*·[^*\n]*·[^*\n]*\*$")
+
+
+def _finalize_rendered_product(text: str) -> str:
+    """Guarantee exactly one product footer, at the very end (#1249).
+
+    Only fires when the LAST non-empty line IS a footer-shaped line (the shape
+    every product template guarantees) AND an earlier footer-shaped line also
+    exists: the earlier footer is the real end of the product, and everything
+    after it (a truncated residue + a second footer) is dropped.  A product
+    whose final line is not a footer — including one with a footer-shaped line
+    mid-document and real content after it — is returned unchanged, so the
+    rule can never eat legitimate body prose.
+    """
+    lines = text.split("\n")
+    last = max((i for i, line in enumerate(lines) if line.strip()), default=-1)
+    if last < 0 or not _PRODUCT_FOOTER_LINE_RE.match(lines[last].strip()):
+        return text
+    first = next(
+        (i for i, line in enumerate(lines) if _PRODUCT_FOOTER_LINE_RE.match(line.strip())),
+        None,
+    )
+    if first is None or first == last:
+        return text
+    logger.warning(
+        "Product render assembly (#1249): dropped %d residue line(s) after the "
+        "product footer",
+        last - first,
+    )
+    return "\n".join(lines[: first + 1]).rstrip("\n") + "\n"
 
 
 # Issue #131: the LLM echoes the synthesis prompt's "Entry N" numbering into
@@ -1816,6 +1856,14 @@ def _build_digest_llm_prompt(
     # deterministic backstop is _ground_synthesis_citations.
     lines.append("")
     lines.append(SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT)
+    # Issue #1248: the entity-grounding rule forbids inventing an entity, but
+    # the observed defect SUBSTITUTED one name for another ("Prime Minister
+    # Passos Coelho (Seguro)") or merged two entities (a bank's name used for
+    # a hospital).  Canonical string in quality_constraints; the deterministic
+    # backstop is autoinfo.grounding.strip_conflicting_entity_aliases (wired
+    # into the extraction path and the digest entry-summary render).
+    lines.append("")
+    lines.append(SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT)
     # Issue #1226: keep adjusted/unadjusted results from contradicting across
     # the Executive Summary and the Key Findings.  Canonical string in
     # quality_constraints; the deterministic backstop is
@@ -2660,10 +2708,14 @@ def _log_grounding_drop(sentence: str, missing: list[str]) -> None:
 # Issue #1239: an Action whose stated deadline has already passed at generation
 # time tells the reader to act "by 2026-Q1" in a product generated on
 # 2026-12-27.  The prompt constraint is the first line of defense; this is the
-# deterministic backstop.  An overdue action is MARKED in place — never
-# rewritten into a new deadline (that would invent a claim the synthesis never
-# made), and never dropped (the action itself is still real).
-_OVERDUE_DEADLINE_MARKER = "**[overdue]** "
+# deterministic backstop.  An overdue action is annotated with a HUMAN-READABLE
+# note — never an internal marker (issue #1249: a ``**[overdue]**`` token leaked
+# into customer-facing text) and never rewritten into a new deadline (that would
+# invent a claim the synthesis never made); the action itself is never dropped.
+_OVERDUE_DEADLINE_NOTE = " The stated deadline has already passed."
+_OVERDUE_DEADLINE_NOTE_RE = re.compile(
+    r"\s*The stated deadline has already passed\.\s*$", re.IGNORECASE
+)
 _ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _QUARTER_RE = re.compile(r"\b(\d{4})\s*[-\s]?\s*Q([1-4])\b", re.IGNORECASE)
 
@@ -2706,7 +2758,12 @@ def _flag_overdue_deadlines(
     action_required: list[Any] | None,
     generated_at: Any,
 ) -> list[Any]:
-    """Mark Actions whose stated deadline already passed at generation time."""
+    """Annotate Actions whose stated deadline already passed at generation time.
+
+    The annotation is a human-readable note (issue #1249: an internal
+    ``**[overdue]**`` marker previously leaked into customer-facing text); the
+    action's own wording is otherwise preserved.
+    """
     if not action_required:
         return action_required or []
     generated = _generated_date(generated_at)
@@ -2716,16 +2773,15 @@ def _flag_overdue_deadlines(
     changed = 0
     for action in action_required:
         text = str(action)
-        if not text.lstrip().startswith(_OVERDUE_DEADLINE_MARKER) and _deadline_is_past(
-            text, generated
-        ):
-            flagged.append(f"{_OVERDUE_DEADLINE_MARKER}{text}")
+        already_noted = bool(_OVERDUE_DEADLINE_NOTE_RE.search(text))
+        if not already_noted and _deadline_is_past(text, generated):
+            flagged.append(f"{text.rstrip()}{_OVERDUE_DEADLINE_NOTE}")
             changed += 1
         else:
             flagged.append(action)
     if changed:
         logger.warning(
-            "Action deadlines (#1239): marked %d overdue action(s) relative to %s",
+            "Action deadlines (#1239): annotated %d overdue action(s) relative to %s",
             changed,
             generated.isoformat(),
         )
@@ -3134,6 +3190,17 @@ def _normalize_digest_product_context(
         ]
         if _cited_refs:
             flat["references"] = _cited_refs
+    # Issue #1250: the body covers exactly its rendered takeaways, so a
+    # citation-free body must not list more sources than it discusses.
+    if product_family == "premium-briefing" and not _llm_cited:
+        _takeaways = flat.get("key_findings") or []
+        if _takeaways:
+            _refs = flat.get("references", [])
+            # #146: the enterprise briefing anchors the top-relevance entry, so
+            # skip it when capping — the two paid briefings must keep sourcing
+            # differentiated reference sets (overlap < 50%).
+            _pool = _refs[1:] if len(_refs) > len(_takeaways) else _refs
+            flat["references"] = _pool[: len(_takeaways)]
 
     return flat
 
@@ -3157,6 +3224,17 @@ def _ground_flat_synthesis(
     # BEFORE the citation grounding runs (so the reconciliation's sentence drop
     # is not undone by a later fallback).
     _reconcile_adjustment_claims(flat)
+    # Issue #1248: resolve a ``NameA (NameB)`` alias substitution in the
+    # synthesis narrative against the entries.  The entry summaries are repaired
+    # before the synthesis (#1237/#1248), so a substituted name the entries
+    # never carry is caught here too — the Exec/Summary cross-check.
+    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+
+    _entry_corpus = grounding_corpus(entries)
+    for key in ("executive_summary", "editorial_intro", "feature_story"):
+        value = flat.get(key)
+        if isinstance(value, str) and value.strip():
+            flat[key] = strip_conflicting_entity_aliases(value, _entry_corpus)[0]
     had_summary = bool(str(flat.get("executive_summary") or "").strip())
     for key in ("executive_summary", "editorial_intro", "feature_story"):
         value = flat.get(key)
@@ -3168,6 +3246,9 @@ def _ground_flat_synthesis(
     if isinstance(findings, list):
         for finding in findings:
             if isinstance(finding, dict) and isinstance(finding.get("text"), str):
+                finding["text"] = strip_conflicting_entity_aliases(
+                    finding["text"], _entry_corpus
+                )[0]
                 finding["text"] = _ground_synthesis_citations(finding["text"], entries)
     sections = flat.get("sections")
     if isinstance(sections, list):
@@ -4025,6 +4106,9 @@ def generate_digest(
         rendered = _clean_skeleton_placeholders(rendered)
         rendered = _strip_entry_placeholders(rendered)
         rendered = _strip_fake_source_placeholders(rendered)
+        # Issue #1249: a product assembled from more than one render carries a
+        # truncated residue + a second footer after its real footer — drop it.
+        rendered = _finalize_rendered_product(rendered)
     elif format == "json":
         rendered = _render_json(context)
     elif format == "html":
@@ -4668,6 +4752,21 @@ def generate_report(
         {"executive_summary": executive_summary, "key_findings": key_findings}
     )["executive_summary"]
 
+    # Issue #1248: deterministic backstop for a ``NameA (NameB)`` alias
+    # substitution in the report narrative (mirror of the digest path's
+    # ``_ground_flat_synthesis``): resolve the pair to the name the entries
+    # actually ground, before the findings cap and the template render.
+    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+
+    _report_corpus = grounding_corpus(entries)
+    if isinstance(executive_summary, str) and executive_summary.strip():
+        executive_summary = strip_conflicting_entity_aliases(
+            executive_summary, _report_corpus
+        )[0]
+    for _f in key_findings:
+        if isinstance(_f, dict) and isinstance(_f.get("text"), str):
+            _f["text"] = strip_conflicting_entity_aliases(_f["text"], _report_corpus)[0]
+
     # -- Issue #217 follow-up: empty LLM synthesis → KB-derived fallback ----
     # DeepSeek empty/truncated synthesis (issue #178) must not ship a
     # section-less report: D1 rejects key_findings/summary/recommendations.
@@ -4718,6 +4817,15 @@ def generate_report(
                 for e in ranked[:3]
                 if e.get("title")
             ]
+
+    # Issue #1250: capture the body's LLM-authored citations BEFORE the
+    # deterministic premium backfill below injects an entry-derived URL into
+    # every Action/Implication.  Using the post-backfill fields made a
+    # citation-free body look fully cited (19 URLs) and defeated the #1238
+    # cited-only filter — the mirror of the digest path's capture point.
+    _premium_body_cited = _collect_urls_in_value(
+        [executive_summary, key_findings, implications, action_required, risks]
+    )
 
     # -- Deterministic per-takeaway fields (issue #329) ----------------------
     # premium-briefing's takeaway layer renders per-takeaway implication /
@@ -4863,15 +4971,23 @@ def generate_report(
     # product family, so the default ``report`` / ``enterprise-briefing``
     # contracts are untouched.
     if report_family == "premium-briefing":
-        _cited = _collect_urls_in_value(
-            [executive_summary, key_findings, implications, action_required, risks]
-        )
+        _cited = _premium_body_cited
         if _cited:
             _cited_refs = [
                 r for r in references if str(r.get("source_url") or "") in _cited
             ]
             if _cited_refs:
                 references = _cited_refs
+        # Issue #1250: the body covers exactly its rendered takeaways, so a
+        # citation-free body must not list more sources than it discusses.
+        # (The #1238 cited-filter only fires when the body cites a URL; a body
+        # that cites none fell back to the whole entry pool — observed:
+        # "2 selected items" against 4 references.)
+        if not _cited and key_findings:
+            # #146: skip the top-relevance anchor that enterprise also lists,
+            # so capping keeps the two briefings' references differentiated.
+            _pool = references[1:] if len(references) > len(key_findings) else references
+            references = _pool[: len(key_findings)]
 
     # Issue #1239: never ship an Action whose stated deadline already passed.
     _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -4967,6 +5083,9 @@ def generate_report(
         rendered = _clean_skeleton_placeholders(rendered)
         rendered = _strip_entry_placeholders(rendered)
         rendered = _strip_fake_source_placeholders(rendered)
+        # Issue #1249: a product assembled from more than one render carries a
+        # truncated residue + a second footer after its real footer — drop it.
+        rendered = _finalize_rendered_product(rendered)
     elif format == "json":
         rendered = _render_report_json(report_data, period=period)
     elif format == "html":

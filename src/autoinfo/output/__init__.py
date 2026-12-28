@@ -291,6 +291,9 @@ from autoinfo.output.tutorial import (
     _content_covered_entries as _content_covered_entries,
 )
 from autoinfo.output.tutorial import (
+    _dedupe_tutorial_closers as _dedupe_tutorial_closers,
+)
+from autoinfo.output.tutorial import (
     _derive_tutorial_duration as _derive_tutorial_duration,
 )
 from autoinfo.output.tutorial import (
@@ -618,6 +621,7 @@ from autoinfo.output.entries import (  # noqa: E402
 from autoinfo.output.entries import (  # noqa: E402
     _seed_domain_relevance_floor as _seed_domain_relevance_floor,
 )
+from autoinfo.output.entries import _summary_from_content as _summary_from_content  # noqa: E402
 from autoinfo.output.entries import (  # noqa: E402
     _try_notify_content_ready as _try_notify_content_ready,
 )
@@ -2768,6 +2772,23 @@ _DATE_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Issue #1258: stripping the date out of "(target: 2026-03-31)" left an empty
+# parenthetical placeholder "(target: )" in the rendered action.  Drop the
+# whole placeholder when its value is empty (or only punctuation), never emit
+# the bare key.
+_EMPTY_TARGET_PLACEHOLDER_RE = re.compile(
+    r"\s*\(\s*(?:target|deadline|due|date|timeframe|by)\s*[:：]?\s*[,;]?\s*\)",
+    re.IGNORECASE,
+)
+
+
+def _strip_empty_target_placeholder(text: str) -> str:
+    """Remove an empty ``(target: )``-style placeholder from *text* (#1258)."""
+    out = _EMPTY_TARGET_PLACEHOLDER_RE.sub("", text)
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    return out.strip()
+
 
 def _strip_overdue_deadline_text(text: str, generated: date | None) -> str:
     """Remove an already-past deadline phrase (and the #1249 note) from *text*.
@@ -2776,14 +2797,19 @@ def _strip_overdue_deadline_text(text: str, generated: date | None) -> str:
     already passed.") itself became customer-facing noise, and the past
     deadline it annotated still shipped in the body.  Strip the past deadline
     phrase instead of annotating it — no new deadline is ever invented.
+
+    Issue #1258: an empty deadline parenthetical (``(target: )``, whether
+    emitted empty or left behind after removing a past date) is removed whole.
     """
+    out = _strip_empty_target_placeholder(text)
     if generated is None:
-        return text
-    out = _OVERDUE_DEADLINE_NOTE_RE.sub("", text)
+        return out
+    out = _OVERDUE_DEADLINE_NOTE_RE.sub("", out)
     out = _DATE_TOKEN_RE.sub(
         lambda m: "" if _deadline_is_past(m.group(0), generated) else m.group(0),
         out,
     )
+    out = _strip_empty_target_placeholder(out)
     out = re.sub(r"\s{2,}", " ", out)
     out = re.sub(r"\s+([,.;:!?])", r"\1", out)
     out = re.sub(r",\s*,", ",", out)
@@ -2806,8 +2832,6 @@ def _flag_overdue_deadlines(
     if not action_required:
         return action_required or []
     generated = _generated_date(generated_at)
-    if generated is None:
-        return list(action_required)
     cleaned: list[Any] = []
     changed = 0
     for action in action_required:
@@ -2824,7 +2848,7 @@ def _flag_overdue_deadlines(
             "Action deadlines (#1239/#1255): stripped %d overdue deadline phrase(s) "
             "relative to %s",
             changed,
-            generated.isoformat(),
+            generated.isoformat() if generated is not None else "unknown date",
         )
     return cleaned
 
@@ -2833,10 +2857,9 @@ def _reconcile_selected_item_count(text: str, item_count: int) -> str:
     """Align a "details N selected items" self-claim with the actual count (#1255).
 
     Observed premium briefing: "This briefing details 2 selected items" while
-    its References listed 5 cited sources.  The deterministic count is the
-    rendered Key Findings (falling back to the reference list when no findings
-    are rendered) -- regression #314 pins the summary claim to the findings
-    count; rewrite N to match it (never invent a new claim).
+    its References listed 5 cited sources.  #314 contract: the count follows
+    the Key Findings the briefing covers (one item may cite several sources);
+    callers pass that count and N is rewritten to match it.
     """
     if not isinstance(text, str) or item_count <= 0 or not text.strip():
         return text
@@ -3173,7 +3196,7 @@ def _normalize_digest_product_context(
             if not isinstance(_risk, dict):
                 continue
             for _field in ("title", "likelihood", "impact", "mitigation"):
-                if isinstance(_risk.get(_field), str) and _flat_generated is not None:
+                if isinstance(_risk.get(_field), str):
                     _risk[_field] = _strip_overdue_deadline_text(
                         _risk[_field], _flat_generated
                     )
@@ -3281,8 +3304,9 @@ def _normalize_digest_product_context(
             _pool = _refs[1:] if len(_refs) > len(_takeaways) else _refs
             flat["references"] = _pool[: len(_takeaways)]
 
-    # Issue #1255: align "details N selected items" with the final reference
-    # count so a briefing never states a count its own References contradict.
+    # Issue #1255: align "details N selected items" with the Key Findings
+    # count (#314 contract: the claim names the items the briefing covers;
+    # a reference list may legitimately cite several sources per item).
     _n_items = len(flat.get("key_findings") or []) or len(flat.get("references") or [])
     flat["executive_summary"] = _reconcile_selected_item_count(
         str(flat.get("executive_summary") or ""),
@@ -3315,6 +3339,7 @@ def _ground_flat_synthesis(
     # in the synthesis narrative against the entries.
     from autoinfo.grounding import (  # noqa: PLC0415
         collect_canonical_person_names,
+        strip_cross_entry_attribution,
         strip_entity_attribution_residuals,
         strip_meta_description,
     )
@@ -3332,7 +3357,11 @@ def _ground_flat_synthesis(
         fixed, _ = strip_entity_attribution_residuals(
             value, corpus=_entry_corpus, canonical_names=_canonical_names
         )
-        return fixed or value
+        value = fixed or value
+        fixed, cross_entry = strip_cross_entry_attribution(value, entries)
+        if cross_entry:
+            value = fixed if fixed else ("" if allow_empty else value)
+        return value
 
     for key in ("executive_summary", "editorial_intro", "feature_story"):
         value = flat.get(key)
@@ -3364,6 +3393,25 @@ def _ground_flat_synthesis(
                 if isinstance(value, str) and value.strip():
                     repaired = _repair_synthesis_text(value)
                     implications[index] = _ground_synthesis_citations(repaired, entries)
+    else:
+        # Issue #1258: a premium risk/action can attach a model/claim to a
+        # different entry's citation (gated transformer → MEmEBG PubMed id).
+        # Strip the conflicting sentence; an emptied risk title/action is
+        # skipped by the template rather than rendered hollow.
+        actions = flat.get("action_required")
+        if isinstance(actions, list):
+            for index, value in enumerate(actions):
+                if isinstance(value, str) and value.strip():
+                    actions[index] = _repair_synthesis_text(value, allow_empty=True)
+        risks = flat.get("risks")
+        if isinstance(risks, list):
+            for risk in risks:
+                if not isinstance(risk, dict):
+                    continue
+                for field in ("title", "likelihood", "impact", "mitigation"):
+                    value = risk.get(field)
+                    if isinstance(value, str) and value.strip():
+                        risk[field] = _repair_synthesis_text(value, allow_empty=True)
 
 
 # ---------------------------------------------------------------------------
@@ -4864,6 +4912,7 @@ def generate_report(
     # path's ``_ground_flat_synthesis``).
     from autoinfo.grounding import (  # noqa: PLC0415
         collect_canonical_person_names,
+        strip_cross_entry_attribution,
         strip_entity_attribution_residuals,
         strip_meta_description,
     )
@@ -4874,14 +4923,19 @@ def generate_report(
         + [_report_corpus]
     )
 
-    def _repair_report_text(value: str) -> str:
+    def _repair_report_text(value: str, *, allow_empty: bool = False) -> str:
         fixed, meta = strip_meta_description(value)
         if meta and fixed:
             value = fixed
         fixed, _ = strip_entity_attribution_residuals(
             value, corpus=_report_corpus, canonical_names=_report_canonical
         )
-        return fixed or value
+        if fixed or allow_empty:
+            value = fixed
+        fixed, cross_entry = strip_cross_entry_attribution(value, entries)
+        if cross_entry:
+            value = fixed if fixed else ("" if allow_empty else value)
+        return value
 
     if isinstance(executive_summary, str) and executive_summary.strip():
         executive_summary = _repair_report_text(executive_summary)
@@ -4895,12 +4949,13 @@ def generate_report(
         _repair_report_text(i) if isinstance(i, str) else i for i in implications
     ]
     action_required = [
-        _repair_report_text(a) if isinstance(a, str) else a for a in action_required
+        _repair_report_text(a, allow_empty=True) if isinstance(a, str) else a
+        for a in action_required
     ]
     for _r in risks:
         for _k in ("title", "likelihood", "impact", "mitigation"):
             if isinstance(_r.get(_k), str) and _r[_k].strip():
-                _r[_k] = _repair_report_text(str(_r[_k]))
+                _r[_k] = _repair_report_text(str(_r[_k]), allow_empty=True)
 
     # -- Issue #217 follow-up: empty LLM synthesis → KB-derived fallback ----
     # DeepSeek empty/truncated synthesis (issue #178) must not ship a
@@ -5124,8 +5179,8 @@ def generate_report(
             _pool = references[1:] if len(references) > len(key_findings) else references
             references = _pool[: len(key_findings)]
 
-    # Issue #1255: align "details N selected items" with the final reference
-    # count so a briefing never states a count its own References contradict.
+    # Issue #1255: align "details N selected items" with the Key Findings
+    # count (#314 contract; References can cite several sources per item).
     if isinstance(executive_summary, str) and executive_summary.strip():
         _n_items = len(key_findings or []) or len(references or [])
         executive_summary = _reconcile_selected_item_count(
@@ -5137,13 +5192,12 @@ def generate_report(
     _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     _report_generated_date = _generated_date(_report_generated_at)
     action_required = _flag_overdue_deadlines(action_required, _report_generated_at)
-    if _report_generated_date is not None:
-        for _r in risks:
-            for _k in ("title", "likelihood", "impact", "mitigation"):
-                if isinstance(_r.get(_k), str) and _r[_k].strip():
-                    _r[_k] = _strip_overdue_deadline_text(
-                        str(_r[_k]), _report_generated_date
-                    )
+    for _r in risks:
+        for _k in ("title", "likelihood", "impact", "mitigation"):
+            if isinstance(_r.get(_k), str) and _r[_k].strip():
+                _r[_k] = _strip_overdue_deadline_text(
+                    str(_r[_k]), _report_generated_date
+                )
 
     report_data = ReportData(
         title=f"{report_title_domain_display} \u2014 {report_h1_word}",

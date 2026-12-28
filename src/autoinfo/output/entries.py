@@ -950,14 +950,103 @@ def _converge_near_duplicates(entries: list[dict[str, Any]]) -> list[dict[str, A
     return reps
 
 
+_SUMMARY_ABBREVIATIONS = frozenset(
+    {
+        "mr",
+        "mrs",
+        "ms",
+        "dr",
+        "dra",
+        "prof",
+        "st",
+        "sr",
+        "sra",
+        "jr",
+        "vs",
+        "etc",
+        "no",
+        "vol",
+        "fig",
+        "approx",
+        "al",
+        "e.g",
+        "i.e",
+        "p",
+        "pp",
+        "inc",
+        "ltd",
+        "co",
+        "corp",
+        "dept",
+        "eq",
+        "est",
+    }
+)
+_SUMMARY_SENTENCE_END_RE = re.compile(r"[.!?\u3002\uff01\uff1f]$")
+
+
+def _ends_with_summary_abbreviation(sentence: str) -> bool:
+    """True when *sentence* ends in an abbreviation like ``D.`` / ``e.g.``."""
+    match = re.search(r"([A-Za-z\u00c0-\u024f.]+)\.$", sentence)
+    if not match:
+        return False
+    token = match.group(1)
+    if len(token) == 1 and token.isupper():
+        return True  # an initial such as "D." / "A." is not a sentence end
+    return token.lower() in _SUMMARY_ABBREVIATIONS
+
+
+def _split_complete_summary_sentences(text: str) -> list[str]:
+    """Return complete, abbreviation-aware sentences from *text* (#1258).
+
+    A boundary is end punctuation followed by whitespace and an uppercase
+    (or opening-quote) start — so decimals and ``D. João`` do not split.  Only
+    sentences carrying end punctuation are returned; an unpunctuated tail is
+    not a complete sentence.
+    """
+    sentences: list[str] = []
+    start = 0
+    for match in re.finditer(r"[.!?\u3002\uff01\uff1f]+", text):
+        end = match.end()
+        if end < len(text):
+            if not text[end].isspace():
+                continue
+            rest = text[end:].lstrip()
+            if rest:
+                following = rest[0]
+                if not (
+                    following.isupper()
+                    or following.isdigit()
+                    or following in '"“”\'‘「『([«'
+                ):
+                    continue
+            candidate = text[start:end].strip()
+            if candidate and not _ends_with_summary_abbreviation(candidate):
+                sentences.append(candidate)
+                start = end
+        else:
+            candidate = text[start:end].strip()
+            if candidate and not _ends_with_summary_abbreviation(candidate):
+                sentences.append(candidate)
+            start = end
+    tail = text[start:].strip()
+    if tail and _SUMMARY_SENTENCE_END_RE.search(tail):
+        sentences.append(tail)
+    return sentences
+
+
 def _summary_from_content(content: str, max_chars: int = 240) -> str:
     """Derive a readable summary line from an entry's body text (issue #1222).
 
     A digest entry with an empty ``summary`` (failed extraction) still carries
     its markdown body after ``_enrich_product_entries``; the template only
-    renders ``**Summary**`` when the entry has one.  Taking the first sentence
-    (or a truncated first chunk) of the body gives the row the summary element
-    it needs without inventing anything.  Deterministic, no LLM.
+    renders ``**Summary**`` when the entry has one.  Takes the FIRST complete
+    sentence of the body (issue #1222) and never cuts one mid-sentence
+    (issue #1258): a boundary is end punctuation followed by a new sentence, so
+    initials like ``D.`` are not mistaken for a sentence end, and a first
+    sentence longer than *max_chars* yields ``""`` instead of a half-sentence
+    fragment.  The caller drops the summaryless row rather than ship the
+    fragment.  Deterministic, no LLM.
     """
     text = str(content or "").strip()
     if not text:
@@ -970,13 +1059,12 @@ def _summary_from_content(content: str, max_chars: int = 240) -> str:
     joined = re.sub(r"\s+", " ", " ".join(lines)).strip()
     if not joined:
         return ""
-    match = re.search(r"(?<=[.!?\u3002\uff01\uff1f])\s", joined)
-    first = joined[: match.start()] if match else joined
-    first = first.strip()
-    if not first:
-        first = joined
+    sentences = _split_complete_summary_sentences(joined)
+    if not sentences:
+        return ""
+    first = sentences[0]
     if len(first) > max_chars:
-        first = first[:max_chars].rstrip() + "\u2026"
+        return ""
     return first
 
 

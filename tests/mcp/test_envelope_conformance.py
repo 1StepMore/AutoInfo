@@ -31,7 +31,9 @@ from tests.mcp._source_corpus import source_corpus
 
 _CANONICAL_SUCCESS_KEYS = frozenset({"success", "data"})
 _CANONICAL_ERROR_KEYS = frozenset({"success", "error"})
-_CANONICAL_ERROR_DETAIL_KEYS = frozenset({"code", "message", "actionable"})
+_CANONICAL_ERROR_DETAIL_KEYS = frozenset(
+    {"code", "message", "actionable", "fix_hint", "retryable"}
+)
 
 
 def _response_body(out: list[object]) -> dict:

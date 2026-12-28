@@ -176,6 +176,8 @@ class TestErrorResponse:
         assert error["actionable"] is False
 
     def test_full_envelope(self) -> None:
+        from autoinfo.mcp.errors import FIX_HINTS
+
         result = error_response(
             ErrorCode.EMAIL_SEND_FAILED,
             message="SMTP connection refused",
@@ -187,6 +189,8 @@ class TestErrorResponse:
                 "code": "EmailSendFailed",
                 "message": "SMTP connection refused",
                 "actionable": True,
+                "fix_hint": FIX_HINTS["EmailSendFailed"],
+                "retryable": True,
             },
         }
 
@@ -195,6 +199,49 @@ class TestErrorResponse:
         result = error_response(ErrorCode.NOT_FOUND)
         assert "error_code" not in result
         assert "code" in result["error"]
+
+
+class TestContractFields:
+    """§1.6 contract fields: fix_hint (always non-empty) and retryable (bool)."""
+
+    @pytest.mark.parametrize("member", list(ErrorCode))
+    def test_every_code_has_fix_hint_and_retryable(self, member: ErrorCode) -> None:
+        result = error_response(member)
+        error = result["error"]
+        assert isinstance(error["fix_hint"], str)
+        assert error["fix_hint"].strip() != ""
+        assert isinstance(error["retryable"], bool)
+
+    def test_unknown_code_still_has_fix_hint(self) -> None:
+        result = error_response("SomeUnknownCode")
+        error = result["error"]
+        assert error["code"] == "SomeUnknownCode"
+        assert isinstance(error["fix_hint"], str)
+        assert error["fix_hint"].strip() != ""
+        assert error["retryable"] is True
+
+    def test_custom_fix_hint_and_retryable_override(self) -> None:
+        result = error_response(
+            ErrorCode.TIMEOUT,
+            fix_hint="custom hint",
+            retryable=False,
+        )
+        error = result["error"]
+        assert error["fix_hint"] == "custom hint"
+        assert error["retryable"] is False
+
+    def test_cli_emit_error_envelope_has_fix_hint(self, capsys: pytest.CaptureFixture[str]) -> None:
+        import json
+
+        from autoinfo.cli._output import emit_error_envelope
+
+        emit_error_envelope("LLMNotConfigured", "missing key")
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["success"] is False
+        assert payload["error"]["code"] == "LLMNotConfigured"
+        assert isinstance(payload["error"]["fix_hint"], str)
+        assert payload["error"]["fix_hint"].strip() != ""
+        assert isinstance(payload["error"]["retryable"], bool)
 
 
 class TestInternalErrorForUnknownExceptions:

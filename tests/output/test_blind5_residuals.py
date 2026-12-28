@@ -75,8 +75,8 @@ def _entry(i: int, title: str = "", url: str = "") -> dict[str, Any]:
     }
 
 
-class TestSelectedCountMatchesReferences:
-    def test_header_uses_reference_count_when_two_findings_cite_four_sources(self) -> None:
+class TestSelectedCountMatchesKeyFindings:
+    def test_header_keeps_key_findings_count_when_two_findings_cite_four_sources(self) -> None:
         entries = [_entry(i) for i in range(1, 6)]
         synthesis = {
             "executive_summary": "This briefing details 2 selected items.",
@@ -108,24 +108,26 @@ class TestSelectedCountMatchesReferences:
             product_family="premium-briefing",
         )
         assert len(flat["references"]) == 4
-        assert "4 selected items" in flat["executive_summary"]
-        assert "2 selected items" not in flat["executive_summary"]
+        # #314 contract: "N selected items" counts the Key Findings the
+        # briefing covers; a References list may cite several sources per item.
+        assert "2 selected items" in flat["executive_summary"]
 
-    def test_self_claim_gate_accepts_selected_items_matching_references(self) -> None:
+    def test_self_claim_gate_flags_selected_items_over_key_takeaways(self) -> None:
         body = (
             "# Medical Research — Premium Briefing\n"
             "## Executive Summary\n"
             "This briefing details 4 selected items.\n"
             "## Key Takeaways\n"
-            "### 1. First\n"
-            "### 2. Second\n"
+            "- First\n"
+            "- Second\n"
             "## References\n"
             "1. **A** — https://example.com/1\n"
             "2. **B** — https://example.com/2\n"
             "3. **C** — https://example.com/3\n"
             "4. **D** — https://example.com/4\n"
         )
-        assert self_count_contradictions(body) == []
+        defects = self_count_contradictions(body)
+        assert any("4 selected items" in d for d in defects)
 
 
 # ---------------------------------------------------------------------------

@@ -2857,10 +2857,9 @@ def _reconcile_selected_item_count(text: str, item_count: int) -> str:
     """Align a "details N selected items" self-claim with the actual count (#1255).
 
     Observed premium briefing: "This briefing details 2 selected items" while
-    its References listed 5 cited sources.  Issue #1258 makes the claim and the
-    References list one source: callers pass the final reference count (falling
-    back to the Key Findings count when no references render); rewrite N to
-    match it (never invent a new claim).
+    its References listed 5 cited sources.  #314 contract: the count follows
+    the Key Findings the briefing covers (one item may cite several sources);
+    callers pass that count and N is rewritten to match it.
     """
     if not isinstance(text, str) or item_count <= 0 or not text.strip():
         return text
@@ -3305,11 +3304,10 @@ def _normalize_digest_product_context(
             _pool = _refs[1:] if len(_refs) > len(_takeaways) else _refs
             flat["references"] = _pool[: len(_takeaways)]
 
-    # Issue #1255/#1258: align "details N selected items" with the final
-    # reference count so a briefing never states a count its own References
-    # contradict.  References first: they are the rendered source list the
-    # claim is checked against (fall back to Key Findings when none render).
-    _n_items = len(flat.get("references") or []) or len(flat.get("key_findings") or [])
+    # Issue #1255: align "details N selected items" with the Key Findings
+    # count (#314 contract: the claim names the items the briefing covers;
+    # a reference list may legitimately cite several sources per item).
+    _n_items = len(flat.get("key_findings") or []) or len(flat.get("references") or [])
     flat["executive_summary"] = _reconcile_selected_item_count(
         str(flat.get("executive_summary") or ""),
         _n_items,
@@ -5181,12 +5179,10 @@ def generate_report(
             _pool = references[1:] if len(references) > len(key_findings) else references
             references = _pool[: len(key_findings)]
 
-    # Issue #1255/#1258: align "details N selected items" with the final
-    # reference count so a briefing never states a count its own References
-    # contradict.  References first (the rendered source list), findings as
-    # the fallback when no references render.
+    # Issue #1255: align "details N selected items" with the Key Findings
+    # count (#314 contract; References can cite several sources per item).
     if isinstance(executive_summary, str) and executive_summary.strip():
-        _n_items = len(references or []) or len(key_findings or [])
+        _n_items = len(key_findings or []) or len(references or [])
         executive_summary = _reconcile_selected_item_count(
             executive_summary, _n_items
         )

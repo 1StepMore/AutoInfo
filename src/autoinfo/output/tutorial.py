@@ -1586,6 +1586,80 @@ def _log_unparseable_tutorial(raw: str, *, usable: bool) -> None:
     )
 
 
+def _first_sentence(text: str) -> str:
+    """The first sentence of *text*, whitespace-collapsed (issue #1251)."""
+    collapsed = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not collapsed:
+        return ""
+    match = re.search(r"(?<=[.!?\u3002\uff01\uff1f])\s", collapsed)
+    return (collapsed[: match.start()] if match else collapsed).strip()
+
+
+#: Issue #1251: the KB-derived exercise fallback asked the SAME question for
+#: every entry ("What is the key finding in '<title>'?" / "Summarize the main
+#: finding … in one or two sentences."), so a lesson shipped five exercises that
+#: differed only by title.  Rotate through distinct task shapes so each exercise
+#: asks something different, and anchor each one to a concrete detail from the
+#: entry (its summary's first sentence).
+_EXERCISE_TASKS: tuple[tuple[str, str], ...] = (
+    (
+        "What is the key finding in '{title}'?",
+        "Summarize the main finding of '{title}' in one or two sentences.",
+    ),
+    (
+        "Why does '{title}' matter?",
+        "Explain in two or three sentences why the development in '{title}' is "
+        "significant, citing one concrete detail from the entry.",
+    ),
+    (
+        "Who or what is central to '{title}'?",
+        "Name the people, organisations or places the entry '{title}' is about, "
+        "and state what each is reported to have done.",
+    ),
+    (
+        "How does '{title}' connect to the rest of this lesson?",
+        "Relate '{title}' to at least one other section of this tutorial, using "
+        "a specific point from each.",
+    ),
+    (
+        "What could follow from '{title}'?",
+        "Describe one plausible consequence of the development in '{title}', "
+        "grounded in a fact the entry states.",
+    ),
+)
+
+
+def _derived_exercise(
+    index: int,
+    title: str,
+    summary: str,
+    *,
+    lang_learning: bool,
+    lang_label: str,
+) -> dict[str, str]:
+    """One differentiated, content-anchored exercise for an entry (#1251).
+
+    Language-learning domains keep the target-language writing task; every
+    other domain rotates through :data:`_EXERCISE_TASKS` and appends the
+    entry's own first sentence as the question's context.
+    """
+    if lang_learning:
+        words = len(summary.split())
+        return {
+            "title": f"Write a {words}-word summary",
+            "description": (
+                f"Read '{title}' and write a short summary in {lang_label}. "
+                "Use at least 3 words or phrases from the article."
+            ),
+        }
+    task_title, task_body = _EXERCISE_TASKS[index % len(_EXERCISE_TASKS)]
+    description = task_body.format(title=title)
+    hook = _first_sentence(summary)
+    if hook and hook not in description:
+        description = f"{description} Context from the entry: \"{hook}\""
+    return {"title": task_title.format(title=title), "description": description}
+
+
 def _entry_derived_sections(
     entries: list[dict[str, Any]],
     *,
@@ -1618,21 +1692,13 @@ def _entry_derived_sections(
         content.append({"heading": title, "body": body})
         lang_label = target_language or "the target language"
         exercises.append(
-            {
-                "title": f"Write a {len(body.split()):d}-word summary",
-                "description": (
-                    f"Read '{title}' and write a short summary in {lang_label}. "
-                    "Use at least 3 words or phrases from the article."
-                ),
-            }
-            if lang_learning
-            else {
-                "title": f"What is the key finding in '{title}'?",
-                "description": (
-                    f"Summarize the main finding or conclusion of the entry "
-                    f"'{title}' in one or two sentences."
-                ),
-            }
+            _derived_exercise(
+                index,
+                str(title),
+                summary,
+                lang_learning=lang_learning,
+                lang_label=lang_label,
+            )
         )
         if url and url not in further_reading:
             further_reading.append(url)
@@ -1732,6 +1798,135 @@ def _validated_exercises(
     if len(valid) >= 2:
         return valid
     return list(fallback)
+
+
+def _content_text(content: list[dict[str, Any]]) -> str:
+    """All prose of the tutorial Content sections (headings + bodies)."""
+    parts: list[str] = []
+    for section in content:
+        if isinstance(section, dict):
+            for key in ("heading", "body", "key_takeaway"):
+                value = section.get(key)
+                if isinstance(value, str) and value.strip():
+                    parts.append(value)
+    return " ".join(parts)
+
+
+#: Issue #1251: an objective that promises a subject area the Content never
+#: covers is an unmet promise ("Identify connections between Christmas cultural
+#: history and broader themes in education, engineering, and the arts" for a
+#: lesson whose Content covers engineering and the arts but no education).  A
+#: bounded gazetteer of common subject areas (the same approach as the #1237
+#: country gazetteer) keeps the check precise; a word outside the table is
+#: simply not checked.
+_OBJECTIVE_SUBJECT_AREAS: frozenset[str] = frozenset(
+    {
+        "education",
+        "engineering",
+        "arts",
+        "science",
+        "sciences",
+        "business",
+        "health",
+        "medicine",
+        "law",
+        "politics",
+        "economics",
+        "history",
+        "culture",
+        "music",
+        "technology",
+        "mathematics",
+        "literature",
+        "philosophy",
+        "psychology",
+        "sociology",
+        "geography",
+        "environment",
+    }
+)
+
+
+def _grounded_objectives(
+    objectives: list[Any], content: list[dict[str, Any]]
+) -> list[str]:
+    """Drop objectives that promise a subject area the Content never covers (#1251).
+
+    Deterministic, no LLM.  An objective whose named subject areas all appear
+    in the Content is kept verbatim; an objective promising an uncovered area
+    is removed (never rewritten into a new promise).
+    """
+    if not objectives:
+        return []
+    content_lower = _content_text(content).lower()
+    kept: list[str] = []
+    for objective in objectives:
+        text = str(objective)
+        if not text.strip():
+            continue
+        promised = {
+            word
+            for word in _OBJECTIVE_SUBJECT_AREAS
+            if re.search(rf"\b{re.escape(word)}\b", text.lower())
+        }
+        if any(
+            not re.search(rf"\b{re.escape(word)}\b", content_lower)
+            for word in promised
+        ):
+            logger.info(
+                "Tutorial objectives (issue #1251): dropped an objective that "
+                "promises a subject area the Content does not cover: %s",
+                text[:120],
+            )
+            continue
+        kept.append(text)
+    return kept
+
+
+def _align_further_reading(
+    further_reading: list[Any],
+    content: list[dict[str, Any]],
+    exercises: list[dict[str, Any]],
+    summary: str,
+    entries: list[dict[str, Any]],
+) -> list[str]:
+    """Ensure Further Reading covers the sources the lesson actually cites (#1251).
+
+    The observed lesson listed 2 Further Reading items while its Sources listed
+    5.  The LLM-authored list is kept and any cited source it omits is appended
+    (``"<title> — <url>"``), so the two lists agree.  Deterministic, no LLM.
+    """
+    from autoinfo.output import _collect_urls_in_value  # noqa: PLC0415
+
+    existing = [str(item) for item in further_reading if str(item).strip()]
+    cited = _collect_urls_in_value([content, exercises, summary])
+    if not cited:
+        return existing
+    cited_entries: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        url = str(entry.get("source_url") or "").strip()
+        if url and url in cited:
+            cited_entries.setdefault(url, entry)
+    if not cited_entries:
+        return existing
+    joined = " ".join(existing)
+    joined_lower = joined.lower()
+    out = list(existing)
+    for url, entry in cited_entries.items():
+        if url in joined:
+            continue
+        title = str(entry.get("title") or "").strip()
+        # A hand-written reading item often names the work without its URL, so
+        # match on the title too — never append a duplicate of an item that is
+        # already listed.
+        title_core = title.split(":")[0].strip().lower()
+        if title and (
+            title.lower() in joined_lower
+            or (len(title_core) >= 12 and title_core in joined_lower)
+        ):
+            continue
+        out.append(f"{title} \u2014 {url}" if title else url)
+    return out
 
 
 def _ensure_tutorial_complete(
@@ -1834,20 +2029,33 @@ def _ensure_tutorial_complete(
     # exercises survive, fall back to the deterministic KB-derived set so
     # the tutorial never ships a hollow exercise section.
     final_exercises = _validated_exercises(llm_result.get("exercises") or [], exercises)
+    # Issue #1251: an objective that promises a subject area the Content never
+    # covers is an unmet promise — drop it (the deterministic derived set is the
+    # fallback, so the section never empties).
+    final_objectives = _grounded_objectives(llm_objectives or objectives, final_content)
+    if not final_objectives:
+        final_objectives = objectives
+    final_summary = llm_result.get("summary") or (
+        f"This tutorial walks through {len(entries)} knowledge base "
+        f"entries in the {domain} domain, covering the key findings "
+        f"for a {target_audience} audience."
+    )
     return {
         "title": title,
         "duration": _derive_tutorial_duration(final_exercises),
         "prerequisites": prerequisites,
-        "objectives": llm_objectives or objectives,
+        "objectives": final_objectives,
         "content": final_content,
         "exercises": final_exercises,
-        "summary": llm_result.get("summary")
-        or (
-            f"This tutorial walks through {len(entries)} knowledge base "
-            f"entries in the {domain} domain, covering the key findings "
-            f"for a {target_audience} audience."
+        "summary": final_summary,
+        # Issue #1251: Further Reading must cover the sources the lesson cites.
+        "further_reading": _align_further_reading(
+            llm_result.get("further_reading") or further_reading,
+            final_content,
+            final_exercises,
+            final_summary,
+            entries,
         ),
-        "further_reading": llm_result.get("further_reading") or further_reading,
         "vocabulary": llm_vocabulary,
         "grammar": llm_grammar,
     }

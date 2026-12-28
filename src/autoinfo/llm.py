@@ -83,7 +83,11 @@ EXTRACTION_ENTITY_FIDELITY_CONSTRAINT: str = (
     "in the article; never add, substitute, or upgrade a name, title, or place "
     "the article does not state (do not attach a famous surname or an office "
     "to a person the article names only by surname, and do not place an event "
-    "in a country the article does not name). Do not describe the article's "
+    "in a country the article does not name). Keep each entity attached to the "
+    "role and organisation the article states: never merge two entities into "
+    "one, never write 'Name A (Name B)' for a single entity, and never attach "
+    "an event to an organisation of a different type (a bank is not a hospital). "
+    "Do not describe the article's "
     "topic domain, and never add boilerplate about what the article does or "
     "does not cover \u2014 summarise what it says, not the prompt."
 )

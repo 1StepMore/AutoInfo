@@ -255,6 +255,51 @@ def _ground_extraction_geo_claims(
     return extraction
 
 
+def _ground_extraction_entity_attribution(
+    extraction: ExtractionResult, item: Item
+) -> ExtractionResult:
+    """Resolve ``NameA (NameB)`` alias substitutions in the extraction prose (#1248).
+
+    The extraction prompt forbids substituting a name the article never states
+    (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``), but the observed defect still
+    reached storage: "if Prime Minister Passos Coelho (Seguro) promulgates the
+    national budget" for an article naming only "Seguro".  G7 flags the residual
+    but never repairs it, so this deterministic pass resolves a pair whose two
+    names name different entities to the one the source actually grounds.
+    Deterministic, no LLM, no network.
+    """
+    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+
+    source = f"{item.title}\n{item.content}"
+    removed: list[str] = []
+
+    repaired, names = strip_conflicting_entity_aliases(extraction.tl_dr, source)
+    if names:
+        extraction.tl_dr = repaired
+        removed.extend(names)
+
+    if extraction.key_points:
+        points: list[str] = []
+        changed = False
+        for point in extraction.key_points:
+            point_text, point_names = strip_conflicting_entity_aliases(str(point), source)
+            points.append(point_text)
+            if point_names:
+                changed = True
+                removed.extend(point_names)
+        if changed:
+            extraction.key_points = points
+
+    if removed:
+        logger.warning(
+            "Extraction entity-attribution (#1248): resolved conflicting alias "
+            "name(s) %s for item %s",
+            sorted(set(removed)),
+            item.id,
+        )
+    return extraction
+
+
 def _resolve_process_workers() -> int:
     """Resolve the processing thread-pool size from ``AUTOINFO_PROCESS_WORKERS``."""
     try:
@@ -1494,6 +1539,10 @@ def run_processing(
             # one-word country/demonym substitution the source does not name
             # BEFORE the gates and storage see it (G7 flags any residual).
             extraction = _ground_extraction_geo_claims(extraction, item)
+            # Issue #1248: deterministic entity-attribution repair — resolve a
+            # ``NameA (NameB)`` substitution to the name the source grounds
+            # BEFORE the gates and storage see it.
+            extraction = _ground_extraction_entity_attribution(extraction, item)
             # Aggregate token usage from this item.  The cost_log row itself
             # is written once by the llm.call_with_fallback choke point
             # (#863) — billing / budget-alert / cost-dashboard tools query it

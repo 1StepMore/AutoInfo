@@ -347,3 +347,65 @@ class TestLLMLeakDetection:
 
         leaky = "As an AI language model, I cannot provide medical advice."
         assert _contains_raw_llm_leak(leaky) is True
+
+
+# ---------------------------------------------------------------------------
+# ⑤ Product footer dedup (issue #1249)
+# ---------------------------------------------------------------------------
+
+
+class TestProductFooterFinalization:
+    """A rendered product must end with exactly ONE footer (#1249).
+
+    The observed premium briefing was assembled from two renders: its real
+    footer, then a truncated reference residue, then a SECOND footer stamped one
+    minute earlier.  The finalizer drops everything after the first footer.
+    """
+
+    def _footer(self, stamp: str) -> str:
+        return f"*Premium Briefing \u00b7 Medical Research \u00b7 {stamp}*"
+
+    def test_residue_and_second_footer_are_dropped(self) -> None:
+        from autoinfo.output import _finalize_rendered_product
+
+        body = (
+            "# Medical Research \u2014 Premium Briefing\n\n"
+            "## References\n"
+            "1. **Biop-C** \u2014 https://example.org/1\n"
+            "2. **MEmEBG** \u2014 https://example.org/2\n\n"
+            "---\n\n"
+            f"{self._footer('2026-12-28 03:13 UTC')}\n"
+            "r Embryo Blastocyst Grading Prediction (MEmEBG).** \u2014 https://example.org/2\n"
+            "3. **Gated Transformer** \u2014 https://example.org/3\n"
+            "4. **ML pregnancy** \u2014 https://example.org/4\n\n"
+            "---\n\n"
+            f"{self._footer('2026-12-28 03:12 UTC')}\n"
+        )
+        out = _finalize_rendered_product(body)
+        assert out.count("Premium Briefing \u00b7 Medical Research \u00b7") == 1
+        assert "03:12 UTC" not in out
+        assert "Gated Transformer" not in out
+        assert "ML pregnancy" not in out
+        assert out.rstrip().endswith(self._footer("2026-12-28 03:13 UTC"))
+        # The real References survive.
+        assert "1. **Biop-C**" in out
+
+    def test_single_footer_product_is_unchanged(self) -> None:
+        from autoinfo.output import _finalize_rendered_product
+
+        body = (
+            "# Title\n\nBody.\n\n---\n\n"
+            f"{self._footer('2026-12-28 03:13 UTC')}\n"
+        )
+        assert _finalize_rendered_product(body) == body
+
+    def test_footer_shaped_line_mid_document_is_preserved(self) -> None:
+        """The rule keys on the LAST line being a footer — never a blanket cut."""
+        from autoinfo.output import _finalize_rendered_product
+
+        body = (
+            "# Report\n\nRealFindingBody\n"
+            "*Not A Footer \u00b7 Middle Of Doc \u00b7 2026-01-01 00:00 UTC*\n"
+            "MoreRealFindingBody\n"
+        )
+        assert _finalize_rendered_product(body) == body

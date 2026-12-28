@@ -1,0 +1,199 @@
+"""Tests for M5.4 B content gate: deterministic checks + bounded review pass."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from autoinfo.output.content_checks import deterministic_issues
+from autoinfo.output.review_pass import review_and_repair
+
+
+def _kinds(text: str, *, product_type: str = "DIGEST", language: str = "") -> list[str]:
+    return [i.kind for i in deterministic_issues(text, product_type=product_type, language=language)]
+
+
+def test_placeholder_positive_and_negative() -> None:
+    text = "Resumo com TODO, um bloco Lorem ipsum e token {{ title }} e {name}."
+    issues = deterministic_issues(text, product_type="DIGEST")
+    assert issues and all(i.kind == "placeholder" for i in issues)
+    assert any("TODO" in i.quote for i in issues)
+    assert any("{{ title }}" in i.quote for i in issues)
+
+    clean = "A empresa anunciou hoje um novo produto para o mercado europeu."
+    assert deterministic_issues(clean, product_type="DIGEST") == []
+
+
+def test_untranslated_positive_and_negative() -> None:
+    english = (
+        "The company announced a new product for the market. "
+        "It will be available for the customers in the region."
+    )
+    issues = deterministic_issues(english, product_type="DIGEST", language="pt")
+    assert any(i.kind == "untranslated" for i in issues)
+
+    portuguese = (
+        "A empresa anunciou um novo produto para o mercado europeu. "
+        "O lançamento será disponibilizado aos clientes na próxima semana."
+    )
+    assert not any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(portuguese, product_type="DIGEST", language="pt")
+    )
+    assert not any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(english, product_type="DIGEST", language="en")
+    )
+
+
+def test_fragment_positive_and_negative() -> None:
+    lowercase = "- the company announced a new product for the market today."
+    assert "fragment" in _kinds(lowercase)
+
+    truncated = "- This summary sentence has no terminal punctuation at its end"
+    assert "fragment" in _kinds(truncated)
+
+    clean = "- A empresa anunciou um novo produto para o mercado hoje."
+    assert "fragment" not in _kinds(clean)
+
+
+def test_duplicate_question_positive_and_negative() -> None:
+    text = "### O que é X?\nConteúdo.\n\n### O que é X ?\nOutro conteúdo.\n"
+    assert "duplicate_question" in _kinds(text, product_type="TUTORIAL")
+    assert "duplicate_question" not in _kinds(text, product_type="DIGEST")
+
+    distinct = "### O que é X?\nConteúdo.\n\n### Para que serve Y?\nOutro.\n"
+    assert "duplicate_question" not in _kinds(distinct, product_type="TUTORIAL")
+
+
+def test_cross_item_url_positive_and_negative() -> None:
+    text = (
+        "## Item A\n"
+        "- **Alpha**\n"
+        "Texto https://example.com/shared.\n\n"
+        "## Item B\n"
+        "- **Beta**\n"
+        "Texto https://example.com/shared.\n"
+    )
+    issues = deterministic_issues(text, product_type="REPORT")
+    assert [i.kind for i in issues] == ["cross_item_url"]
+    assert issues[0].quote == "https://example.com/shared"
+
+    same_item = (
+        "## Item A\n"
+        "- **Alpha**\n"
+        "Texto https://example.com/one.\n"
+        "De novo https://example.com/one.\n"
+    )
+    assert deterministic_issues(same_item, product_type="REPORT") == []
+
+
+def _reply(issues: list[dict[str, str]]) -> str:
+    return json.dumps({"issues": issues})
+
+
+def test_review_repairs_issue_and_returns_clean(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    calls: list[Any] = []
+
+    def fake_call(messages: Any, **kwargs: Any) -> str:
+        calls.append(messages)
+        if len(calls) == 1:
+            return _reply([{"quote": "TODO", "problem": "placeholder", "replacement": "feito"}])
+        return _reply([])
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fake_call)
+    text = "Resumo com TODO no final."
+    repaired, unresolved = review_and_repair(text, product_type="DIGEST", language="pt")
+    assert "feito" in repaired
+    assert "TODO" not in repaired
+    assert unresolved == []
+    assert len(calls) == 2
+
+
+def test_review_is_bounded_to_two_rounds(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    calls = 0
+
+    def fake_call(messages: Any, **kwargs: Any) -> str:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _reply([{"quote": "TODO", "problem": "p", "replacement": "TBD"}])
+        return _reply([{"quote": "TBD", "problem": "p", "replacement": "TODO"}])
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fake_call)
+    repaired, unresolved = review_and_repair("TODO", product_type="DIGEST", language="")
+    assert calls == 2
+    assert unresolved
+    assert "TODO" in repaired or "TBD" in repaired
+
+
+def test_review_fails_open_on_error_and_bad_json(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    text = "Resumo com TODO."
+
+    def raising_call(messages: Any, **kwargs: Any) -> str:
+        raise RuntimeError("down")
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", raising_call)
+    repaired, _ = review_and_repair(text, product_type="DIGEST", language="pt")
+    assert repaired == text
+
+    monkeypatch.setattr(
+        "autoinfo.output.call_with_fallback", lambda messages, **kw: "not json at all"
+    )
+    repaired, _ = review_and_repair(text, product_type="DIGEST", language="pt")
+    assert repaired == text
+
+
+def test_gate_runs_content_review_without_delivery_gate_config(monkeypatch: Any) -> None:
+    from autoinfo.output.gates import _apply_delivery_gates
+
+    monkeypatch.delenv("AUTOINFO_CONTENT_GATE", raising=False)
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    responses = iter(
+        [
+            _reply([{"quote": "TODO", "problem": "p", "replacement": "feito"}]),
+            _reply([]),
+        ]
+    )
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", lambda messages, **kw: next(responses))
+    out = _apply_delivery_gates(
+        "## Resumo\n\nTexto com TODO.",
+        "markdown",
+        [],
+        {},
+        "DIGEST",
+        delivery_gate_configs=None,
+    )
+    assert "TODO" not in out.output
+    assert "feito" in out.output
+    assert not out.delivery_blocked
+
+
+def test_gate_content_gate_env_off_disables_review(monkeypatch: Any) -> None:
+    from autoinfo.output.gates import _apply_delivery_gates
+
+    monkeypatch.setenv("AUTOINFO_CONTENT_GATE", "off")
+
+    def fail_if_called(*args: Any, **kwargs: Any) -> str:
+        raise AssertionError("content gate must be disabled")
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fail_if_called)
+    text = "## Resumo\n\nTexto com TODO."
+    out = _apply_delivery_gates(
+        text, "markdown", [], {}, "DIGEST", delivery_gate_configs=None
+    )
+    assert out.output == text
+
+
+def test_review_without_key_returns_original(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: False)
+
+    def fail_if_called(*args: Any, **kwargs: Any) -> str:
+        raise AssertionError("LLM must not be called without a key")
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fail_if_called)
+    text = "Resumo com TODO."
+    assert review_and_repair(text, product_type="DIGEST", language="pt") == (text, [])

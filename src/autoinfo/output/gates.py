@@ -114,6 +114,41 @@ def _product_judge_enabled() -> bool:
     return _PRODUCT_JUDGE_ENABLED
 
 
+def _content_gate_enabled() -> bool:
+    raw = os.environ.get("AUTOINFO_CONTENT_GATE", "")
+    return raw.strip().lower() not in ("0", "false", "no", "off")
+
+
+def _apply_content_gate(
+    output: str,
+    output_format: str,
+    product_type: str,
+    context: dict[str, Any],
+    llm_config: Config | None,
+) -> tuple[str, list[str]]:
+    if not _content_gate_enabled():
+        return output, []
+    if output_format not in ("markdown", "html") or product_type.upper() == "RAW":
+        return output, []
+    from autoinfo.output.review_pass import review_and_repair
+
+    language = str(context.get("language") or "")
+    repaired, unresolved = review_and_repair(
+        output,
+        product_type=product_type,
+        language=language,
+        llm_config=llm_config,
+    )
+    warnings: list[str] = []
+    if unresolved:
+        logger.warning("Content gate unresolved: %s", "; ".join(unresolved[:3]))
+        warnings.append(
+            f"content gate: {len(unresolved)} unresolved issue(s), "
+            f"first: {unresolved[0]}"
+        )
+    return repaired, warnings
+
+
 def _llm_key_available(llm_config: Config | None) -> bool:
     """True when an LLM API key is resolvable (config or environment)."""
     if llm_config is not None and (llm_config.llm.api_key or "").strip():
@@ -329,10 +364,15 @@ def _apply_delivery_gates(
         delivery metadata (blocked flag, warnings).
     """
     if delivery_gate_configs is None:
+        gated_output, content_warnings = _apply_content_gate(
+            rendered_output, output_format, product_type, context, llm_config
+        )
         return DeliveryOutput(
-            output=rendered_output,
+            output=gated_output,
             gate_results={},
+            delivery_blocked=False,
             delivery_format=output_format,
+            warnings=content_warnings,
         )
 
     # Deferred imports to avoid circular dependencies
@@ -484,6 +524,13 @@ def _apply_delivery_gates(
             logger.warning("Product judge blocked: %s", judge_reason)
             delivery_blocked = True
             warnings.append(f"product judge blocked: {judge_reason}")
+
+    # --- M5.4 B: deterministic content checks + bounded review pass -------
+    if not delivery_blocked:
+        output, content_warnings = _apply_content_gate(
+            output, final_format, product_type, context, llm_config
+        )
+        warnings.extend(content_warnings)
 
     return DeliveryOutput(
         output=output,

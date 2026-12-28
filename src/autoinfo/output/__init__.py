@@ -4205,6 +4205,7 @@ def generate_digest(
         "llm_synthesis": llm_synthesis,
         "target_audience": target_audience,
         "source_tier_badge": _source_tier_badge_enabled(),
+        "language": effective_language,
     }
     # Issue #151: the digest path renders presentation.md.j2 via the generic
     # context, which previously carried no ``slides`` / ``topic`` keys — so
@@ -5223,6 +5224,7 @@ def generate_report(
             "key_findings": report_data.key_findings,
             "recommendations": report_data.recommendations,
         },
+        "language": effective_language,
     }
 
     # -- Render -------------------------------------------------------------

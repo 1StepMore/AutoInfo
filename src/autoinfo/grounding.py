@@ -1067,3 +1067,404 @@ def strip_conflicting_entity_aliases(
     out = re.sub(r"\s+([,.;:!?])", r"\1", out)
     out = re.sub(r"\(\s*\)", "", out)
     return out.strip(), removed
+
+
+# ---------------------------------------------------------------------------
+# Blind-4 residual fidelity repairs (issue #1255)
+# ---------------------------------------------------------------------------
+#
+# Four deterministic residuals survived the #1237/#1248 layers:
+#
+# * a medical event attached to a non-medical organisation ("cirurgia de
+#   urgência no CGD" — CGD is a bank, known from the ledger/title context);
+# * a hedged acronym expansion ("AR (Autoridade da Regulação or Assembly of
+#   the Republic)") where the product should name the one canonical body;
+# * a fabricated given name attached to a grounded surname ("Ricardo Seguro"
+#   vs the source's "António José Seguro");
+# * a title truncated mid-word ("... controlo do te...") where the source URL
+#   slug preserves the complete title.
+
+#: Known organisations whose type is fixed by the public record.  The table is
+#: deliberately tiny: it exists so a known organisation's type can be checked
+#: deterministically (the CGD bank vs hospital confusion), never to guess.
+_KNOWN_ORG_TYPES: dict[str, str] = {
+    "cgd": "financial",
+    "caixa geral de depósitos": "financial",
+    "caixa geral de depositos": "financial",
+    "millennium bcp": "financial",
+    "novo banco": "financial",
+    "bpi": "financial",
+    "banco de portugal": "financial",
+    "edp": "utility",
+    "galp": "energy",
+    "tap": "airline",
+    "ctt": "postal",
+}
+
+_KNOWN_ORG_FORM_RE = re.compile(
+    r"(?<!\w)(?P<org>"
+    + "|".join(re.escape(form) for form in sorted(_KNOWN_ORG_TYPES, key=len, reverse=True))
+    + r")(?!\w)",
+    re.IGNORECASE,
+)
+
+#: Event vocabulary that cannot plausibly happen at a financial / utility /
+#: airline / postal organisation.  Kept narrow and bilingual (pt/en) so only a
+#: clear categorical mismatch fires.
+_MEDICAL_EVENT_RE = re.compile(
+    r"\b(?:cirurgi\w*|surgery|surgical|operat\w*|hospital\w*|internad\w*|"
+    r"internment|transplant\w*|diagnos\w*|treatment|tratamento|"
+    r"consult\w*|urg[êe]ncia\w*|emergency(?:\s+(?:department|room|care))?|"
+    r"enfermaria\w*|ward|clínic\w*|clinic\w*|m[ée]dic\w*|medical|"
+    r"doente\w*|patient\w*)\b",
+    re.IGNORECASE,
+)
+
+_ORG_PREPOSITION_RE = re.compile(
+    r"(?:\b(?:no|na|nos|nas|em|de|do|da|dos|das|ao|à|aos|às|"
+    r"at|in|on|from|of|by|to)\s+)?\Z",
+    re.IGNORECASE,
+)
+
+
+def strip_misattributed_org_events(
+    text: str,
+    title: str = "",
+    corpus: str = "",
+) -> tuple[str, list[str]]:
+    """Remove a medical event's attachment to a known non-medical organisation.
+
+    ``cirurgia de urgência no CGD`` → ``cirurgia de urgência``: CGD is a bank
+    in :data:`_KNOWN_ORG_TYPES`, so a surgery cannot have happened there.  The
+    organisation (and its governing preposition) is removed; the rest of the
+    sentence is preserved.  *title* / *corpus* are accepted so callers can pass
+    the article's context; a known org's type never needs a model verdict.
+    """
+    if not text.strip():
+        return text, []
+    removed: list[str] = []
+    kept_sentences: list[str] = []
+    for sentence in split_sentences(text):
+        if not _MEDICAL_EVENT_RE.search(sentence):
+            kept_sentences.append(sentence)
+            continue
+        mentions = list(_KNOWN_ORG_FORM_RE.finditer(sentence))
+        if not mentions:
+            kept_sentences.append(sentence)
+            continue
+        out = sentence
+        for match in reversed(mentions):
+            org = match.group("org")
+            org_type = _KNOWN_ORG_TYPES.get(org.lower())
+            if org_type is None or org_type == "medical":
+                continue
+            # The medical event must precede the org mention in the sentence
+            # (``cirurgia ... no CGD``); an attack on CGD elsewhere stays.
+            before = sentence[: match.start()]
+            if not _MEDICAL_EVENT_RE.search(before):
+                continue
+            prefix = before
+            prep = _ORG_PREPOSITION_RE.search(prefix)
+            start = prep.start() if prep else match.start()
+            out = out[:start] + out[match.end() :]
+            removed.append(org)
+        out = re.sub(r"\s{2,}", " ", out)
+        out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+        out = re.sub(r"([,.;:!?])(?:\s*,\s*)", r"\1 ", out)
+        out = out.strip(" ,;:")
+        if out:
+            kept_sentences.append(out)
+        elif sentence not in kept_sentences and not mentions:
+            kept_sentences.append(sentence)
+    if not removed:
+        return text, []
+    rebuilt = " ".join(kept_sentences).strip()
+    if rebuilt.strip(" ,;:.\u2014-"):
+        return rebuilt, removed
+    return text, []
+
+
+#: Canonical expansions for acronyms whose meaning is fixed in context.  When
+#: a product writes ``AR (Guess A or Guess B)`` the hedged guess is replaced by
+#: the canonical expansion (or dropped, leaving the acronym, when unknown).
+_ACRONYM_CANONICAL: dict[str, str] = {
+    "AR": "Assembleia da República",
+    "OE": "Orçamento do Estado",
+    "TC": "Tribunal Constitucional",
+    "BE": "Bloco de Esquerda",
+    "PR": "Presidente da República",
+    "PJ": "Polícia Judiciária",
+    "MP": "Ministério Público",
+}
+
+_HEDGED_ACRONYM_RE = re.compile(
+    r"\b(?P<acronym>[A-Z]{2,6})\s*\(\s*(?P<inner>[^()]{3,160})\)"
+)
+_HEDGE_ALTERNATIVE_RE = re.compile(r"\s+(?:or|ou)\s+|\s*/\s*|\s*\|\s*", re.IGNORECASE)
+
+
+def strip_hedged_acronym_expansions(text: str) -> tuple[str, list[str]]:
+    """Resolve a hedged acronym expansion to the one canonical meaning (#1255).
+
+    ``AR (Autoridade da Regulação or Assembly of the Republic)`` →
+    ``AR (Assembleia da República)``.  An unknown acronym drops the hedged
+    parenthetical, keeping the acronym alone rather than shipping a guess.
+    """
+    if not text.strip():
+        return text, []
+    removed: list[str] = []
+
+    def _replace(match: re.Match[str]) -> str:
+        inner = match.group("inner").strip()
+        if not _HEDGE_ALTERNATIVE_RE.search(inner):
+            return match.group(0)
+        acronym = match.group("acronym")
+        canonical = _ACRONYM_CANONICAL.get(acronym)
+        removed.append(inner)
+        if canonical:
+            return f"{acronym} ({canonical})"
+        return acronym
+
+    out = _HEDGED_ACRONYM_RE.sub(_replace, text)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    return out.strip(), removed
+
+
+#: Sentence-level meta descriptions: the summary talks ABOUT the article
+#: ("This article is…", "It is a cultural retrospective rather than…") instead
+#: of stating its factual content.  Prompt-level rule lives in
+#: ``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``; this is the deterministic backstop.
+_META_DESCRIPTION_RE = re.compile(
+    r"^(?:This|The)\s+(?:article|piece|story|report|post|column|brief|note|text|essay)\s+"
+    r"(?:is|appears|seems|discusses|reviews|examines|explores|covers|describes|"
+    r"reports|provides|analyzes|analyses|offers|recalls|chronicles|looks)\b"
+    r"|^It is an?\s+[^.]*\brather than\b"
+    r"|^This is an?\s+(?:cultural|political|medical|scientific|brief|short)\b",
+    re.IGNORECASE,
+)
+
+
+def strip_meta_description(text: str) -> tuple[str, list[str]]:
+    """Drop sentences that describe the article's genre instead of its facts.
+
+    Returns ``(remaining, removed)``.  When every sentence was meta-description
+    the result is ``""``; callers fall back to a source-derived summary.
+    """
+    if not text.strip():
+        return text, []
+    kept: list[str] = []
+    removed: list[str] = []
+    for sentence in split_sentences(text):
+        if _META_DESCRIPTION_RE.search(sentence):
+            removed.append(sentence)
+            continue
+        kept.append(sentence)
+    if not removed:
+        return text, []
+    return " ".join(kept).strip(), removed
+
+
+def repair_truncated_title(title: str, source_url: str = "") -> str:
+    """Restore a mid-word truncated title using the URL slug (#1255).
+
+    ``"... controlo do te..."`` with slug ``.../com-a-preventiva-o-presidente-
+    perderia-o-controlo-do-tempo/`` → ``"... controlo do tempo"``.  Fire only
+    when the title ends with an ellipsis, the slug starts with the title's
+    complete words, and missing slug words remain.  Otherwise unchanged.
+    """
+    raw = str(title or "").strip()
+    if not raw or not source_url:
+        return raw
+    if not (raw.endswith("...") or raw.endswith("\u2026")):
+        return raw
+    body = raw[:-3] if raw.endswith("...") else raw[:-1]
+    body = body.rstrip()
+    if not body:
+        return raw
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    path = urlsplit(source_url).path.strip("/")
+    if "/" in path:
+        path = path.rsplit("/", 1)[-1]
+    slug_words = [w for w in re.split(r"[-_]+", path.lower()) if w]
+    if not slug_words:
+        return raw
+    title_tokens = [t.lower() for t in re.findall(r"[^\W_]+", body, re.UNICODE)]
+    if not title_tokens:
+        return raw
+    # The last token is the partial word cut mid-way; compare complete tokens.
+    complete = title_tokens[:-1]
+    if not complete or slug_words[: len(complete)] != complete:
+        return raw
+    missing = slug_words[len(complete) :]
+    if not missing:
+        return raw
+    # Cut the original title at the start of its partial last token so the
+    # punctuation/casing of the complete prefix survives verbatim.
+    last_partial = title_tokens[-1]
+    cut = body
+    match = re.search(rf"[^\W_]*{re.escape(last_partial)}[^\W_]*$", cut, re.UNICODE)
+    if match:
+        cut = cut[: match.start()].rstrip()
+    separator = "" if cut.endswith(("-", "\u2014")) else " "
+    return f"{cut}{separator}{' '.join(missing)}".strip()
+
+
+def _canonical_person_name(tokens: list[str]) -> bool:
+    if not 2 <= len(tokens) <= 3:
+        return False
+    if any(not tok or not tok[0].isupper() for tok in tokens):
+        return False
+    if any(tok.lower() in _GENERIC_ENTITY_STOP for tok in tokens):
+        return False
+    if len(tokens[-1]) < 3:
+        return False
+    return True
+
+
+_PERSON_NAME_RE = re.compile(
+    rf"\b([{_UPPER}][{_WORD}]+(?:\s+[{_UPPER}][{_WORD}]+){{1,2}})\b"
+)
+
+
+_ROLE_PREFIXES: frozenset[str] = frozenset(
+    {
+        "presidente",
+        "presidenta",
+        "presidente",
+        "president",
+        "primeiro-ministro",
+        "primeira-ministra",
+        "ministro",
+        "ministra",
+        "minister",
+        "líder",
+        "lider",
+        "leader",
+        "secretário",
+        "secretária",
+        "secretary",
+        "diretor",
+        "diretora",
+        "director",
+        "diretor-geral",
+        "direção-geral",
+        "chairman",
+        "ceo",
+        "dr",
+        "dra",
+        "doutor",
+        "doutora",
+    }
+)
+
+_RUN_PERSON_RE = re.compile(
+    rf"\b([{_UPPER}][{_WORD}]+(?:\s+[{_UPPER}][{_WORD}]+){{0,5}})\b"
+)
+
+
+def collect_canonical_person_names(texts: Iterable[str]) -> dict[str, str]:
+    """Map surname (lower) → a grounded full person name found in *texts*.
+
+    ``O Presidente António José Seguro`` yields
+    ``{"seguro": "António José Seguro"}`` so a stored summary naming a
+    different given name with the same grounded surname can be normalised to
+    the one the corpus actually supports.
+    """
+    found: dict[str, str] = {}
+    for text in texts:
+        if not isinstance(text, str) or not text.strip():
+            continue
+        for match in _RUN_PERSON_RE.finditer(text):
+            tokens = match.group(1).split()
+            while tokens and tokens[0].lower() in _ROLE_PREFIXES:
+                tokens.pop(0)
+            if len(tokens) > 3:
+                tokens = tokens[-3:]
+            if not _canonical_person_name(tokens):
+                continue
+            surname = tokens[-1].lower()
+            name = " ".join(tokens)
+            if surname not in found or len(tokens) > len(found[surname].split()):
+                found[surname] = name
+    return found
+
+
+def strip_ungrounded_person_names(
+    text: str,
+    corpus: str,
+    canonical_names: Mapping[str, str] | None = None,
+) -> tuple[str, list[str]]:
+    """Normalise a fabricated given name attached to a grounded surname.
+
+    ``Ricardo Seguro`` against a corpus that names only ``Seguro`` /
+    ``António José Seguro``: the surname is grounded, the given name is not.
+    Replace the candidate with the canonical full name when one is available
+    (or just the grounded surname), so one person never appears under two
+    inconsistent names.
+    """
+    if not text.strip() or not corpus.strip():
+        return text, []
+    corpus_lower = corpus.lower()
+    corpus_tokens = _tokenize(corpus)
+    canonical = dict(canonical_names or {})
+    removed: list[str] = []
+    out = text
+    seen: set[str] = set()
+    for match in _PERSON_NAME_RE.finditer(text):
+        candidate = match.group(1)
+        if candidate in seen:
+            continue
+        tokens = candidate.split()
+        if not _canonical_person_name(tokens):
+            continue
+        if candidate.lower() in corpus_lower:
+            continue
+        lowered = [tok.lower() for tok in tokens]
+        if all(tok in corpus_tokens for tok in lowered):
+            continue
+        surname = lowered[-1]
+        if surname not in corpus_tokens:
+            continue
+        if candidate.lower() in _KNOWN_ORG_TYPES:
+            continue
+        replacement = canonical.get(surname)
+        if not replacement:
+            replacement = tokens[-1]  # keep the grounded surname only
+        if replacement == candidate:
+            continue
+        seen.add(candidate)
+        out = out.replace(candidate, replacement)
+        removed.append(candidate)
+    if not removed:
+        return text, []
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    return out.strip(), removed
+
+
+def strip_entity_attribution_residuals(
+    text: str,
+    *,
+    title: str = "",
+    corpus: str = "",
+    canonical_names: Mapping[str, str] | None = None,
+) -> tuple[str, list[str]]:
+    """Run the #1248/#1255 deterministic entity-attribution repairs in order.
+
+    Returns ``(repaired_text, removed_forms)``.  No-op on empty text.
+    """
+    if not text.strip():
+        return text, []
+    removed: list[str] = []
+    out, hits = strip_conflicting_entity_aliases(text, corpus)
+    removed.extend(hits)
+    out, hits = strip_hedged_acronym_expansions(out)
+    removed.extend(hits)
+    out, hits = strip_misattributed_org_events(out, title=title, corpus=corpus)
+    removed.extend(hits)
+    if corpus.strip():
+        out, hits = strip_ungrounded_person_names(out, corpus, canonical_names)
+        removed.extend(hits)
+    return out, removed

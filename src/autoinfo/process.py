@@ -258,43 +258,61 @@ def _ground_extraction_geo_claims(
 def _ground_extraction_entity_attribution(
     extraction: ExtractionResult, item: Item
 ) -> ExtractionResult:
-    """Resolve ``NameA (NameB)`` alias substitutions in the extraction prose (#1248).
+    """Repair entity-attribution / prose residuals in the extraction (#1248/#1255).
 
-    The extraction prompt forbids substituting a name the article never states
-    (``EXTRACTION_ENTITY_FIDELITY_CONSTRAINT``), but the observed defect still
-    reached storage: "if Prime Minister Passos Coelho (Seguro) promulgates the
-    national budget" for an article naming only "Seguro".  G7 flags the residual
-    but never repairs it, so this deterministic pass resolves a pair whose two
-    names name different entities to the one the source actually grounds.
+    The extraction prompt forbids substituting a name, hedged acronym
+    expansion, or genre meta-description, but residuals still reached storage.
+    This deterministic pass resolves:
+
+    * ``NameA (NameB)`` alias substitutions to the grounded name (#1248);
+    * a medical event attached to a known non-medical organisation
+      ("cirurgia de urgência no CGD") — org detached (#1255);
+    * a hedged acronym expansion ("AR (Guess A or Guess B)") to the canonical
+      meaning (#1255);
+    * a fabricated given name attached to a grounded surname (#1255);
+    * sentences that describe the article's genre rather than its facts (#1255).
+
     Deterministic, no LLM, no network.
     """
-    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+    from autoinfo.grounding import (  # noqa: PLC0415
+        collect_canonical_person_names,
+        strip_entity_attribution_residuals,
+        strip_meta_description,
+    )
 
     source = f"{item.title}\n{item.content}"
+    canonical_names = collect_canonical_person_names([source])
     removed: list[str] = []
 
-    repaired, names = strip_conflicting_entity_aliases(extraction.tl_dr, source)
-    if names:
-        extraction.tl_dr = repaired
+    def _repair(text: str) -> str:
+        fixed, meta = strip_meta_description(text)
+        if meta:
+            if not fixed:
+                from autoinfo.output.entries import _summary_from_content  # noqa: PLC0415
+
+                fixed = _summary_from_content(source)
+            if fixed:
+                text = fixed
+            removed.extend(meta)
+        fixed, names = strip_entity_attribution_residuals(
+            text,
+            title=str(item.title or ""),
+            corpus=source,
+            canonical_names=canonical_names,
+        )
         removed.extend(names)
+        return fixed or text
+
+    extraction.tl_dr = _repair(extraction.tl_dr)
 
     if extraction.key_points:
-        points: list[str] = []
-        changed = False
-        for point in extraction.key_points:
-            point_text, point_names = strip_conflicting_entity_aliases(str(point), source)
-            points.append(point_text)
-            if point_names:
-                changed = True
-                removed.extend(point_names)
-        if changed:
-            extraction.key_points = points
+        extraction.key_points = [_repair(str(point)) for point in extraction.key_points]
 
     if removed:
         logger.warning(
-            "Extraction entity-attribution (#1248): resolved conflicting alias "
-            "name(s) %s for item %s",
-            sorted(set(removed)),
+            "Extraction entity-attribution (#1248/#1255): repaired prose "
+            "defect(s) %s for item %s",
+            sorted(set(removed))[:8],
             item.id,
         )
     return extraction

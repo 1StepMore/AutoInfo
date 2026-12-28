@@ -3265,7 +3265,13 @@ class KBStore:
         # --- build KBEntry -----------------------------------------------------
         # Issue #55: decode residual HTML entities at the storage layer so
         # every downstream surface (title / summary / tags / body) is clean.
-        cleaned_title = _decode_html_entities(str(item.title or ""))
+        # Issue #1255: restore a mid-word truncated title from the source URL slug.
+        from autoinfo.grounding import repair_truncated_title  # noqa: PLC0415
+
+        cleaned_title = repair_truncated_title(
+            _decode_html_entities(str(item.title or "")),
+            str(item.source_url or ""),
+        )
         summary = extraction.tl_dr if extraction and extraction.tl_dr else ""
         summary = _decode_html_entities(str(summary))
         tags = [_decode_html_entities(str(tag)) for tag in item.topic_tags]

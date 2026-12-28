@@ -39,6 +39,7 @@ from autoinfo.process import (
 )
 from autoinfo.quality import G7EntityFactConsistency
 from autoinfo.quality_constraints import SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT
+from tests._freshness import fresh_date, fresh_iso
 
 # ---------------------------------------------------------------------------
 # Fixtures — the two observed sentences from the Portuguese digest
@@ -84,7 +85,7 @@ def _item(content: str = _SOURCE, title: str = _TITLE) -> Item:
         title=title,
         content=content,
         content_type="text",
-        collected_at="2026-12-21T00:00:00Z",
+        collected_at=fresh_iso(7),
         language="pt",
         domain="portuguese-learning",
         topic_tags=[],
@@ -439,7 +440,7 @@ class TestDigestSynthesisAliasGrounding:
         ctx: dict[str, Any] = {
             "title": "Portuguese Learning — Digest",
             "domain": "portuguese-learning",
-            "generated_at": "2026-12-28",
+            "generated_at": fresh_date(0),
             "entries": [
                 {
                     "entry_id": "e1",

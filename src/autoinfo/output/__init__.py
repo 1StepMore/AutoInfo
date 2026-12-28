@@ -3195,7 +3195,12 @@ def _normalize_digest_product_context(
     if product_family == "premium-briefing" and not _llm_cited:
         _takeaways = flat.get("key_findings") or []
         if _takeaways:
-            flat["references"] = flat.get("references", [])[: len(_takeaways)]
+            _refs = flat.get("references", [])
+            # #146: the enterprise briefing anchors the top-relevance entry, so
+            # skip it when capping — the two paid briefings must keep sourcing
+            # differentiated reference sets (overlap < 50%).
+            _pool = _refs[1:] if len(_refs) > len(_takeaways) else _refs
+            flat["references"] = _pool[: len(_takeaways)]
 
     return flat
 
@@ -4747,21 +4752,6 @@ def generate_report(
         {"executive_summary": executive_summary, "key_findings": key_findings}
     )["executive_summary"]
 
-    # Issue #1248: resolve a ``NameA (NameB)`` alias substitution in the report
-    # synthesis narrative against the entries (the digest path applies the same
-    # check in ``_ground_flat_synthesis``).  Deterministic, no LLM.
-    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
-
-    _report_entry_corpus = grounding_corpus(entries)
-    executive_summary = strip_conflicting_entity_aliases(
-        executive_summary, _report_entry_corpus
-    )[0]
-    for _f in key_findings:
-        if isinstance(_f, dict) and _f.get("text"):
-            _f["text"] = strip_conflicting_entity_aliases(
-                str(_f["text"]), _report_entry_corpus
-            )[0]
-
     # Issue #1248: deterministic backstop for a ``NameA (NameB)`` alias
     # substitution in the report narrative (mirror of the digest path's
     # ``_ground_flat_synthesis``): resolve the pair to the name the entries
@@ -4994,7 +4984,10 @@ def generate_report(
         # that cites none fell back to the whole entry pool — observed:
         # "2 selected items" against 4 references.)
         if not _cited and key_findings:
-            references = references[: len(key_findings)]
+            # #146: skip the top-relevance anchor that enterprise also lists,
+            # so capping keeps the two briefings' references differentiated.
+            _pool = references[1:] if len(references) > len(key_findings) else references
+            references = _pool[: len(key_findings)]
 
     # Issue #1239: never ship an Action whose stated deadline already passed.
     _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")

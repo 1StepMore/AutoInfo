@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.10](https://github.com/1StepMore/AutoInfo/compare/v1.43.9...v1.43.10) (2026-12-28)
+
+
+### Bug Fixes
+
+* **output:** blind4 residual entity/name/truncation defects ([#1255](https://github.com/1StepMore/AutoInfo/issues/1255)) ([#1256](https://github.com/1StepMore/AutoInfo/issues/1256)) ([fbf56d0](https://github.com/1StepMore/AutoInfo/commit/fbf56d0b865e6bc4e8f4011f9962cdb56589cb6b))
+
 ## [1.43.9](https://github.com/1StepMore/AutoInfo/compare/v1.43.8...v1.43.9) (2026-12-28)
 
 

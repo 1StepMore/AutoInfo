@@ -183,6 +183,7 @@
 - **为什么**：同一篇文章重复入库会让产物出现重复段落，并推高 D1 的条目计数，让「今天有几条新闻」这个数字失真。
 - **代码位置**：`src/autoinfo/quality.py:725::G2Dedup`（URL 归一 `quality.py:781`）
 - **证据**：`tests/llm/test_v1_5_quality_gates.py::TestG2DedupAction`、`tests/collectors/test_collection.py::TestDedupChecker`
+- **真源**：阈值与时间窗参数真源 = `src/autoinfo/data/decision_rules.yaml`（AI-H3-1；值由测试校验，改参数无需改代码）。
 
 ### H3-2 重摄取保留既有生命周期状态
 

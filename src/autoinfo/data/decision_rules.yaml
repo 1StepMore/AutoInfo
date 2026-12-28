@@ -1,0 +1,7 @@
+AI-H3-1:
+  class: H3
+  version: 1
+  clause: 模糊标题相似度 >= threshold 视为同一事件；只看 window_days 时间窗内的条目
+  params:
+    fuzzy_title_threshold: 0.85
+    window_days: 30

@@ -1015,43 +1015,192 @@ def _original_content_section(text: str) -> str:
     return body.strip()
 
 
-def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Repair unsupported entity claims in digest entry summaries (#1237, #1248).
+#: Function-word probes for the two languages the product stream mixes most
+#: (pt-br/pt and en).  Cheap and deterministic: a summary whose English
+#: function words clearly outnumber Portuguese ones in a Portuguese entry is
+#: a language mismatch, never a paraphrase.
+_EN_FUNCTION_WORDS: frozenset[str] = frozenset(
+    {
+        "the",
+        "and",
+        "of",
+        "to",
+        "in",
+        "is",
+        "are",
+        "was",
+        "were",
+        "has",
+        "have",
+        "had",
+        "will",
+        "would",
+        "this",
+        "that",
+        "with",
+        "for",
+        "from",
+        "its",
+        "which",
+        "been",
+        "not",
+        "but",
+        "by",
+        "on",
+        "as",
+    }
+)
+_PT_FUNCTION_WORDS: frozenset[str] = frozenset(
+    {
+        "o",
+        "a",
+        "os",
+        "as",
+        "de",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "que",
+        "em",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "para",
+        "com",
+        "por",
+        "ao",
+        "à",
+        "é",
+        "são",
+        "foi",
+        "um",
+        "uma",
+        "uns",
+        "umas",
+        "não",
+        "mais",
+        "como",
+        "mas",
+        "se",
+        "entre",
+        "sobre",
+        "após",
+        "ter",
+        "sido",
+        "seu",
+        "sua",
+        "seus",
+        "suas",
+    }
+)
 
-    The digest renders each entry's stored summary verbatim, and the summary
-    is the extraction's TL;DR.  G7 flags an unsupported country / a substituted
-    name and the extraction path repairs it, but an entry already stored before
-    those fixes still carries the wrong claim — so the digest re-checks each
-    summary against its own source text and repairs it:
+
+def _summary_matches_language(text: str, language: str) -> bool:
+    """True when *text*'s function-word profile fits *language* (en/pt).
+
+    Other target languages are not judged (returns True) — a missed check is
+    safer than back-filling a Portuguese body into a language we cannot
+    classify.
+    """
+    target = _normalize_lang(language)
+    if target not in ("en", "pt"):
+        return True
+    words = re.findall(r"[^\W_]+", text.lower())
+    en = sum(1 for w in words if w in _EN_FUNCTION_WORDS)
+    pt = sum(1 for w in words if w in _PT_FUNCTION_WORDS)
+    if target == "pt":
+        return not (en >= 2 and en > pt * 1.5)
+    return not (pt >= 2 and pt > en * 1.5)
+
+
+def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Repair unsupported / residual claims in entry summaries (#1237/#1248/#1255).
+
+    Runs over the stored entry list before rendering (digest + report paths):
 
     * #1237 — a country / demonym the source does not name is removed;
     * #1248 — a ``NameA (NameB)`` alias pair naming two different entities is
-      resolved to the name the source actually grounds.
+      resolved to the name the source actually grounds;
+    * #1255 — a hedged acronym expansion is resolved, a medical event attached
+      to a known non-medical organisation is detached, a fabricated given name
+      is normalised to the grounded full name, a mid-word truncated title is
+      restored from the URL slug, a summary in the wrong language / writing
+      about the article's genre is replaced by the source-derived summary.
 
     Deterministic, no LLM.
     """
     from autoinfo.grounding import (  # noqa: PLC0415
-        strip_conflicting_entity_aliases,
+        collect_canonical_person_names,
+        repair_truncated_title,
+        strip_entity_attribution_residuals,
+        strip_meta_description,
         strip_ungrounded_geo_claims,
     )
 
+    sources: dict[int, str] = {}
+    for index, entry in enumerate(entries):
+        if isinstance(entry, dict):
+            sources[index] = _entry_source_text(entry)
+    canonical_names = collect_canonical_person_names(
+        [
+            f"{entry.get('title') or ''}\n{entry.get('summary') or ''}\n{sources.get(index, '')}"
+            for index, entry in enumerate(entries)
+            if isinstance(entry, dict)
+        ]
+    )
+
     repaired = 0
-    for entry in entries:
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            continue
+        title = str(entry.get("title") or "").strip()
+        fixed_title = repair_truncated_title(title, str(entry.get("source_url") or ""))
+        if fixed_title and fixed_title != title:
+            entry["title"] = fixed_title
+            repaired += 1
         summary = str(entry.get("summary") or "").strip()
         if not summary:
             continue
-        source = _entry_source_text(entry)
-        if not source:
-            continue
-        fixed, removed = strip_ungrounded_geo_claims(summary, source)
-        fixed, aliases = strip_conflicting_entity_aliases(fixed, source)
-        if (removed or aliases) and fixed:
-            entry["summary"] = fixed
+        source = sources.get(index, "")
+        target_language = str(entry.get("language") or "").strip()
+        if target_language and not _summary_matches_language(summary, target_language):
+            derived = _summary_from_content(source)
+            if derived:
+                summary = derived
+        fixed, meta = strip_meta_description(summary)
+        if meta:
+            if not fixed:
+                fixed = _summary_from_content(source)
+            if fixed:
+                summary = fixed
+        if source:
+            fixed, removed = strip_ungrounded_geo_claims(summary, source)
+            fixed, residuals = strip_entity_attribution_residuals(
+                fixed,
+                title=fixed_title or title,
+                corpus=source,
+                canonical_names=canonical_names,
+            )
+            if (removed or residuals) and fixed:
+                summary = fixed
+        else:
+            fixed, residual_hits = strip_entity_attribution_residuals(
+                summary,
+                title=fixed_title or title,
+                corpus="",
+                canonical_names=canonical_names,
+            )
+            if residual_hits and fixed:
+                summary = fixed
+        if summary and summary != str(entry.get("summary") or "").strip():
+            entry["summary"] = summary
             repaired += 1
     if repaired:
         logger.info(
-            "Digest entry summaries (issues #1237/#1248): repaired unsupported "
-            "country / entity-name claim(s) in %d entr(ies)",
+            "Entry prose grounding (issues #1237/#1248/#1255): repaired "
+            "summary/title defect(s) in %d entr(ies)",
             repaired,
         )
     return entries

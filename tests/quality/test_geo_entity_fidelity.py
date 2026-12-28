@@ -25,10 +25,16 @@ from __future__ import annotations
 from typing import Any
 
 from autoinfo.grounding import (
+    collect_canonical_person_names,
     conflicting_entity_aliases,
     geo_entities,
+    repair_truncated_title,
     strip_conflicting_entity_aliases,
+    strip_hedged_acronym_expansions,
+    strip_meta_description,
+    strip_misattributed_org_events,
     strip_ungrounded_geo_claims,
+    strip_ungrounded_person_names,
     ungrounded_geo_entities,
 )
 from autoinfo.models import ExtractionResult, Item
@@ -543,3 +549,242 @@ def _entry(i: int) -> dict[str, Any]:
         "tags": "[]",
         "tier": "01-Raw",
     }
+
+
+# ---------------------------------------------------------------------------
+# 7. Blind-4 residual entity / name / acronym / truncation / language defects
+#    (issue #1255)
+# ---------------------------------------------------------------------------
+
+_CGD_SOURCE = (
+    "O líder do Chega, André Ventura, voltou a aparecer em público após ter "
+    "sido submetido a uma cirurgia de urgência, apontando questões que considera "
+    "ainda por esclarecer. Em paralelo, o Presidente António José Seguro "
+    "prometeu tomar uma decisão sobre o Orçamento do Estado até hoje ou amanhã."
+)
+_CGD_SUMMARY = (
+    "O líder do Chega, André Ventura, voltou a aparecer em público após ter sido "
+    "submetido a uma cirurgia de urgência no CGD, apontando questões que considera "
+    "ainda por esclarecer. Em paralelo, Ricardo Seguro prometeu tomar uma decisão "
+    "sobre o Orçamento do Estado até hoje ou amanhã, enquanto Montenegro aguarda."
+)
+
+
+class TestOrgEventMisattribution:
+    def test_medical_event_cannot_be_attached_to_the_cgd_bank(self) -> None:
+        repaired, removed = strip_misattributed_org_events(
+            _CGD_SUMMARY, title="17h. CGD. Ventura aponta questões ainda por esclarecer"
+        )
+        assert "CGD" not in repaired
+        assert "cirurgia de urgência" in repaired
+        assert "apontando questões" in repaired
+        assert removed == ["CGD"]
+
+    def test_cyberattack_attached_to_cgd_is_kept(self) -> None:
+        text = "A CGD sofreu um ataque informático que parou os seus serviços online."
+        repaired, removed = strip_misattributed_org_events(text)
+        assert repaired == text
+        assert removed == []
+
+
+class TestHedgedAcronymExpansion:
+    def test_observed_ar_hedge_resolves_to_canonical_expansion(self) -> None:
+        text = (
+            "validation of the Government's stance regarding the AR "
+            "(Autoridade da Regulação or Assembly of the Republic)."
+        )
+        repaired, removed = strip_hedged_acronym_expansions(text)
+        assert "Autoridade da Regulação" not in repaired
+        assert "AR (Assembleia da República)" in repaired
+        assert removed
+
+
+class TestPersonNameConsistency:
+    def test_fabricated_given_name_is_normalised_to_grounded_full_name(self) -> None:
+        canonical = collect_canonical_person_names([_CGD_SOURCE])
+        assert canonical.get("seguro") == "António José Seguro"
+        repaired, removed = strip_ungrounded_person_names(
+            _CGD_SUMMARY, _CGD_SOURCE, canonical
+        )
+        assert "Ricardo Seguro" not in repaired
+        assert "António José Seguro" in repaired
+        assert removed == ["Ricardo Seguro"]
+
+
+class TestTruncatedTitleRepair:
+    def test_midword_truncation_is_restored_from_url_slug(self) -> None:
+        title = '"Com a preventiva, o Presidente perderia o controlo do te...'
+        url = (
+            "https://observador.pt/programas/programa-comentarios/"
+            "com-a-preventiva-o-presidente-perderia-o-controlo-do-tempo/"
+        )
+        assert repair_truncated_title(title, url) == (
+            '"Com a preventiva, o Presidente perderia o controlo do tempo'
+        )
+
+    def test_complete_title_is_untouched(self) -> None:
+        title = "Com a preventiva, o Presidente perderia o controlo do tempo"
+        assert repair_truncated_title(title, "https://example.org/x/") == title
+
+
+class TestMetaDescriptionSummary:
+    def test_genre_description_sentences_are_removed(self) -> None:
+        text = (
+            "The article is a brief note by Alberto Gonçalves recalling details of "
+            "Clint Eastwood's career on the day of the film star's death. It is a "
+            "cultural retrospective rather than a medical or scientific piece."
+        )
+        repaired, removed = strip_meta_description(text)
+        assert repaired == ""
+        assert len(removed) == 2
+
+    def test_factual_sentence_survives(self) -> None:
+        text = "Clint Eastwood died at 94. The article is a brief note about his career."
+        repaired, removed = strip_meta_description(text)
+        assert "Clint Eastwood died at 94." in repaired
+        assert "The article is" not in repaired
+
+
+class TestDigestEntryResidualGrounding:
+    def test_all_residuals_repaired_in_entry_summaries(self, tmp_path: Any) -> None:
+        p01 = tmp_path / "p01.md"
+        p01.write_text(
+            "## Original Content\n" + _CGD_SOURCE + "\n\n## Summary\n" + _CGD_SUMMARY,
+            encoding="utf-8",
+        )
+        p02 = tmp_path / "p02.md"
+        p02.write_text(
+            "## Original Content\nO Presidente António José Seguro falou ao país.\n",
+            encoding="utf-8",
+        )
+        p03 = tmp_path / "p03.md"
+        p03.write_text(
+            "## Original Content\nO líder do Chega, André Ventura, voltou a aparecer "
+            "em público após ter sido submetido a uma cirurgia de urgência, no mesmo "
+            "dia em que falou sobre o Orçamento.\n",
+            encoding="utf-8",
+        )
+        p04 = tmp_path / "p04.md"
+        p04.write_text(
+            "## Original Content\nO CEO da Meta, Mark Zuckerberg, disse que os óculos "
+            "com câmara foram proibidos nos Países Baixos.\n",
+            encoding="utf-8",
+        )
+        entries: list[dict[str, Any]] = [
+            {
+                "entry_id": "e1",
+                "title": '"Com a preventiva, o Presidente perderia o controlo do te...',
+                "source_url": (
+                    "https://observador.pt/programas/programa-comentarios/"
+                    "com-a-preventiva-o-presidente-perderia-o-controlo-do-tempo/"
+                ),
+                "summary": _CGD_SUMMARY,
+                "language": "pt",
+                "file_path": str(p01),
+            },
+            {
+                "entry_id": "e2",
+                "title": "Seguro falou ao país",
+                "source_url": "https://example.org/2",
+                "summary": "O Presidente António José Seguro falou ao país.",
+                "language": "pt",
+                "file_path": str(p02),
+            },
+            {
+                "entry_id": "e3",
+                "title": "OE. Promulgar sem fiscalização",
+                "source_url": "https://example.org/3",
+                "summary": (
+                    "José Manuel Pureza says if Seguro promulgates the OE without "
+                    "oversight it validates the Government's stance regarding the "
+                    "AR (Autoridade da Regulação or Assembly of the Republic)."
+                ),
+                "language": "en",
+                "file_path": str(p03),
+            },
+            {
+                "entry_id": "e4",
+                "title": "Países Baixos proíbem óculos com câmara da Meta",
+                "source_url": "https://example.org/4",
+                "summary": (
+                    "A Dutch court has banned the sale of Meta's camera-equipped "
+                    "smart glasses in the Netherlands due to privacy concerns."
+                ),
+                "language": "pt",
+                "file_path": str(p04),
+            },
+            {
+                "entry_id": "e5",
+                "title": "O mundo perfeito de Clint Eastwood",
+                "source_url": "https://example.org/5",
+                "summary": (
+                    "The article is a brief note by Alberto Gonçalves recalling "
+                    "details of Clint Eastwood's career on the day of his death. It "
+                    "is a cultural retrospective rather than a medical or scientific "
+                    "piece."
+                ),
+                "language": "en",
+                "content": "Clint Eastwood, the film star, died at 94.",
+                "file_path": "",
+            },
+        ]
+        imported = _ground_digest_entry_summaries(entries)
+        e1 = imported[0]
+        assert e1["title"].endswith("controlo do tempo")
+        assert "no CGD" not in e1["summary"]
+        assert "cirurgia de urgência" in e1["summary"]
+        assert "Ricardo Seguro" not in e1["summary"]
+        assert "António José Seguro" in e1["summary"]
+        e3 = imported[2]
+        assert "Autoridade da Regulação" not in e3["summary"]
+        assert "AR (Assembleia da República)" in e3["summary"]
+        e4 = imported[3]
+        assert "Dutch court" not in e4["summary"]
+        assert "Países Baixos" in e4["summary"]
+        e5 = imported[4]
+        assert "cultural retrospective" not in e5["summary"]
+        assert "Clint Eastwood" in e5["summary"]
+
+
+def test_grounding_helpers_guard_paths():
+    """#1255 helper guard branches: empty / already-canonical / unknown / no-slug inputs."""
+    assert strip_hedged_acronym_expansions("") == ("", [])
+    assert strip_hedged_acronym_expansions("AR (Assembleia da República) announced it.") == (
+        "AR (Assembleia da República) announced it.",
+        [],
+    )
+    out, removed = strip_hedged_acronym_expansions(
+        "AR (Autoridade da Regulação or Assembly of the Republic)"
+    )
+    assert out == "AR (Assembleia da República)" and removed == [
+        "Autoridade da Regulação or Assembly of the Republic"
+    ]
+    out, removed = strip_hedged_acronym_expansions("ZZ (Alpha or Beta) met.")
+    assert out == "ZZ met." and removed == ["Alpha or Beta"]
+
+    assert strip_meta_description("") == ("", [])
+    assert strip_meta_description("By happenstance the vote passed.") == (
+        "By happenstance the vote passed.",
+        [],
+    )
+    assert strip_meta_description("This article is a review.") == ("", ["This article is a review."])
+
+    assert repair_truncated_title("", "https://example.com/a") == ""
+    assert repair_truncated_title("Plain title", "https://example.com/a") == "Plain title"
+    assert repair_truncated_title("...", "https://example.com/a") == "..."
+    assert repair_truncated_title("x...", "https://example.com/") == "x..."
+    assert repair_truncated_title("foo bar...", "https://example.com/nothing-matches/") == "foo bar..."
+
+
+def test_grounding_guard_paths_extra():
+    """#1255 remaining guard branches: empty corpus/text, non-person tokens."""
+    import autoinfo.grounding as grounding
+
+    assert conflicting_entity_aliases("Passos Coelho (Coelho) said", "Coelho spoke") == []
+    assert conflicting_entity_aliases("Foo Bar (Baz Qux) said", "unrelated words") == []
+    assert strip_conflicting_entity_aliases("", "corpus") == ("", [])
+    assert grounding._canonical_person_name([]) is False
+    assert grounding._canonical_person_name(["A"]) is False
+    assert strip_misattributed_org_events("") == ("", [])
+    assert strip_ungrounded_person_names("", "corpus") == ("", [])
+    assert grounding.strip_entity_attribution_residuals("") == ("", [])

@@ -334,3 +334,44 @@ class TestTutorialSourcesCitedOnly:
         out = self._render(_tutorial_entries(300), [])
         sources = _urls_in_section(out, "Sources")
         assert len(sources) <= 60, len(sources)
+
+
+# ---------------------------------------------------------------------------
+# Issue #1255 — "details 2 selected items" vs 5 References
+# ---------------------------------------------------------------------------
+
+
+class TestPremiumBriefingSelectedCountConsistency:
+    def test_stated_item_count_matches_references(self) -> None:
+        synthesis = (
+            "## Executive Summary\n"
+            "This briefing details 2 selected items from the period.\n\n"
+            "## Key Findings\n"
+            "- Finding one (Source: https://example.com/study/1).\n"
+            "- Finding two (Source: https://example.com/study/2).\n"
+            "- Finding three (Source: https://example.com/study/3).\n"
+            "- Finding four (Source: https://example.com/study/4).\n"
+            "- Finding five (Source: https://example.com/study/5).\n"
+        )
+        with (
+            patch("autoinfo.output.KBStore") as mock_kb_cls,
+            patch.object(LLMExtractor, "extract", MagicMock(side_effect=[_grouping_result()])),
+            patch(
+                "autoinfo.output._call_llm_for_report_synthesis",
+                MagicMock(return_value=synthesis),
+            ),
+        ):
+            store = MagicMock()
+            store.list_entries.return_value = [_entry(i) for i in range(1, 20)]
+            mock_kb_cls.return_value = store
+            result = generate_report(
+                domain="medical-research",
+                format="markdown",
+                report_type="standard",
+                product_template=_registry_template("premium-briefing"),
+            )
+        assert isinstance(result, str)
+        refs = _urls_in_section(result, "References")
+        assert len(refs) == 5
+        assert "2 selected items" not in result
+        assert "5 selected items" in result

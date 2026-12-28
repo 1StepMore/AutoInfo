@@ -74,19 +74,19 @@ class TestDeadlineIsPast:
 
 
 class TestFlagOverdueDeadlines:
-    def test_past_deadlines_are_annotated(self) -> None:
+    def test_past_deadlines_are_stripped_not_annotated(self) -> None:
         actions = [
             "Lead labs should establish a committee by 2026-Q1 to track validation.",
             "Audit current intervals and present findings by 2026-03-31, with review.",
             "Fund prospective validation trials.",
         ]
         flagged = _flag_overdue_deadlines(actions, _GENERATED)
-        # Issue #1249: the annotation is human-readable — the internal
-        # ``**[overdue]**`` marker must NEVER appear in customer-facing text.
-        assert flagged[0].endswith("The stated deadline has already passed.")
-        assert flagged[1].endswith("The stated deadline has already passed.")
+        # Issue #1255: the past deadline phrase is removed and the human note
+        # "The stated deadline has already passed." never reaches the reader.
+        for item in flagged[:2]:
+            assert "The stated deadline has already passed." not in item
+            assert "2026-" not in item
         assert "**[overdue]**" not in flagged[0]
-        assert "**[overdue]**" not in flagged[1]
         assert flagged[0].startswith("Lead labs should establish a committee")
         assert flagged[2] == "Fund prospective validation trials."
 
@@ -94,9 +94,11 @@ class TestFlagOverdueDeadlines:
         actions = ["Ship the Q3 experiment by 2027-09-15."]
         assert _flag_overdue_deadlines(actions, _GENERATED) == actions
 
-    def test_already_annotated_action_is_not_double_annotated(self) -> None:
+    def test_prior_annotation_note_and_past_date_are_removed(self) -> None:
         actions = ["Ship it by 2026-03-31. The stated deadline has already passed."]
-        assert _flag_overdue_deadlines(actions, _GENERATED) == actions
+        flagged = _flag_overdue_deadlines(actions, _GENERATED)
+        assert "The stated deadline has already passed." not in flagged[0]
+        assert "2026-03-31" not in flagged[0]
 
     def test_missing_generated_at_is_a_noop(self) -> None:
         actions = ["Ship it by 2026-03-31."]
@@ -127,9 +129,9 @@ class TestDeadlineFreshnessConstraint:
             [_entry(1)], "medical-research", product_family="premium-briefing"
         )
         assert SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT not in prompt
-        assert _flag_overdue_deadlines(["x by 2026-03-31"], _GENERATED)[0].endswith(
-            "The stated deadline has already passed."
-        )
+        flagged = _flag_overdue_deadlines(["x by 2026-03-31"], _GENERATED)
+        assert "2026-03-31" not in flagged[0]
+        assert "The stated deadline has already passed." not in flagged[0]
 
 
 # ---------------------------------------------------------------------------
@@ -181,8 +183,9 @@ class TestPremiumBriefingOverdueRender:
                 product_template=template,
             )
         assert isinstance(result, str)
-        # Issue #1249: the internal marker never reaches the rendered product;
-        # the reader gets a human-readable note instead.
+        # Issue #1255: neither the internal marker nor an overdue note/past
+        # deadline reaches the rendered product.
         assert "**[overdue]**" not in result
-        assert "**Actions:** Review the assay specifications by 2026-06-30" in result
-        assert "The stated deadline has already passed." in result
+        assert "The stated deadline has already passed." not in result
+        assert "2026-06-30" not in result
+        assert "**Actions:** Review the assay specifications" in result

@@ -388,6 +388,11 @@ from autoinfo.section_parser import (
     _sections_from_headings as _sections_from_headings,
 )
 
+# Captured at import time: regression scenarios patch ``autoinfo.output.date``
+# with a minimal stub (``.today()`` only), so internal date construction must
+# not go through the module attribute.
+_DATE_CLS = date
+
 logger = logging.getLogger(__name__)
 
 # Demo-domain seed directory (issue #319): the same seed ``init`` reads when
@@ -586,6 +591,9 @@ from autoinfo.output.entries import (  # noqa: E402
 )
 from autoinfo.output.entries import (  # noqa: E402
     _get_domain_relevance_floor as _get_domain_relevance_floor,
+)
+from autoinfo.output.entries import (  # noqa: E402
+    _ground_digest_entry_summaries as _ground_digest_entry_summaries,
 )
 from autoinfo.output.entries import _has_death_event_word as _has_death_event_word  # noqa: E402
 from autoinfo.output.entries import _is_empty_content as _is_empty_content  # noqa: E402
@@ -2726,7 +2734,7 @@ def _generated_date(generated_at: Any) -> date | None:
     if not match:
         return None
     try:
-        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        return _DATE_CLS(int(match.group(1)), int(match.group(2)), int(match.group(3)))
     except ValueError:
         return None
 
@@ -2740,7 +2748,7 @@ def _deadline_is_past(text: str, generated: date) -> bool:
     """
     for match in _ISO_DATE_RE.finditer(text):
         try:
-            named = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            named = _DATE_CLS(int(match.group(1)), int(match.group(2)), int(match.group(3)))
         except ValueError:
             continue
         if named < generated:
@@ -2754,38 +2762,98 @@ def _deadline_is_past(text: str, generated: date) -> bool:
     return False
 
 
+_DATE_TOKEN_RE = re.compile(
+    r"(?:\b(?:by|until|before|no\s+later\s+than|within|até|para)\s+)?"
+    r"(?:\d{4}-\d{2}-\d{2}|\d{4}\s*[-\s]?\s*Q[1-4])\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_overdue_deadline_text(text: str, generated: date | None) -> str:
+    """Remove an already-past deadline phrase (and the #1249 note) from *text*.
+
+    Issue #1255: the #1249 human-readable note ("The stated deadline has
+    already passed.") itself became customer-facing noise, and the past
+    deadline it annotated still shipped in the body.  Strip the past deadline
+    phrase instead of annotating it — no new deadline is ever invented.
+    """
+    if generated is None:
+        return text
+    out = _OVERDUE_DEADLINE_NOTE_RE.sub("", text)
+    out = _DATE_TOKEN_RE.sub(
+        lambda m: "" if _deadline_is_past(m.group(0), generated) else m.group(0),
+        out,
+    )
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r",\s*,", ",", out)
+    out = re.sub(r"(?:,|\b(?:by|until|before|até|para))\s*$", "", out, flags=re.IGNORECASE)
+    return out.strip()
+
+
 def _flag_overdue_deadlines(
     action_required: list[Any] | None,
     generated_at: Any,
 ) -> list[Any]:
-    """Annotate Actions whose stated deadline already passed at generation time.
+    """Strip deadlines already past at generation time from Actions (#1239/#1255).
 
-    The annotation is a human-readable note (issue #1249: an internal
-    ``**[overdue]**`` marker previously leaked into customer-facing text); the
-    action's own wording is otherwise preserved.
+    The prompt constraint is the first line of defense; this is the
+    deterministic backstop.  A past deadline phrase is removed from the action
+    (never rewritten into a new date), and no "The stated deadline has already
+    passed." note is appended to customer-facing text (#1255).  An action that
+    is only a past deadline is dropped.
     """
     if not action_required:
         return action_required or []
     generated = _generated_date(generated_at)
     if generated is None:
         return list(action_required)
-    flagged: list[Any] = []
+    cleaned: list[Any] = []
     changed = 0
     for action in action_required:
         text = str(action)
-        already_noted = bool(_OVERDUE_DEADLINE_NOTE_RE.search(text))
-        if not already_noted and _deadline_is_past(text, generated):
-            flagged.append(f"{text.rstrip()}{_OVERDUE_DEADLINE_NOTE}")
+        stripped = _strip_overdue_deadline_text(text, generated)
+        if stripped != text:
             changed += 1
+            if stripped.strip(" ,;:.\u2014-"):
+                cleaned.append(stripped)
         else:
-            flagged.append(action)
+            cleaned.append(action)
     if changed:
         logger.warning(
-            "Action deadlines (#1239): annotated %d overdue action(s) relative to %s",
+            "Action deadlines (#1239/#1255): stripped %d overdue deadline phrase(s) "
+            "relative to %s",
             changed,
             generated.isoformat(),
         )
-    return flagged
+    return cleaned
+
+
+def _reconcile_selected_item_count(text: str, item_count: int) -> str:
+    """Align a "details N selected items" self-claim with the actual count (#1255).
+
+    Observed premium briefing: "This briefing details 2 selected items" while
+    its References listed 5 cited sources.  The deterministic count is the
+    rendered Key Findings (falling back to the reference list when no findings
+    are rendered) -- regression #314 pins the summary claim to the findings
+    count; rewrite N to match it (never invent a new claim).
+    """
+    if not isinstance(text, str) or item_count <= 0 or not text.strip():
+        return text
+
+    def _replace(match: re.Match[str]) -> str:
+        if int(match.group(2)) == item_count:
+            return match.group(0)
+        return f"{match.group(1)}{item_count}{match.group(3)}"
+
+    return _SELECTED_COUNT_RE.sub(_replace, text)
+
+
+_SELECTED_COUNT_RE = re.compile(
+    r"(\b(?:details|covers|includes|presents|contains)\s+)(\d{1,4})"
+    r"(\s+selected\s+(?:items?|sources?|entries?)\b)",
+    re.IGNORECASE,
+)
 
 
 # Issue #1226: the Executive Summary and Key Findings come from one synthesis
@@ -3094,10 +3162,21 @@ def _normalize_digest_product_context(
             )
         )
 
-    # Issue #1239: never ship an Action whose stated deadline already passed.
+    # Issue #1239/#1255: never ship an Action (or risk mitigation) whose stated
+    # deadline already passed; strip the past deadline phrase, never annotate.
+    _flat_generated = _generated_date(flat.get("generated_at"))
     flat["action_required"] = _flag_overdue_deadlines(
         flat.get("action_required"), flat.get("generated_at")
     )
+    if isinstance(flat.get("risks"), list):
+        for _risk in flat["risks"]:
+            if not isinstance(_risk, dict):
+                continue
+            for _field in ("title", "likelihood", "impact", "mitigation"):
+                if isinstance(_risk.get(_field), str) and _flat_generated is not None:
+                    _risk[_field] = _strip_overdue_deadline_text(
+                        _risk[_field], _flat_generated
+                    )
 
     # --- Column deep-dive sections (issue #316) ---------------------------
     # The column template renders ``sections`` (list of {title, content,
@@ -3202,6 +3281,13 @@ def _normalize_digest_product_context(
             _pool = _refs[1:] if len(_refs) > len(_takeaways) else _refs
             flat["references"] = _pool[: len(_takeaways)]
 
+    # Issue #1255: align "details N selected items" with the final reference
+    # count so a briefing never states a count its own References contradict.
+    _n_items = len(flat.get("key_findings") or []) or len(flat.get("references") or [])
+    flat["executive_summary"] = _reconcile_selected_item_count(
+        str(flat.get("executive_summary") or ""),
+        _n_items,
+    )
     return flat
 
 
@@ -3224,17 +3310,34 @@ def _ground_flat_synthesis(
     # BEFORE the citation grounding runs (so the reconciliation's sentence drop
     # is not undone by a later fallback).
     _reconcile_adjustment_claims(flat)
-    # Issue #1248: resolve a ``NameA (NameB)`` alias substitution in the
-    # synthesis narrative against the entries.  The entry summaries are repaired
-    # before the synthesis (#1237/#1248), so a substituted name the entries
-    # never carry is caught here too — the Exec/Summary cross-check.
-    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+    # Issue #1248/#1255: resolve alias substitutions, hedged acronym expansions,
+    # org-event misattribution, fabricated given names and genre meta-description
+    # in the synthesis narrative against the entries.
+    from autoinfo.grounding import (  # noqa: PLC0415
+        collect_canonical_person_names,
+        strip_entity_attribution_residuals,
+        strip_meta_description,
+    )
 
     _entry_corpus = grounding_corpus(entries)
+    _canonical_names = collect_canonical_person_names(
+        [str(e.get("title") or "") + "\n" + str(e.get("summary") or "") for e in entries]
+        + [_entry_corpus]
+    )
+
+    def _repair_synthesis_text(value: str, *, allow_empty: bool = False) -> str:
+        fixed, meta = strip_meta_description(value)
+        if meta:
+            value = fixed if fixed else ("" if allow_empty else value)
+        fixed, _ = strip_entity_attribution_residuals(
+            value, corpus=_entry_corpus, canonical_names=_canonical_names
+        )
+        return fixed or value
+
     for key in ("executive_summary", "editorial_intro", "feature_story"):
         value = flat.get(key)
         if isinstance(value, str) and value.strip():
-            flat[key] = strip_conflicting_entity_aliases(value, _entry_corpus)[0]
+            flat[key] = _repair_synthesis_text(value)
     had_summary = bool(str(flat.get("executive_summary") or "").strip())
     for key in ("executive_summary", "editorial_intro", "feature_story"):
         value = flat.get(key)
@@ -3246,21 +3349,21 @@ def _ground_flat_synthesis(
     if isinstance(findings, list):
         for finding in findings:
             if isinstance(finding, dict) and isinstance(finding.get("text"), str):
-                finding["text"] = strip_conflicting_entity_aliases(
-                    finding["text"], _entry_corpus
-                )[0]
+                finding["text"] = _repair_synthesis_text(finding["text"])
                 finding["text"] = _ground_synthesis_citations(finding["text"], entries)
     sections = flat.get("sections")
     if isinstance(sections, list):
         for section in sections:
             if isinstance(section, dict) and isinstance(section.get("content"), str):
+                section["content"] = _repair_synthesis_text(section["content"])
                 section["content"] = _ground_synthesis_citations(section["content"], entries)
     if product_family != "premium-briefing":
         implications = flat.get("implications")
         if isinstance(implications, list):
             for index, value in enumerate(implications):
                 if isinstance(value, str) and value.strip():
-                    implications[index] = _ground_synthesis_citations(value, entries)
+                    repaired = _repair_synthesis_text(value)
+                    implications[index] = _ground_synthesis_citations(repaired, entries)
 
 
 # ---------------------------------------------------------------------------
@@ -4537,6 +4640,9 @@ def generate_report(
     # mutation flows into section items because _group_by_theme reuses the same
     # entry dict objects.
     entries = _label_entries(entries, domain)
+    # Issue #1237/#1248/#1255: repair stored entry summaries/titles before they
+    # reach the reference list, sections and synthesis input (mirror of digest).
+    entries = _ground_digest_entry_summaries(entries)
 
     if not entries:
         rendered: str
@@ -4752,20 +4858,49 @@ def generate_report(
         {"executive_summary": executive_summary, "key_findings": key_findings}
     )["executive_summary"]
 
-    # Issue #1248: deterministic backstop for a ``NameA (NameB)`` alias
-    # substitution in the report narrative (mirror of the digest path's
-    # ``_ground_flat_synthesis``): resolve the pair to the name the entries
-    # actually ground, before the findings cap and the template render.
-    from autoinfo.grounding import strip_conflicting_entity_aliases  # noqa: PLC0415
+    # Issue #1248/#1255: deterministic backstop for alias substitution, hedged
+    # acronym expansion, org-event misattribution, fabricated given names and
+    # genre meta-description in the report narrative (mirror of the digest
+    # path's ``_ground_flat_synthesis``).
+    from autoinfo.grounding import (  # noqa: PLC0415
+        collect_canonical_person_names,
+        strip_entity_attribution_residuals,
+        strip_meta_description,
+    )
 
     _report_corpus = grounding_corpus(entries)
+    _report_canonical = collect_canonical_person_names(
+        [str(e.get("title") or "") + "\n" + str(e.get("summary") or "") for e in entries]
+        + [_report_corpus]
+    )
+
+    def _repair_report_text(value: str) -> str:
+        fixed, meta = strip_meta_description(value)
+        if meta and fixed:
+            value = fixed
+        fixed, _ = strip_entity_attribution_residuals(
+            value, corpus=_report_corpus, canonical_names=_report_canonical
+        )
+        return fixed or value
+
     if isinstance(executive_summary, str) and executive_summary.strip():
-        executive_summary = strip_conflicting_entity_aliases(
-            executive_summary, _report_corpus
-        )[0]
+        executive_summary = _repair_report_text(executive_summary)
     for _f in key_findings:
         if isinstance(_f, dict) and isinstance(_f.get("text"), str):
-            _f["text"] = strip_conflicting_entity_aliases(_f["text"], _report_corpus)[0]
+            _f["text"] = _repair_report_text(_f["text"])
+    recommendations = [
+        _repair_report_text(r) if isinstance(r, str) else r for r in recommendations
+    ]
+    implications = [
+        _repair_report_text(i) if isinstance(i, str) else i for i in implications
+    ]
+    action_required = [
+        _repair_report_text(a) if isinstance(a, str) else a for a in action_required
+    ]
+    for _r in risks:
+        for _k in ("title", "likelihood", "impact", "mitigation"):
+            if isinstance(_r.get(_k), str) and _r[_k].strip():
+                _r[_k] = _repair_report_text(str(_r[_k]))
 
     # -- Issue #217 follow-up: empty LLM synthesis → KB-derived fallback ----
     # DeepSeek empty/truncated synthesis (issue #178) must not ship a
@@ -4989,9 +5124,26 @@ def generate_report(
             _pool = references[1:] if len(references) > len(key_findings) else references
             references = _pool[: len(key_findings)]
 
-    # Issue #1239: never ship an Action whose stated deadline already passed.
+    # Issue #1255: align "details N selected items" with the final reference
+    # count so a briefing never states a count its own References contradict.
+    if isinstance(executive_summary, str) and executive_summary.strip():
+        _n_items = len(key_findings or []) or len(references or [])
+        executive_summary = _reconcile_selected_item_count(
+            executive_summary, _n_items
+        )
+
+    # Issue #1239/#1255: never ship an Action (or risk mitigation) whose stated
+    # deadline already passed; strip the past deadline phrase, never annotate.
     _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    _report_generated_date = _generated_date(_report_generated_at)
     action_required = _flag_overdue_deadlines(action_required, _report_generated_at)
+    if _report_generated_date is not None:
+        for _r in risks:
+            for _k in ("title", "likelihood", "impact", "mitigation"):
+                if isinstance(_r.get(_k), str) and _r[_k].strip():
+                    _r[_k] = _strip_overdue_deadline_text(
+                        str(_r[_k]), _report_generated_date
+                    )
 
     report_data = ReportData(
         title=f"{report_title_domain_display} \u2014 {report_h1_word}",

@@ -134,14 +134,20 @@ def _first_present(names: tuple[str, ...]) -> str | None:
     return None
 
 
-def _config_llm_reference() -> str | None:
-    """Resolve the repo config's llm.api_key ${ENV} reference (presence only).
+def _config_llm_key_state() -> tuple[str, str | None] | None:
+    """Resolve llm.api_key configuration state (presence only, never the value).
 
-    Returns the env-var NAME the config references (BYOK contract), or None
-    when the config is absent/unreadable — never the value.
+    Path precedence mirrors ``autoinfo.config.get_config_path``: cwd first,
+    then home.  Returns ``("literal", None)`` for a non-empty literal key,
+    ``("reference", ENV_NAME)`` for a ``${ENV}`` reference, or None when the
+    config is absent/unreadable/no-key.
     """
-    config_path = REPO_ROOT / ".autoinfo" / "config.yaml"
-    if not config_path.is_file():
+    candidates = (
+        Path.cwd() / ".autoinfo" / "config.yaml",
+        Path.home() / ".autoinfo" / "config.yaml",
+    )
+    config_path = next((c for c in candidates if c.is_file()), None)
+    if config_path is None:
         return None
     try:
         import yaml  # PyYAML is a project dependency
@@ -149,10 +155,26 @@ def _config_llm_reference() -> str | None:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         llm = raw.get("llm") or {}
         api_key = llm.get("api_key") or ""
+        if not isinstance(api_key, str):
+            return None
         if api_key.startswith("${") and api_key.endswith("}"):
-            return api_key[2:-1]
+            return ("reference", api_key[2:-1])
+        if api_key:
+            return ("literal", None)
     except Exception:
         return None
+    return None
+
+
+def _config_llm_reference() -> str | None:
+    """Resolve the repo config's llm.api_key ${ENV} reference (presence only).
+
+    Returns the env-var NAME the config references (BYOK contract), or None
+    when the config is absent/unreadable/literal — never the value.
+    """
+    state = _config_llm_key_state()
+    if state and state[0] == "reference":
+        return state[1]
     return None
 
 
@@ -177,9 +199,13 @@ def check_llm() -> dict[str, Any]:
     if os.environ.get("AUTOINFO_LLM_API_KEY"):
         step2 = "present"
     else:
-        ref = _config_llm_reference()
-        if ref and os.environ.get(ref):
-            step2 = f"present (config llm.api_key -> ${{{ref}}})"
+        state = _config_llm_key_state()
+        if state:
+            kind, ref = state
+            if kind == "literal":
+                step2 = "present (config llm.api_key literal)"
+            elif ref and os.environ.get(ref):
+                step2 = f"present (config llm.api_key -> ${{{ref}}})"
     ladder.append({"step": 2, "probe": "machine-endpoint", "result": step2})
 
     ladder.append({"step": 3, "probe": "ask-human", "result": "required"})

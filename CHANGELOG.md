@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.43.8](https://github.com/1StepMore/AutoInfo/compare/v1.43.7...v1.43.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **agent-ready:** treat a literal llm.api_key as configured ([#1245](https://github.com/1StepMore/AutoInfo/issues/1245)) ([#1246](https://github.com/1StepMore/AutoInfo/issues/1246)) ([bb5117c](https://github.com/1StepMore/AutoInfo/commit/bb5117cc74d6187cb0e8711f425f5acbc2e56965))
+
 ## [1.43.7](https://github.com/1StepMore/AutoInfo/compare/v1.43.6...v1.43.7) (2026-12-27)
 
 

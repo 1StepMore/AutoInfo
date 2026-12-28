@@ -29,11 +29,11 @@
 > **So what**: {{ implications[loop.index0] }}
 
 {% endif %}
-{% if risks and risks|length > loop.index0 %}
+{% if risks and risks|length > loop.index0 and risks[loop.index0].title %}
 **Risk / Opportunity:** {{ risks[loop.index0].title | default('') }} — likelihood {{ risks[loop.index0].likelihood | default('') }} / impact {{ risks[loop.index0].impact | default('') }}; mitigation: {{ risks[loop.index0].mitigation | default('') }}
 
 {% endif %}
-{% if action_required and action_required|length > loop.index0 %}
+{% if action_required and action_required|length > loop.index0 and action_required[loop.index0] %}
 **Actions:** {{ action_required[loop.index0] }}
 {% endif %}
 {% endfor %}
@@ -44,7 +44,7 @@
 ## Risks & Opportunities
 
 {% for r in risks %}
-{% if loop.index0 >= _kf_len %}
+{% if loop.index0 >= _kf_len and r.title %}
 - **{{ r.title | default('') }}** — likelihood {{ r.likelihood | default('') }} / impact {{ r.impact | default('') }}; mitigation: {{ r.mitigation | default('') }}
 {% endif %}
 {% endfor %}
@@ -54,7 +54,7 @@
 ## Recommended Actions
 
 {% for a in action_required %}
-{% if loop.index0 >= _kf_len %}
+{% if loop.index0 >= _kf_len and a %}
 - [ ] {{ a }}
 {% endif %}
 {% endfor %}

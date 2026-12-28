@@ -268,10 +268,22 @@ def self_count_contradictions(text: str) -> list[str]:
     defects: list[str] = []
     for line in _self_claim_lines(lines):
         for match in _SELF_COUNT_RE.finditer(line):
-            item_class = next(
-                (c for c in _SELF_COUNT_NOUNS[match.group("noun").lower()] if c in rendered),
-                None,
-            )
+            noun = match.group("noun").lower()
+            # Issue #1258: "N selected items" aligns with the rendered
+            # References list when one is present (the source list the claim
+            # is checked against); otherwise it keeps the findings/entries
+            # fallback below.
+            if (
+                noun in ("item", "items")
+                and "selected" in match.group(0).lower()
+                and "references" in rendered
+            ):
+                item_class = "references"
+            else:
+                item_class = next(
+                    (c for c in _SELF_COUNT_NOUNS[noun] if c in rendered),
+                    None,
+                )
             if item_class is None:
                 continue
             claimed = int(match.group("n"))

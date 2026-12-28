@@ -1468,3 +1468,200 @@ def strip_entity_attribution_residuals(
         out, hits = strip_ungrounded_person_names(out, corpus, canonical_names)
         removed.extend(hits)
     return out, removed
+
+
+# ---------------------------------------------------------------------------
+# Cross-entry attribution fidelity (issue #1258)
+# ---------------------------------------------------------------------------
+#
+# A premium briefing's risk line attached the gated-transformer conclusion to
+# the MEmEBG entry: it named the gated transformer model and cited PubMed
+# 43232001 (the MEmEBG entry) in the same claim, while the entry that actually
+# describes the gated transformer is 43232181.  Grounding already catches
+# fabricated entities; this catches an entity that IS grounded but grounded in
+# a DIFFERENT supplied entry than the one the claim cites.
+#
+# Signal: a claim names a model/short-name that belongs to entry A and cites
+# an identifier (PubMed id or source URL) that belongs to entry B != A.  The
+# claim is dropped (never rewritten into a new attribution).  Deterministic,
+# no LLM.
+
+_ENTRY_ID_QUERY_RE = re.compile(r"[?&](?:id|pmid)=(\d{5,9})\b", re.IGNORECASE)
+_ENTRY_TITLE_ID_RE = re.compile(r"\(\s*(\d{6,9})\s*\)")
+_ALIAS_CONNECTOR_STOP = frozenset(
+    {
+        "for",
+        "of",
+        "in",
+        "on",
+        "with",
+        "a",
+        "an",
+        "the",
+        "to",
+        "and",
+        "from",
+        "by",
+        "at",
+        "as",
+        "or",
+        "into",
+        "over",
+        "after",
+        "before",
+        "through",
+        "using",
+        "via",
+        "under",
+        "between",
+        "toward",
+        "towards",
+    }
+)
+_ALIAS_GENERIC_STOP = frozenset(
+    {
+        "study",
+        "studies",
+        "review",
+        "report",
+        "analysis",
+        "data",
+        "system",
+        "systems",
+        "model",
+        "models",
+        "method",
+        "methods",
+        "approach",
+        "framework",
+        "research",
+    }
+)
+
+
+def _entry_identifiers(entry: Mapping[str, object]) -> set[str]:
+    """Numeric identifiers (PubMed-style ids) carried by one entry."""
+    ids: set[str] = set()
+    url = str(entry.get("source_url") or "")
+    ids.update(_ENTRY_ID_QUERY_RE.findall(url))
+    title = str(entry.get("title") or "")
+    ids.update(_ENTRY_TITLE_ID_RE.findall(title))
+    return ids
+
+
+def _entry_aliases(entry: Mapping[str, object]) -> set[str]:
+    """Short model/product names a title declares for one entry.
+
+    Captures parenthetical short names (``MEmEBG``), a colon-leading product
+    name (``Biop-C``), and a leading Title-Case phrase before a connector
+    (``Gated Transformer``).  Generic leading words are skipped.
+    """
+    title = str(entry.get("title") or "").strip()
+    if not title:
+        return set()
+    aliases: set[str] = set()
+    for match in re.finditer(
+        r"\(\s*([A-Za-z][A-Za-z0-9]*(?:[-'\u2019][A-Za-z0-9]+)?)\s*\)", title
+    ):
+        candidate = match.group(1).strip()
+        if len(candidate) >= 3 and candidate.lower() not in _ALIAS_GENERIC_STOP:
+            aliases.add(candidate)
+    prefix = re.split(r"[:：]", title, maxsplit=1)[0].strip()
+    if (
+        2 < len(prefix) <= 40
+        and len(prefix.split()) <= 4
+        and not prefix.endswith(".")
+        and prefix.lower() not in _ALIAS_GENERIC_STOP
+    ):
+        aliases.add(prefix)
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'\u2019-]*", title)
+    lead: list[str] = []
+    for word in words:
+        if not word[0].isupper():
+            break
+        if word.lower() in _ALIAS_CONNECTOR_STOP:
+            break
+        lead.append(word)
+        if len(lead) >= 3:
+            break
+    if len(lead) >= 2:
+        candidate = " ".join(lead)
+        if len(candidate) >= 6 and candidate.lower() not in _ALIAS_GENERIC_STOP:
+            aliases.add(candidate)
+    return aliases
+
+
+def _build_attribution_profiles(
+    entries: Iterable[Mapping[str, object]],
+) -> tuple[dict[str, set[int]], dict[str, set[int]], dict[str, set[int]]]:
+    """Map known ids / URLs / lower-cased aliases to owning entry indexes."""
+    ids: dict[str, set[int]] = {}
+    urls: dict[str, set[int]] = {}
+    aliases: dict[str, set[int]] = {}
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, Mapping):
+            continue
+        for identifier in _entry_identifiers(entry):
+            ids.setdefault(identifier, set()).add(index)
+        url = str(entry.get("source_url") or "").strip()
+        if url.startswith(("http://", "https://")):
+            urls.setdefault(url, set()).add(index)
+        for alias in _entry_aliases(entry):
+            aliases.setdefault(alias.lower(), set()).add(index)
+    return ids, urls, aliases
+
+
+def _sentence_attribution_conflict(
+    sentence: str,
+    ids: Mapping[str, set[int]],
+    urls: Mapping[str, set[int]],
+    aliases: Mapping[str, set[int]],
+) -> bool:
+    """True when *sentence* names an alias from one entry and cites another."""
+    cited_owners: set[int] = set()
+    for identifier, owners in ids.items():
+        if re.search(rf"(?<!\d){re.escape(identifier)}(?!\d)", sentence):
+            cited_owners.update(owners)
+    for url, owners in urls.items():
+        if url in sentence:
+            cited_owners.update(owners)
+    if not cited_owners:
+        return False
+    lowered = sentence.lower()
+    for alias, owners in aliases.items():
+        if not owners:
+            continue
+        if re.search(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", lowered):
+            if owners.isdisjoint(cited_owners):
+                return True
+    return False
+
+
+def strip_cross_entry_attribution(
+    text: str,
+    entries: Iterable[Mapping[str, object]],
+) -> tuple[str, list[str]]:
+    """Drop sentences whose model name and cited entry disagree (#1258).
+
+    Returns ``(repaired_text, removed_sentences)``.  A no-op when there are no
+    entries, no identifiers, or no conflicting sentence.  The claim is removed,
+    not reassigned — never invent a new attribution.
+    """
+    if not text.strip():
+        return text, []
+    entry_list = [entry for entry in entries if isinstance(entry, Mapping)]
+    if not entry_list:
+        return text, []
+    ids, urls, aliases = _build_attribution_profiles(entry_list)
+    if not ids and not urls:
+        return text, []
+    kept: list[str] = []
+    removed: list[str] = []
+    for sentence in split_sentences(text):
+        if _sentence_attribution_conflict(sentence, ids, urls, aliases):
+            removed.append(sentence)
+            continue
+        kept.append(sentence)
+    if not removed:
+        return text, []
+    return " ".join(kept).strip(), removed

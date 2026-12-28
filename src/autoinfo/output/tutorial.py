@@ -803,6 +803,9 @@ def _build_tutorial_json_prompt(
             "answer in the question).\n"
         )
     prompt += (
+        "\nDo NOT repeat the same audience-framing closing sentence across "
+        "content sections (e.g. 'For students...' or 'This is an important "
+        "distinction for students'); vary how each section closes.\n"
         "\nDo NOT add causal attributions, motivations, or explanations (e.g. "
         "'due to COVID-19 concerns', 'likely because of') that the source "
         "entries do not explicitly state. Only restate causes actually present "
@@ -913,6 +916,9 @@ def _build_tutorial_markdown_prompt(
             "answer inside a question.\n"
         )
     prompt += (
+        "\nDo NOT repeat the same audience-framing closing sentence across "
+        "content sections (e.g. 'For students...' or 'This is an important "
+        "distinction for students'); vary how each section closes.\n"
         "\nDo NOT add causal attributions, motivations, or explanations (e.g. "
         "'due to COVID-19 concerns', 'likely because of') that the source "
         "entries do not explicitly state. Only restate causes actually present "
@@ -1929,6 +1935,78 @@ def _align_further_reading(
     return out
 
 
+def _tutorial_closer_frame(sentence: str) -> str | None:
+    """Return the repeated audience-framing frame of *sentence*, else ``None``.
+
+    Issue #1258: consecutive tutorial sections ended with the same
+    instructional frame ("For students...", "This is an important distinction
+    for students").  All student-framing variants share one frame so a mixed
+    set of paraphrases ("For students...", "helps students see...", "important
+    distinction for students") is still de-duplicated to a single occurrence.
+    """
+    lowered = sentence.strip().lower()
+    if len(lowered) < 10:
+        return None
+    if "important distinction for students" in lowered:
+        return "student_audience"
+    if lowered.startswith("for students"):
+        return "student_audience"
+    if re.search(r"\bhelps? students?\b", lowered):
+        return "student_audience"
+    if re.search(r"\bfor (?:the )?students?\b", lowered):
+        return "student_audience"
+    return None
+
+
+def _dedupe_tutorial_closers(content: Any) -> Any:
+    """Drop repeated audience-framing closing sentences across sections (#1258).
+
+    Keeps the first occurrence of each frame; later sections lose only the
+    repeated closing sentence, keeping their remaining prose and paragraph
+    breaks.  Deterministic, tutorial-only.
+    """
+    if not isinstance(content, list):
+        return content
+    seen: set[str] = set()
+    changed = False
+    result: list[Any] = []
+    for section in content:
+        if not isinstance(section, dict):
+            result.append(section)
+            continue
+        body = section.get("body")
+        if not isinstance(body, str) or not body.strip():
+            result.append(section)
+            continue
+        new_paragraphs: list[str] = []
+        for paragraph in re.split(r"\n\s*\n", body):
+            if not paragraph.strip():
+                continue
+            sentences = [
+                sentence
+                for sentence in re.split(r"(?<=[.!?])\s+", paragraph.strip())
+                if sentence.strip()
+            ]
+            kept: list[str] = []
+            for sentence in sentences:
+                frame = _tutorial_closer_frame(sentence)
+                if frame is not None:
+                    if frame in seen:
+                        changed = True
+                        continue
+                    seen.add(frame)
+                kept.append(sentence)
+            if kept:
+                new_paragraphs.append(" ".join(kept))
+        new_body = "\n\n".join(new_paragraphs).strip()
+        if new_body != body:
+            changed = True
+            result.append({**section, "body": new_body})
+        else:
+            result.append(section)
+    return result if changed else content
+
+
 def _ensure_tutorial_complete(
     llm_result: dict[str, Any],
     domain: str,
@@ -2014,7 +2092,7 @@ def _ensure_tutorial_complete(
     # Content actually covers (a 333-entry domain previously rendered 333
     # exercises for a 10-entry lesson, including entries whose Content said
     # they carried no substantive detail).
-    final_content = llm_result.get("content") or content
+    final_content = _dedupe_tutorial_closers(llm_result.get("content") or content)
     covered_entries = _content_covered_entries(final_content, entries)
     if len(covered_entries) != len(entries):
         _, _, exercises, _ = _entry_derived_sections(

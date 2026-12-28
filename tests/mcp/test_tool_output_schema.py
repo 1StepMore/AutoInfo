@@ -56,7 +56,13 @@ class TestEnvelopeRuntimeConformance:
         body = json.loads(out[0][0].text)
         assert body["success"] is False
         assert set(body.keys()) == {"success", "error"}
-        assert set(body["error"].keys()) == {"code", "message", "actionable"}
+        assert set(body["error"].keys()) == {
+            "code",
+            "message",
+            "actionable",
+            "fix_hint",
+            "retryable",
+        }
 
 
 class TestDecorationStillRuns:

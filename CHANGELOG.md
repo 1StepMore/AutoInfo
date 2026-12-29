@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.1](https://github.com/1StepMore/AutoInfo/compare/v1.46.0...v1.46.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **output:** blind8 residuals — tutorial literals, extraction language rule, dangling-tail check ([#1270](https://github.com/1StepMore/AutoInfo/issues/1270)) ([#1271](https://github.com/1StepMore/AutoInfo/issues/1271)) ([0f79041](https://github.com/1StepMore/AutoInfo/commit/0f790413a108fd57f590443b5e96aead1b068ce4))
+
 ## [1.46.0](https://github.com/1StepMore/AutoInfo/compare/v1.45.0...v1.46.0) (2026-12-29)
 
 

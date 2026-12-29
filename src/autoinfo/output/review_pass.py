@@ -78,6 +78,24 @@ def _parse_issue_list(raw: str) -> list[dict[str, Any]] | None:
     return [item for item in issues if isinstance(item, dict)]
 
 
+_NUMBER_RE = re.compile(r"\d+")
+_URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
+_LEAK_PHRASES = ("placeholder", "remove this", "todo", "replace with actual")
+
+
+def _replacement_block_reason(quote: str, replacement: str) -> str | None:
+    """Return a reason when *replacement* is not a safe mechanical fix."""
+    if _NUMBER_RE.findall(quote) != _NUMBER_RE.findall(replacement):
+        return "numeric set changed"
+    if set(_URL_RE.findall(quote)) != set(_URL_RE.findall(replacement)):
+        return "URL set changed"
+    lowered = replacement.lower()
+    for phrase in _LEAK_PHRASES:
+        if phrase in lowered:
+            return f"replacement contains placeholder/instruction phrase {phrase!r}"
+    return None
+
+
 _ENTRY_HEADING_RE = re.compile(r"^(?:###|##)\s", re.MULTILINE)
 _PARA_SPLIT_RE = re.compile(r"(\n\s*\n)")
 _MAX_CHUNK_CHARS = 6000
@@ -252,6 +270,12 @@ def review_and_repair(
                     )
                     continue
                 if quote == replacement:
+                    continue
+                blocked = _replacement_block_reason(quote, replacement)
+                if blocked is not None:
+                    round_skipped.append(
+                        f"review replacement rejected ({blocked}): {problem} | quote={quote!r}"
+                    )
                     continue
                 updated = updated.replace(quote, replacement, 1)
                 changed = True

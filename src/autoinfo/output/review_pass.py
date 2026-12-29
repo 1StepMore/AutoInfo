@@ -22,14 +22,34 @@ from autoinfo.prompts import render_prompt
 logger = logging.getLogger("autoinfo.output")
 
 
+def _message_content(message: Any) -> Any:
+    if isinstance(message, dict):
+        return message.get("content")
+    return getattr(message, "content", None)
+
+
 def _response_text(response: Any) -> str | None:
     content = getattr(response, "content", None)
+    if content is None and not isinstance(response, str):
+        choices = getattr(response, "choices", None)
+        if choices is None and isinstance(response, dict):
+            choices = response.get("choices")
+        if isinstance(choices, dict):
+            choices = [choices]
+        if isinstance(choices, (list, tuple)) and choices:
+            first = choices[0]
+            if isinstance(first, dict):
+                message = first.get("message")
+            else:
+                message = getattr(first, "message", None)
+            content = _message_content(message)
     if content is None:
         content = response
     if isinstance(content, str):
         return content
     if isinstance(content, dict):
         return json.dumps(content)
+    logger.debug("Review response has no extractable text (type=%s)", type(response).__name__)
     return None
 
 
@@ -158,8 +178,12 @@ def _ask_reviewer(
     )
     raw = _response_text(response)
     if raw is None:
+        logger.warning("Content review returned no extractable text; skipping chunk")
         return None
-    return _parse_issue_list(raw)
+    parsed = _parse_issue_list(raw)
+    if parsed is None:
+        logger.warning("Content review response was not parseable issue JSON; skipping chunk")
+    return parsed
 
 
 def review_and_repair(

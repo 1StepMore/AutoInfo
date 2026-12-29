@@ -7,6 +7,7 @@ from typing import Any
 
 from autoinfo.output.content_checks import ContentIssue, deterministic_issues
 from autoinfo.output.review_pass import (
+    _response_text,
     _split_chunks,
     _split_long_block,
     infer_language,
@@ -63,6 +64,34 @@ def test_untranslated_single_sentence_summary() -> None:
     assert not any(
         i.kind == "untranslated"
         for i in deterministic_issues(meta, product_type="DIGEST", language="pt")
+    )
+
+    summary_line = (
+        "**Summary**: The article is a brief note on the market outlook for this year."
+    )
+    issues = deterministic_issues(summary_line, product_type="DIGEST", language="pt")
+    assert any(
+        i.kind == "untranslated" and i.quote.startswith("The article is a brief note")
+        for i in issues
+    )
+
+
+def test_further_reading_requires_source() -> None:
+    missing = (
+        "## Further Reading\n"
+        "- *The Disneylands* by Walt Disney (original essays on park design philosophy)\n"
+    )
+    issues = deterministic_issues(missing, product_type="REPORT")
+    assert any(i.kind == "further_reading_no_source" for i in issues)
+
+    sourced = (
+        "## Further Reading\n"
+        "- *The Disneylands* — https://example.com/disneylands\n"
+        "- Theme park design (Source: https://example.com/design)\n"
+    )
+    assert not any(
+        i.kind == "further_reading_no_source"
+        for i in deterministic_issues(sourced, product_type="REPORT")
     )
 
 
@@ -209,6 +238,50 @@ def test_cross_item_url_positive_and_negative() -> None:
 
 def _reply(issues: list[dict[str, str]]) -> str:
     return json.dumps({"issues": issues})
+
+
+class _FakeMessage:
+    def __init__(self, content: str) -> None:
+        self.content = content
+
+
+class _FakeChoice:
+    def __init__(self, content: str) -> None:
+        self.message = _FakeMessage(content)
+
+
+class _FakeModelResponse:
+    def __init__(self, content: str) -> None:
+        self.choices = [_FakeChoice(content)]
+
+
+def test_response_text_handles_litellm_model_response() -> None:
+    raw = '{"issues": []}'
+    assert _response_text(_FakeModelResponse(raw)) == raw
+    dict_form = {"choices": [{"message": {"content": raw}}]}
+    assert _response_text(dict_form) == raw
+
+
+def test_review_rewrites_with_model_response_shape(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    calls: list[Any] = []
+
+    def fake_call(messages: Any, **kwargs: Any) -> Any:
+        calls.append(messages)
+        if len(calls) == 1:
+            payload = _reply(
+                [{"quote": "TODO", "problem": "placeholder", "replacement": "feito"}]
+            )
+            return _FakeModelResponse(payload)
+        return _FakeModelResponse(_reply([]))
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fake_call)
+    text = "Resumo com TODO no final."
+    repaired, unresolved = review_and_repair(text, product_type="DIGEST", language="pt")
+    assert "feito" in repaired
+    assert "TODO" not in repaired
+    assert unresolved == []
+    assert len(calls) == 2
 
 
 def test_review_repairs_issue_and_returns_clean(monkeypatch: Any) -> None:

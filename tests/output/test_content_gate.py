@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from autoinfo.output.content_checks import deterministic_issues
-from autoinfo.output.review_pass import review_and_repair
+from autoinfo.output.review_pass import infer_language, review_and_repair
 
 
 def _kinds(text: str, *, product_type: str = "DIGEST", language: str = "") -> list[str]:
@@ -55,6 +55,18 @@ def test_fragment_positive_and_negative() -> None:
 
     clean = "- A empresa anunciou um novo produto para o mercado hoje."
     assert "fragment" not in _kinds(clean)
+
+
+def test_fragment_ignores_metadata_urls_and_headings() -> None:
+    meta = "**Domain**: Portuguese Learning\n**Period**: 2026\n**Generated**: today"
+    url_line = "- **标题** — https://example.com/article"
+    heading = "### 标题 de seção"
+    assert "fragment" not in _kinds(meta)
+    assert "fragment" not in _kinds(url_line)
+    assert "fragment" not in _kinds(heading)
+
+    fragment = "acredita ter abatido os rivais no campeonato regional"
+    assert "fragment" in _kinds(fragment)
 
 
 def test_duplicate_question_positive_and_negative() -> None:
@@ -186,6 +198,40 @@ def test_gate_content_gate_env_off_disables_review(monkeypatch: Any) -> None:
         text, "markdown", [], {}, "DIGEST", delivery_gate_configs=None
     )
     assert out.output == text
+
+
+def test_review_chunks_entries(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    prompts: list[str] = []
+
+    def fake_call(messages: Any, **kwargs: Any) -> str:
+        prompts.append(messages[0]["content"])
+        return _reply([])
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fake_call)
+    text = (
+        "### Entrada A\nA empresa anunciou um novo produto.\n\n"
+        "### Entrada B\nO mercado reagiu ao lançamento.\n\n"
+        "### Entrada C\nOs clientes pediram mais detalhes.\n"
+    )
+    review_and_repair(text, product_type="DIGEST", language="pt", max_rounds=1)
+    assert len(prompts) >= 2
+    assert all(len(p) < 12000 for p in prompts)
+
+
+def test_infer_language_pt_and_en() -> None:
+    pt = (
+        "A empresa anunciou um novo produto para o mercado.\n\n"
+        "Os clientes ficaram satisfeitos com a novidade.\n\n"
+        "O lançamento será feito na próxima semana."
+    )
+    en = (
+        "The company announced a new product for the market.\n\n"
+        "The customers were happy with that news.\n\n"
+        "The launch will happen and it is ready for them."
+    )
+    assert infer_language(pt) == "pt"
+    assert infer_language(en) == "en"
 
 
 def test_review_without_key_returns_original(monkeypatch: Any) -> None:

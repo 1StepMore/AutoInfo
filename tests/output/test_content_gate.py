@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 from typing import Any
+from unittest.mock import MagicMock
 
+from autoinfo.output import generate_digest
 from autoinfo.output.content_checks import ContentIssue, deterministic_issues
 from autoinfo.output.review_pass import (
     _response_text,
@@ -487,4 +490,60 @@ def test_review_skips_issue_without_quote(monkeypatch: Any) -> None:
     )
     assert repaired == text
     assert unresolved
+
+
+def test_generate_digest_runs_content_gate_when_config_none(monkeypatch: Any) -> None:
+    monkeypatch.delenv("AUTOINFO_CONTENT_GATE", raising=False)
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    monkeypatch.setattr(
+        "autoinfo.output._resolve_delivery_gate_configs", lambda domain, configs: None
+    )
+    monkeypatch.setattr(
+        "autoinfo.output._call_llm_for_digest",
+        lambda prompt, **kwargs: {
+            "executive_summary": "Resumo substantivo do período para o teste.",
+            "key_findings": [
+                {"topic": "Destaque", "detail": "Resumo com TODO no final."}
+            ],
+            "trends": ["Tendência do período."],
+            "recommendations": ["Revisar os destaques do período."],
+        },
+    )
+    mock_store = MagicMock()
+    mock_store.list_entries.return_value = [
+        {
+            "entry_id": "e-1",
+            "title": "Sample entry",
+            "language": "pt",
+            "domain": "test-domain",
+            "tier": "01-Raw",
+            "source_url": "https://example.com/a",
+            "source_type": "rss",
+            "source_platform": "rss",
+            "collected_at": (date.today() - timedelta(days=1)).isoformat(),
+            "summary": "Resumo substantivo da entrada para o teste.",
+            "tags": "[]",
+            "quality_tier": 1,
+            "relevance_score": 90.0,
+            "dedup_status": "unique",
+            "file_path": "",
+        }
+    ]
+    monkeypatch.setattr("autoinfo.output.KBStore", lambda: mock_store)
+
+    def fake_call(messages: Any, **kwargs: Any) -> Any:
+        prompt = messages[0]["content"]
+        if "TODO" in prompt:
+            return _FakeModelResponse(
+                _reply([{"quote": "TODO", "problem": "placeholder", "replacement": "feito"}])
+            )
+        return _FakeModelResponse(_reply([]))
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fake_call)
+
+    result = generate_digest(domain="test-domain", period="weekly", format="markdown")
+
+    assert isinstance(result, str)
+    assert "feito" in result
+    assert "TODO" not in result
 

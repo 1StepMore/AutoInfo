@@ -34,6 +34,13 @@ from autoinfo.output import (
 )
 from tests._freshness import fresh_date
 
+
+@pytest.fixture(autouse=True)
+def _disable_content_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Digest unit tests stub the LLM seam; keep the real content gate out of the way (#1279)."""
+    monkeypatch.setenv("AUTOINFO_CONTENT_GATE", "0")
+
+
 # ---------------------------------------------------------------------------
 # Sample entry data
 # ---------------------------------------------------------------------------

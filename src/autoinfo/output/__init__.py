@@ -81,6 +81,7 @@ from autoinfo.output.gates import _MIN_PRODUCT_HEADINGS as _MIN_PRODUCT_HEADINGS
 from autoinfo.output.gates import _MIN_SUBSTANTIVE_SUMMARY_CHARS as _MIN_SUBSTANTIVE_SUMMARY_CHARS
 from autoinfo.output.gates import _PRODUCT_JUDGE_ENABLED as _PRODUCT_JUDGE_ENABLED
 from autoinfo.output.gates import _SYNTHETIC_ENTRY_MARKERS as _SYNTHETIC_ENTRY_MARKERS
+from autoinfo.output.gates import _apply_content_gate as _apply_content_gate
 from autoinfo.output.gates import _apply_delivery_gates as _apply_delivery_gates
 from autoinfo.output.gates import _apply_min_content_guard as _apply_min_content_guard
 from autoinfo.output.gates import _build_product_judge_prompt as _build_product_judge_prompt
@@ -4389,6 +4390,9 @@ def generate_digest(
         )
         return result
 
+    rendered, _content_warnings = _apply_content_gate(
+        rendered, format, product_type, context, llm_config
+    )
     if user_id:
         _try_notify_content_ready(
             user_id=user_id,
@@ -4768,6 +4772,9 @@ def generate_report(
                 delivery_gate_configs=delivery_gate_configs,
             )
             return _apply_min_content_guard(result, [], product_type)
+        rendered, _content_warnings = _apply_content_gate(
+            rendered, format, product_type, {}, llm_config
+        )
         return rendered
 
     # -- Build reference list from entries --------------------------------
@@ -5447,6 +5454,9 @@ def generate_report(
         )
         return result
 
+    rendered, _content_warnings = _apply_content_gate(
+        rendered, format, product_type, report_context, llm_config
+    )
     if user_id:
         _try_notify_content_ready(
             user_id=user_id,

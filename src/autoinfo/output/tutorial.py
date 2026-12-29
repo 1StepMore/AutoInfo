@@ -105,6 +105,7 @@ def generate_tutorial(
     from autoinfo.output.entries import _resolve_effective_language as _resolve_effective_language
     from autoinfo.output.entries import _resolve_gloss_language as _resolve_gloss_language
     from autoinfo.output.entries import _try_notify_content_ready as _try_notify_content_ready
+    from autoinfo.output.gates import _apply_content_gate as _apply_content_gate
     from autoinfo.output.gates import _apply_delivery_gates as _apply_delivery_gates
     from autoinfo.output.gates import _apply_min_content_guard as _apply_min_content_guard
     from autoinfo.output.gates import (
@@ -234,6 +235,9 @@ def generate_tutorial(
                 llm_config=llm_config,
             )
             return _apply_min_content_guard(result, [], "tutorial")
+        empty_md, _content_warnings = _apply_content_gate(
+            empty_md, format, "tutorial", {}, llm_config
+        )
         return empty_md
 
     # -- Build LLM prompt with audience adaptation ------------------------
@@ -426,6 +430,9 @@ def generate_tutorial(
         )
         return result
 
+    rendered_tutorial, _content_warnings = _apply_content_gate(
+        rendered_tutorial, format, "tutorial", context, llm_config
+    )
     _fire_agent_notification("new_tutorial", rendered_tutorial, product_id=f"{domain}-tutorial")
     return rendered_tutorial
 

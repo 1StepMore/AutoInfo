@@ -58,6 +58,80 @@ def _parse_issue_list(raw: str) -> list[dict[str, Any]] | None:
     return [item for item in issues if isinstance(item, dict)]
 
 
+_ENTRY_HEADING_RE = re.compile(r"^(?:###|##)\s", re.MULTILINE)
+_PARA_SPLIT_RE = re.compile(r"(\n\s*\n)")
+_MAX_CHUNK_CHARS = 6000
+_MAX_CHUNKS_PER_ROUND = 12
+
+_PT_WORDS = frozenset(
+    {"de", "do", "da", "dos", "das", "não", "nao", "para", "que", "em",
+     "com", "por", "uma", "um", "os", "as", "ao", "aos", "se", "mais"}
+)
+_EN_WORDS = frozenset(
+    {"the", "of", "and", "that", "is", "for", "with", "to", "in",
+     "are", "was", "were", "this", "these", "on", "at", "by"}
+)
+
+
+def _split_long_block(block: str, max_chars: int) -> list[str]:
+    if len(block) <= max_chars:
+        return [block]
+    pieces = _PARA_SPLIT_RE.split(block)
+    chunks: list[str] = []
+    cur = ""
+    for piece in pieces:
+        if not piece:
+            continue
+        while len(piece) > max_chars:
+            if cur:
+                chunks.append(cur)
+                cur = ""
+            chunks.append(piece[:max_chars])
+            piece = piece[max_chars:]
+        if cur and len(cur) + len(piece) > max_chars:
+            chunks.append(cur)
+            cur = ""
+        cur += piece
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _split_chunks(text: str, max_chars: int = _MAX_CHUNK_CHARS) -> list[str]:
+    if not text:
+        return []
+    starts = [m.start() for m in _ENTRY_HEADING_RE.finditer(text)]
+    if not starts:
+        blocks = [text]
+    else:
+        blocks = []
+        if starts[0] > 0:
+            blocks.append(text[: starts[0]])
+        for idx, start in enumerate(starts):
+            end = starts[idx + 1] if idx + 1 < len(starts) else len(text)
+            blocks.append(text[start:end])
+    chunks: list[str] = []
+    for block in blocks:
+        chunks.extend(_split_long_block(block, max_chars))
+    return chunks
+
+
+def infer_language(text: str) -> str:
+    """Best-effort language inference from the first 2000 characters."""
+    sample = text[:2000].lower()
+    cjk = sum(1 for ch in sample if "\u4e00" <= ch <= "\u9fff")
+    if cjk >= 5:
+        return "zh"
+    words = re.findall(r"[a-z\u00c0-\u00ff]+", sample)
+    if not words:
+        return ""
+    pt_count = sum(1 for w in words if w in _PT_WORDS)
+    en_count = sum(1 for w in words if w in _EN_WORDS)
+    if pt_count == 0 and en_count == 0:
+        return ""
+    return "pt" if pt_count >= en_count else "en"
+
+
 def _describe_issue(issue: ContentIssue) -> str:
     quote = issue.quote if len(issue.quote) <= 120 else issue.quote[:120] + "…"
     return f"{issue.kind}: {issue.detail} | quote={quote!r}"
@@ -105,37 +179,63 @@ def review_and_repair(
     if not _llm_key_available(llm_config):
         return text, []
 
+    if not language:
+        language = infer_language(text)
+
     current = text
     skipped: list[str] = []
     for _ in range(max_rounds):
-        try:
-            listed = _ask_reviewer(
-                current, product_type, language, llm_config, call_with_fallback
-            )
-        except Exception:
-            logger.debug("Content review skipped (fail-open)", exc_info=True)
-            break
-        if listed is None:
-            break
+        chunks = _split_chunks(current)
+        issues = deterministic_issues(
+            current, product_type=product_type, language=language
+        )
+        hit: set[int] = set()
+        for issue in issues:
+            if not issue.quote:
+                continue
+            for idx, chunk in enumerate(chunks):
+                if issue.quote in chunk:
+                    hit.add(idx)
+                    break
+        order = sorted(range(len(chunks)), key=lambda i: (0 if i in hit else 1, i))
+        selected = order[:_MAX_CHUNKS_PER_ROUND]
 
         changed = False
         round_skipped: list[str] = []
-        for item in listed:
-            quote = item.get("quote")
-            replacement = item.get("replacement")
-            problem = str(item.get("problem") or "issue")
-            if not isinstance(quote, str) or not quote or not isinstance(replacement, str):
+        had_response = False
+        for idx in selected:
+            chunk = chunks[idx]
+            try:
+                listed = _ask_reviewer(
+                    chunk, product_type, language, llm_config, call_with_fallback
+                )
+            except Exception:
+                logger.debug("Content review skipped (fail-open)", exc_info=True)
                 continue
-            if quote not in current:
-                round_skipped.append(f"review quote not found: {problem} | quote={quote!r}")
+            if listed is None:
                 continue
-            if quote == replacement:
-                continue
-            current = current.replace(quote, replacement, 1)
-            changed = True
+            had_response = True
+            updated = chunk
+            for item in listed:
+                quote = item.get("quote")
+                replacement = item.get("replacement")
+                problem = str(item.get("problem") or "issue")
+                if not isinstance(quote, str) or not quote or not isinstance(replacement, str):
+                    continue
+                if quote not in updated:
+                    round_skipped.append(
+                        f"review quote not found: {problem} | quote={quote!r}"
+                    )
+                    continue
+                if quote == replacement:
+                    continue
+                updated = updated.replace(quote, replacement, 1)
+                changed = True
+            chunks[idx] = updated
 
+        current = "".join(chunks)
         skipped.extend(round_skipped)
-        if not changed:
+        if not had_response or not changed:
             break
 
     unresolved: list[str] = []

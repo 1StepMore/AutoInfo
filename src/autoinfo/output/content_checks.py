@@ -54,7 +54,13 @@ _LATIN_WORD = re.compile(r"[A-Za-z']+")
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _FENCE_RE = re.compile(r"^\s*```")
 _LIST_PREFIX_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+_META_LINE_RE = re.compile(r"^\*\*[^*]+\*\*\s*[:：]")
+_NON_WORD_PUNCT_RE = re.compile(r"[^\w\s]")
 _TERMINAL_CHARS = "。！？.!?…:："
+
+
+def _significant_length(text: str) -> int:
+    return len(_NON_WORD_PUNCT_RE.sub("", text))
 
 
 def _placeholder_issues(text: str) -> list[ContentIssue]:
@@ -139,12 +145,16 @@ def _fragment_issues(text: str) -> list[ContentIssue]:
             continue
         if line.startswith("|") or re.fullmatch(r"[-*_]{3,}", line):
             continue
+        if _META_LINE_RE.match(line):
+            continue
+        if "http://" in line or "https://" in line:
+            continue
         item = _strip_item_prefix(line)
         if not item or item.lower().startswith(("http://", "https://")):
             continue
         if item.startswith("[") and "](" in item:
             continue
-        if len(item) < 15:
+        if _significant_length(item) < 25:
             continue
         if item[0].isascii() and item[0].islower() and not _has_separator_early(item):
             quote = item if len(item) <= 160 else item[:160]

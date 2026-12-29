@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.3](https://github.com/1StepMore/AutoInfo/compare/v1.46.2...v1.46.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **output:** revive review_pass response parsing, Summary untranslated, further-reading sources ([#1276](https://github.com/1StepMore/AutoInfo/issues/1276)) ([#1277](https://github.com/1StepMore/AutoInfo/issues/1277)) ([556cb0f](https://github.com/1StepMore/AutoInfo/commit/556cb0f9da61f01180917be97c13e7f6c5912a7c))
+
 ## [1.46.2](https://github.com/1StepMore/AutoInfo/compare/v1.46.1...v1.46.2) (2026-12-29)
 
 

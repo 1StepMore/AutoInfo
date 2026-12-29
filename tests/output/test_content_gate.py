@@ -5,8 +5,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from autoinfo.output.content_checks import deterministic_issues
-from autoinfo.output.review_pass import infer_language, review_and_repair
+from autoinfo.output.content_checks import ContentIssue, deterministic_issues
+from autoinfo.output.review_pass import (
+    _split_chunks,
+    _split_long_block,
+    infer_language,
+    review_and_repair,
+)
 
 
 def _kinds(text: str, *, product_type: str = "DIGEST", language: str = "") -> list[str]:
@@ -243,3 +248,68 @@ def test_review_without_key_returns_original(monkeypatch: Any) -> None:
     monkeypatch.setattr("autoinfo.output.call_with_fallback", fail_if_called)
     text = "Resumo com TODO."
     assert review_and_repair(text, product_type="DIGEST", language="pt") == (text, [])
+
+
+def test_split_long_block_returns_short_block_unchanged() -> None:
+    assert _split_long_block("short", 10) == ["short"]
+
+
+def test_split_long_block_splits_paragraphs_at_boundary() -> None:
+    block = "abcdefghij\n\nklmnopqrst"
+    chunks = _split_long_block(block, 10)
+    assert chunks == ["abcdefghij", "\n\n", "klmnopqrst"]
+    assert "".join(chunks) == block
+
+
+def test_split_long_block_hard_cuts_single_long_paragraph() -> None:
+    block = "x" * 25
+    chunks = _split_long_block(block, 10)
+    assert chunks == ["xxxxxxxxxx", "xxxxxxxxxx", "xxxxx"]
+    assert "".join(chunks) == block
+
+
+def test_split_chunks_empty_and_text_without_headings() -> None:
+    assert _split_chunks("") == []
+    plain = "Texto sem titulo.\n\nOutro paragrafo."
+    assert _split_chunks(plain) == [plain]
+
+
+def test_split_chunks_keeps_preamble_before_first_heading() -> None:
+    text = "Preamble line\n\n### Entrada A\nConteudo.\n\n### Entrada B\nMais."
+    chunks = _split_chunks(text)
+    assert chunks[0] == "Preamble line\n\n"
+    assert chunks[1].startswith("### Entrada A")
+    assert chunks[2].startswith("### Entrada B")
+    assert "".join(chunks) == text
+
+
+def test_infer_language_chinese_and_no_letters() -> None:
+    assert infer_language("这是一个中文测试内容") == "zh"
+    assert infer_language("12345 !!!") == ""
+
+
+def test_review_max_rounds_zero_returns_original(monkeypatch: Any) -> None:
+    def fail_if_called(*args: Any, **kwargs: Any) -> str:
+        raise AssertionError("LLM must not be called when max_rounds <= 0")
+
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", fail_if_called)
+    text = "Resumo com TODO."
+    assert review_and_repair(
+        text, product_type="DIGEST", language="pt", max_rounds=0
+    ) == (text, [])
+
+
+def test_review_skips_issue_without_quote(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    monkeypatch.setattr("autoinfo.output.call_with_fallback", lambda messages, **kw: _reply([]))
+    monkeypatch.setattr(
+        "autoinfo.output.review_pass.deterministic_issues",
+        lambda text, **kw: [ContentIssue(kind="placeholder", detail="d", quote="")],
+    )
+    text = "Resumo sem marcador."
+    repaired, unresolved = review_and_repair(
+        text, product_type="DIGEST", language="pt", max_rounds=1
+    )
+    assert repaired == text
+    assert unresolved
+

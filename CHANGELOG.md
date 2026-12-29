@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.4](https://github.com/1StepMore/AutoInfo/compare/v1.46.3...v1.46.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **output:** run content gate even when delivery_gate_configs is None ([#1279](https://github.com/1StepMore/AutoInfo/issues/1279)) ([#1280](https://github.com/1StepMore/AutoInfo/issues/1280)) ([3d69aa4](https://github.com/1StepMore/AutoInfo/commit/3d69aa41904e72e11a37736170b84655abf6e471))
+
 ## [1.46.3](https://github.com/1StepMore/AutoInfo/compare/v1.46.2...v1.46.3) (2026-12-29)
 
 

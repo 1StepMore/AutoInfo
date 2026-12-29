@@ -291,7 +291,10 @@ _PINNED_RENDERS: dict[str, str] = {
         "- 事实与条目标题对不上\n"
         "- 重复（重复的题干、段落或小标题）\n"
         "- 跨节名称必须与正文一致（不得出现 Disneylands 式的变形）\n"
-        "- 已过期的日期/期限不得出现在建议里\n\n"
+        "- 已过期的日期/期限不得出现在建议里\n"
+        "- 分点承诺必须写齐（如写了 two… First 就必须有 Second）\n"
+        "- 不得出现 available entry summaries 这类流程元话语\n"
+        "- 行动项要写出时间/截止\n\n"
         "只输出 JSON，不要任何解释或代码块，格式：\n"
         '{"issues":[{"quote":"原文逐字片段（≤120字符，必须能在正文里原样找到）",'
         '"problem":"问题","replacement":"改成什么（与 quote 同长度量级）"}]}\n\n'

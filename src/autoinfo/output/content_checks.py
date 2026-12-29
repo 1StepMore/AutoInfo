@@ -127,11 +127,18 @@ def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
         line = raw_line.strip()
         if not line or len(line) < 40:
             continue
-        if _HEADING_RE.match(line) or _META_LINE_RE.match(line):
+        if _HEADING_RE.match(line):
             continue
+        meta_text: str | None = None
+        if _META_LINE_RE.match(line):
+            meta_match = _META_KEY_RE.match(line)
+            label = meta_match.group(1).strip().lower() if meta_match else ""
+            if not label.startswith(_META_TEXT_PREFIXES):
+                continue
+            meta_text = meta_match.group(2).strip() if meta_match else ""
         if "http://" in line or "https://" in line:
             continue
-        item = _strip_item_prefix(line)
+        item = meta_text if meta_text is not None else _strip_item_prefix(line)
         if not item or len(item) < 40:
             continue
         sentences = [s.strip() for s in _SENTENCE_SPLIT.split(item) if s.strip()]
@@ -450,6 +457,53 @@ def _reference_missing_issues(text: str) -> list[ContentIssue]:
     return issues
 
 
+_FURTHER_READING_HEADING = "further reading"
+_FURTHER_SOURCE_CITATION_RE = re.compile(
+    r"[（(]\s*(?:source|来源|出处|引自|参考)\s*[:：][^)）]*[)）]",
+    re.IGNORECASE,
+)
+
+
+def _further_reading_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    in_section = False
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        h2 = _EXEC_SECTION_RE.match(line)
+        if h2:
+            in_section = (
+                _normalize_question(h2.group(1).strip())
+                == _normalize_question(_FURTHER_READING_HEADING)
+            )
+            continue
+        if not in_section or not _LIST_PREFIX_RE.match(line):
+            continue
+        item = _strip_item_prefix(line)
+        if not item:
+            continue
+        if (
+            "http://" in line
+            or "https://" in line
+            or _FURTHER_SOURCE_CITATION_RE.search(line)
+        ):
+            continue
+        quote = line if len(line) <= 160 else line[:160]
+        issues.append(
+            ContentIssue(
+                "further_reading_no_source",
+                "Further Reading bullet carries no URL or parenthesized source",
+                quote,
+            )
+        )
+    return issues
+
+
 def deterministic_issues(
     text: str, *, product_type: str, language: str = ""
 ) -> list[ContentIssue]:
@@ -465,4 +519,5 @@ def deterministic_issues(
     issues.extend(_reference_missing_issues(text))
     issues.extend(_duplicate_question_issues(text, product_type))
     issues.extend(_cross_item_url_issues(text))
+    issues.extend(_further_reading_issues(text))
     return issues

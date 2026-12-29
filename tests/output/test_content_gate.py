@@ -25,12 +25,37 @@ def _kinds(text: str, *, product_type: str = "DIGEST", language: str = "") -> li
 def test_placeholder_positive_and_negative() -> None:
     text = "Resumo com TODO, um bloco Lorem ipsum e token {{ title }} e {name}."
     issues = deterministic_issues(text, product_type="DIGEST")
-    assert issues and all(i.kind == "placeholder" for i in issues)
+    assert any(i.kind == "placeholder" for i in issues)
     assert any("TODO" in i.quote for i in issues)
     assert any("{{ title }}" in i.quote for i in issues)
+    assert any(i.kind == "placeholder_leak" for i in issues)
 
     clean = "A empresa anunciou hoje um novo produto para o mercado europeu."
     assert deterministic_issues(clean, product_type="DIGEST") == []
+
+
+def test_placeholder_leak_detects_reviewer_instructions() -> None:
+    leaked = (
+        "**Summary**: Remove this placeholder entirely before publishing; "
+        "replace with actual substantive summary points.\n"
+        "TODO: finish this section.\n"
+        "Um bloco de placeholder e outro Lorem ipsum.\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(leaked, product_type="DIGEST")
+        if i.kind == "placeholder_leak"
+    ]
+    assert len(issues) == 3
+    assert any("Remove this placeholder" in i.quote for i in issues)
+    assert any("TODO:" in i.quote for i in issues)
+    assert any("Lorem ipsum" in i.quote for i in issues)
+
+    clean = "O resumo descreve os pontos principais da notícia."
+    assert not any(
+        i.kind == "placeholder_leak"
+        for i in deterministic_issues(clean, product_type="DIGEST")
+    )
 
 
 def test_untranslated_positive_and_negative() -> None:
@@ -76,6 +101,35 @@ def test_untranslated_single_sentence_summary() -> None:
     assert any(
         i.kind == "untranslated" and i.quote.startswith("The article is a brief note")
         for i in issues
+    )
+
+
+def test_untranslated_multi_sentence_and_low_stopword_summaries() -> None:
+    two_sentence = (
+        "**Summary**: The article is a brief note by Alberto Gonçalves recalling "
+        "details of Clint Eastwood's career on the day of the film star's death. "
+        "It is a cultural retrospective rather than a medical or scientific piece."
+    )
+    assert any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(two_sentence, product_type="DIGEST", language="pt")
+    )
+    lufthansa = (
+        "**Summary**: Lufthansa group airlines suspended overflights airspace for "
+        "at least 24 hours as a preventive measure, following a restriction "
+        "established by U.S. authorities."
+    )
+    assert any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(lufthansa, product_type="DIGEST", language="pt")
+    )
+
+
+def test_untranslated_does_not_flag_portuguese_low_marker_sentence() -> None:
+    pt = "A família anunciou a morte mas não revelou as causas do óbito."
+    assert not any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(pt, product_type="DIGEST", language="pt")
     )
 
 
@@ -322,6 +376,72 @@ def test_review_is_bounded_to_two_rounds(monkeypatch: Any) -> None:
     assert calls == 2
     assert unresolved
     assert "TODO" in repaired or "TBD" in repaired
+
+
+def test_review_guard_rejects_numeric_and_url_edits(monkeypatch: Any) -> None:
+    from autoinfo.output.review_pass import _replacement_block_reason
+
+    assert _replacement_block_reason("desde 2016", "desde 2015") == "numeric set changed"
+    assert _replacement_block_reason(
+        "veja https://example.com/2026/12/a", "veja https://example.com/2026/12/b"
+    ) == "URL set changed"
+    assert _replacement_block_reason("sem link", "veja https://example.com/x") == (
+        "URL set changed"
+    )
+    assert _replacement_block_reason(
+        "O preço subiu 10%.", "O preço subiu 10% em Portugal."
+    ) is None
+
+
+def test_review_guard_rejects_placeholder_instructions(monkeypatch: Any) -> None:
+    from autoinfo.output.review_pass import _replacement_block_reason
+
+    for phrase in (
+        "Remove this placeholder entirely.",
+        "replace with actual summary",
+        "TODO: rewrite",
+        "a placeholder was here",
+    ):
+        reason = _replacement_block_reason("texto curto", phrase)
+        assert reason is not None and "placeholder/instruction" in reason
+
+
+def test_review_skips_guarded_replacement_and_keeps_text(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    monkeypatch.setattr(
+        "autoinfo.output.call_with_fallback",
+        lambda messages, **kw: _reply(
+            [{"quote": "desde 2016", "problem": "date", "replacement": "desde 2015"}]
+        ),
+    )
+    text = "**Summary**: Relações rompidas desde 2016."
+    repaired, unresolved = review_and_repair(
+        text, product_type="DIGEST", language="pt", max_rounds=1
+    )
+    assert repaired == text
+    assert any("numeric set changed" in item for item in unresolved)
+
+
+def test_review_skips_placeholder_leak_replacement(monkeypatch: Any) -> None:
+    monkeypatch.setattr("autoinfo.output._llm_key_available", lambda cfg=None: True)
+    monkeypatch.setattr(
+        "autoinfo.output.call_with_fallback",
+        lambda messages, **kw: _reply(
+            [
+                {
+                    "quote": "Resumo antigo.",
+                    "problem": "summary",
+                    "replacement": "Remove this placeholder entirely before publishing.",
+                }
+            ]
+        ),
+    )
+    text = "**Summary**: Resumo antigo."
+    repaired, unresolved = review_and_repair(
+        text, product_type="DIGEST", language="pt", max_rounds=1
+    )
+    assert repaired == text
+    assert any("placeholder/instruction" in item for item in unresolved)
 
 
 def test_review_fails_open_on_error_and_bad_json(monkeypatch: Any) -> None:

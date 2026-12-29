@@ -49,6 +49,22 @@ _EN_STOPWORDS: frozenset[str] = frozenset(
     }
 )
 
+_EN_STOPWORDS_PT: frozenset[str] = frozenset(
+    {
+        "de", "do", "da", "dos", "das", "não", "nao", "para", "que", "em",
+        "com", "por", "uma", "um", "os", "as", "ao", "aos", "se", "mais",
+        "o", "a", "e", "é", "são", "sao", "no", "na", "nos", "nas", "pelo",
+        "pela", "mas", "como", "foi", "ser", "ter", "seu", "sua",
+    }
+)
+
+_PLACEHOLDER_LEAK_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"placeholder", re.IGNORECASE),
+    re.compile(r"remove this", re.IGNORECASE),
+    re.compile(r"TODO:", re.IGNORECASE),
+    re.compile(r"Lorem ipsum", re.IGNORECASE),
+)
+
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 _LATIN_WORD = re.compile(r"[A-Za-z']+")
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
@@ -90,8 +106,34 @@ def _looks_english(sentence: str) -> bool:
     other_alpha = sum(1 for ch in sentence if ch.isalpha() and not ch.isascii())
     if other_alpha > ascii_alpha * 0.15:
         return False
-    stop_ratio = sum(1 for w in words if w in _EN_STOPWORDS) / len(words)
-    return stop_ratio > 0.5
+    en_count = sum(1 for w in words if w in _EN_STOPWORDS)
+    stop_ratio = en_count / len(words)
+    if stop_ratio > 0.5:
+        return True
+    pt_count = sum(1 for w in words if w in _EN_STOPWORDS_PT)
+    return stop_ratio > 0.2 and en_count > pt_count
+
+
+def _placeholder_leak_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        for pattern in _PLACEHOLDER_LEAK_PATTERNS:
+            match = pattern.search(line)
+            if not match:
+                continue
+            quote = line if len(line) <= 160 else line[:160]
+            issues.append(
+                ContentIssue(
+                    "placeholder_leak",
+                    f"placeholder/instruction phrase {match.group(0)!r} in line",
+                    quote,
+                )
+            )
+            break
+    return issues
 
 
 def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
@@ -142,18 +184,19 @@ def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
         if not item or len(item) < 40:
             continue
         sentences = [s.strip() for s in _SENTENCE_SPLIT.split(item) if s.strip()]
-        if len(sentences) != 1:
+        meaningful = [
+            s for s in sentences if len(_LATIN_WORD.findall(s.lower())) >= 3
+        ]
+        if not meaningful or not all(_looks_english(s) for s in meaningful):
             continue
-        sentence = sentences[0]
-        if not _looks_english(sentence):
+        if any(meaningful[0] in quote for quote in reported_quotes):
             continue
-        if any(sentence in quote for quote in reported_quotes):
-            continue
+        quote = sentences[0] if len(sentences) == 1 else item
         issues.append(
             ContentIssue(
                 "untranslated",
-                f"English sentence in {lang} product ({len(sentence)} chars)",
-                sentence,
+                f"English sentence in {lang} product ({len(quote)} chars)",
+                quote,
             )
         )
     return issues
@@ -512,6 +555,7 @@ def deterministic_issues(
         return []
     issues: list[ContentIssue] = []
     issues.extend(_placeholder_issues(text))
+    issues.extend(_placeholder_leak_issues(text))
     issues.extend(_untranslated_issues(text, language))
     issues.extend(_fragment_issues(text))
     issues.extend(_dangling_tail_issues(text))

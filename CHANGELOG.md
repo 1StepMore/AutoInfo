@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.5](https://github.com/1StepMore/AutoInfo/compare/v1.46.4...v1.46.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **output:** constrain review_pass rewrites + guard numeric/url edits + placeholder leak ([#1282](https://github.com/1StepMore/AutoInfo/issues/1282)) ([#1283](https://github.com/1StepMore/AutoInfo/issues/1283)) ([d625fdd](https://github.com/1StepMore/AutoInfo/commit/d625fdd5e44cbfe31bd9ef5b14df2fa2c356157d))
+
 ## [1.46.4](https://github.com/1StepMore/AutoInfo/compare/v1.46.3...v1.46.4) (2026-12-29)
 
 

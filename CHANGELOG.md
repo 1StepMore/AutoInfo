@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.2](https://github.com/1StepMore/AutoInfo/compare/v1.46.1...v1.46.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **output:** widen content checks for single-sentence untranslated, Summary fragments, missing references ([#1273](https://github.com/1StepMore/AutoInfo/issues/1273)) ([#1274](https://github.com/1StepMore/AutoInfo/issues/1274)) ([6b108ca](https://github.com/1StepMore/AutoInfo/commit/6b108ca52ad883f10851883817a979b05b76ec58))
+
 ## [1.46.1](https://github.com/1StepMore/AutoInfo/compare/v1.46.0...v1.46.1) (2026-12-29)
 
 

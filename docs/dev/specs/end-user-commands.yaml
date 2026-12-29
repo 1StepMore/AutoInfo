@@ -766,10 +766,9 @@ items:
       - '"tools_count"'
     note: MCP 工具面计数（注意：tools/list 实测 148 vs 计数 151，见 E1 note）
   E2:
-    status: implemented
-    checks:
-    - tool: create_checkout_session
-    note: Stripe 订阅/结账 MCP 工具
+    status: not-implemented
+    checks: []
+    note: Stripe 计费面已归档删（#1206，2026-12-24）；无对应 MCP 工具
   E3:
     status: implemented
     checks:
@@ -859,12 +858,9 @@ items:
         domain: ai-commercial
     note: RAW 产品 variants=[api_feed,webhook,bulk_export]
   E12:
-    status: implemented
-    checks:
-    - tool: create_checkout_session
-      schema_contains:
-      - payment
-    note: 单篇购买 mode=payment
+    status: not-implemented
+    checks: []
+    note: Stripe 计费面已归档删（#1206，2026-12-24）；无对应 MCP 工具
   E13:
     status: not-implemented
     checks: []

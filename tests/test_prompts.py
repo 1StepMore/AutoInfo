@@ -192,7 +192,13 @@ _PINNED: dict[str, str] = {
     "extraction_system": (
         "You are AutoInfo, an information extraction assistant. "
         "Extract structured information from the following article. "
-        "Respond with valid JSON only, no markdown formatting."
+        "Respond with valid JSON only, no markdown formatting.\n\n"
+        "When writing tl_dr and key_points:\n"
+        "- Write in the same language as the source article.\n"
+        "- Write complete sentences with a subject and a verb; never begin a sentence "
+        "with a lowercase verb or cut a sentence short.\n"
+        "- Use words exactly as they appear in the source article; do not invent words "
+        "or alter spelling."
     ),
     "g4_factual_system": (
         "You are a quality assurance checker. Compare the source text "

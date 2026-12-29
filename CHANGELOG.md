@@ -2,6 +2,18 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.0](https://github.com/1StepMore/AutoInfo/compare/v1.45.0...v1.46.0) (2026-12-29)
+
+
+### Features
+
+* **output:** deterministic content checks + bounded review pass for products ([#1266](https://github.com/1StepMore/AutoInfo/issues/1266)) ([#1267](https://github.com/1StepMore/AutoInfo/issues/1267)) ([d5d8e05](https://github.com/1StepMore/AutoInfo/commit/d5d8e05176d53bea3687edd77d5fec6489ca9ab3))
+
+
+### Bug Fixes
+
+* **output:** chunked content review + precise fragment check ([#1266](https://github.com/1StepMore/AutoInfo/issues/1266)) ([#1269](https://github.com/1StepMore/AutoInfo/issues/1269)) ([ee18de1](https://github.com/1StepMore/AutoInfo/commit/ee18de1630e287770b0b76a53612fe62cf80f394))
+
 ## [1.45.0](https://github.com/1StepMore/AutoInfo/compare/v1.44.0...v1.45.0) (2026-12-28)
 
 

@@ -51,6 +51,21 @@ def test_untranslated_positive_and_negative() -> None:
     )
 
 
+def test_untranslated_single_sentence_summary() -> None:
+    text = (
+        "## Summary\n\n"
+        "The company announced a new product for the market this week.\n"
+    )
+    issues = deterministic_issues(text, product_type="DIGEST", language="pt")
+    assert any(i.kind == "untranslated" for i in issues)
+
+    meta = "**Source**: The company announced a new product for the market this week."
+    assert not any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(meta, product_type="DIGEST", language="pt")
+    )
+
+
 def test_fragment_positive_and_negative() -> None:
     lowercase = "- the company announced a new product for the market today."
     assert "fragment" in _kinds(lowercase)
@@ -72,6 +87,15 @@ def test_fragment_ignores_metadata_urls_and_headings() -> None:
 
     fragment = "acredita ter abatido os rivais no campeonato regional"
     assert "fragment" in _kinds(fragment)
+
+
+def test_fragment_checks_summary_meta_text() -> None:
+    text = "**Summary**: acredita ter abatido os rivais no campeonato regional"
+    issues = deterministic_issues(text, product_type="DIGEST")
+    assert any(
+        i.kind == "fragment" and i.quote.startswith("acredita")
+        for i in issues
+    )
 
 
 def test_dangling_tail_positive_and_negative() -> None:
@@ -114,6 +138,41 @@ def test_exec_summary_url_must_appear_in_takeaways() -> None:
     assert not any(
         i.kind == "exec_url_mismatch"
         for i in deterministic_issues(aligned, product_type="PREMIUM-BRIEFING")
+    )
+
+
+def test_reference_missing_positive_and_negative() -> None:
+    missing = (
+        "## Summary\n"
+        "Trecho com fonte (Source: https://example.com/missing).\n\n"
+        "## References\n"
+        "- https://example.com/present\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(missing, product_type="PREMIUM-BRIEFING")
+        if i.kind == "reference_missing"
+    ]
+    assert [i.quote for i in issues] == ["https://example.com/missing"]
+
+    present = missing.replace(
+        "- https://example.com/present\n",
+        "- https://example.com/present\n- https://example.com/missing\n",
+    )
+    assert not any(
+        i.kind == "reference_missing"
+        for i in deterministic_issues(present, product_type="PREMIUM-BRIEFING")
+    )
+
+    zh = (
+        "## 摘要\n"
+        "正文引用 (Source: https://example.com/zh).\n\n"
+        "## 参考资料\n"
+        "- https://example.com/zh\n"
+    )
+    assert not any(
+        i.kind == "reference_missing"
+        for i in deterministic_issues(zh, product_type="PREMIUM-BRIEFING")
     )
 
 

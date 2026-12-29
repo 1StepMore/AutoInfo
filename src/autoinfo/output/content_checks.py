@@ -55,6 +55,8 @@ _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _FENCE_RE = re.compile(r"^\s*```")
 _LIST_PREFIX_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _META_LINE_RE = re.compile(r"^\*\*[^*]+\*\*\s*[:：]")
+_META_KEY_RE = re.compile(r"^\*\*([^*]+)\*\*\s*[:：]\s*(.*)$")
+_META_TEXT_PREFIXES = ("summary", "key")
 _NON_WORD_PUNCT_RE = re.compile(r"[^\w\s]")
 _TERMINAL_CHARS = "。！？.!?…:："
 
@@ -97,6 +99,7 @@ def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
     if not (lang.startswith("pt") or lang.startswith("zh")):
         return []
     issues: list[ContentIssue] = []
+    reported_quotes: set[str] = set()
     for block in re.split(r"\n\s*\n", text):
         block = block.strip()
         if not block:
@@ -110,6 +113,7 @@ def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
             if len(run) >= 2:
                 joined = " ".join(run)
                 if len(joined) >= 60:
+                    reported_quotes.add(joined)
                     issues.append(
                         ContentIssue(
                             "untranslated",
@@ -119,6 +123,32 @@ def _untranslated_issues(text: str, language: str) -> list[ContentIssue]:
                         )
                     )
             run = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or len(line) < 40:
+            continue
+        if _HEADING_RE.match(line) or _META_LINE_RE.match(line):
+            continue
+        if "http://" in line or "https://" in line:
+            continue
+        item = _strip_item_prefix(line)
+        if not item or len(item) < 40:
+            continue
+        sentences = [s.strip() for s in _SENTENCE_SPLIT.split(item) if s.strip()]
+        if len(sentences) != 1:
+            continue
+        sentence = sentences[0]
+        if not _looks_english(sentence):
+            continue
+        if any(sentence in quote for quote in reported_quotes):
+            continue
+        issues.append(
+            ContentIssue(
+                "untranslated",
+                f"English sentence in {lang} product ({len(sentence)} chars)",
+                sentence,
+            )
+        )
     return issues
 
 
@@ -145,11 +175,16 @@ def _fragment_issues(text: str) -> list[ContentIssue]:
             continue
         if line.startswith("|") or re.fullmatch(r"[-*_]{3,}", line):
             continue
+        meta_text: str | None = None
         if _META_LINE_RE.match(line):
-            continue
+            meta_match = _META_KEY_RE.match(line)
+            label = meta_match.group(1).strip().lower() if meta_match else ""
+            if not label.startswith(_META_TEXT_PREFIXES):
+                continue
+            meta_text = meta_match.group(2).strip() if meta_match else ""
         if "http://" in line or "https://" in line:
             continue
-        item = _strip_item_prefix(line)
+        item = meta_text if meta_text is not None else _strip_item_prefix(line)
         if not item or item.lower().startswith(("http://", "https://")):
             continue
         if item.startswith("[") and "](" in item:
@@ -373,6 +408,48 @@ def _cross_item_url_issues(text: str) -> list[ContentIssue]:
     return issues
 
 
+def _reference_missing_issues(text: str) -> list[ContentIssue]:
+    reference_norm = {_normalize_question(h) for h in _REFERENCE_HEADINGS}
+    reference_urls: set[str] = set()
+    source_urls: list[str] = []
+    seen_source: set[str] = set()
+    in_references = False
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        h2 = _EXEC_SECTION_RE.match(line)
+        if h2:
+            in_references = _normalize_question(h2.group(1).strip()) in reference_norm
+            continue
+        if in_references:
+            for match in _URL_RE.finditer(line):
+                url = _trim_url(match.group(0))
+                if url:
+                    reference_urls.add(url)
+            continue
+        for match in _EXEC_SOURCE_URL_RE.finditer(line):
+            url = _trim_url(match.group(1))
+            if url and url not in seen_source:
+                seen_source.add(url)
+                source_urls.append(url)
+    issues: list[ContentIssue] = []
+    for url in source_urls:
+        if url not in reference_urls:
+            issues.append(
+                ContentIssue(
+                    "reference_missing",
+                    "body cites a (Source: URL) missing from the References section",
+                    url,
+                )
+            )
+    return issues
+
+
 def deterministic_issues(
     text: str, *, product_type: str, language: str = ""
 ) -> list[ContentIssue]:
@@ -385,6 +462,7 @@ def deterministic_issues(
     issues.extend(_fragment_issues(text))
     issues.extend(_dangling_tail_issues(text))
     issues.extend(_exec_summary_url_issues(text))
+    issues.extend(_reference_missing_issues(text))
     issues.extend(_duplicate_question_issues(text, product_type))
     issues.extend(_cross_item_url_issues(text))
     return issues

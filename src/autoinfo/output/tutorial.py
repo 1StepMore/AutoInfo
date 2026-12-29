@@ -1662,7 +1662,7 @@ def _derived_exercise(
     description = task_body.format(title=title)
     hook = _first_sentence(summary)
     if hook and hook not in description:
-        description = f"{description} Context from the entry: \"{hook}\""
+        description = f"{description} From the article: \"{hook}\""
     return {"title": task_title.format(title=title), "description": description}
 
 

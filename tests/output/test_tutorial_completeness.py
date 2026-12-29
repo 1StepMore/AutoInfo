@@ -102,6 +102,13 @@ class TestTutorialCompleteness:
         assert "**Duration**: 2 minutes" in out
         assert "no prior experience required" in out
         assert "TBD" not in out
+        assert "**Target Audience**: student" not in out
+        assert "**Target Audience**: Students" in out
+
+    def test_no_internal_context_literal(self) -> None:
+        out = _render(_SHELL, domain="medical-research")
+        assert "Context from the entry" not in out
+        assert "From the article:" in out
 
     def test_summary_present(self) -> None:
         out = _render(_SHELL)

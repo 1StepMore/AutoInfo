@@ -74,6 +74,49 @@ def test_fragment_ignores_metadata_urls_and_headings() -> None:
     assert "fragment" in _kinds(fragment)
 
 
+def test_dangling_tail_positive_and_negative() -> None:
+    truncated = (
+        "**Risk / Opportunity:** Trial is pending — likelihood medium / impact high; "
+        "mitigation: launch a pilot with a target validation window of."
+    )
+    issues = deterministic_issues(truncated, product_type="PREMIUM-BRIEFING")
+    assert any(i.kind == "dangling_tail" for i in issues)
+    assert any("window of." in i.quote for i in issues)
+
+    clean = "The trial launched with a target validation window of two weeks."
+    assert not any(
+        i.kind == "dangling_tail"
+        for i in deterministic_issues(clean, product_type="PREMIUM-BRIEFING")
+    )
+
+
+def test_exec_summary_url_must_appear_in_takeaways() -> None:
+    mismatch = (
+        "## Executive Summary\n"
+        "Progress on Biop-C (Source: https://example.com/biopc), holotomography "
+        "(Source: https://example.com/holo) and deep learning (Source: https://example.com/dl).\n\n"
+        "## Key Takeaways\n"
+        "- **Biop-C** — result https://example.com/biopc.\n"
+        "- **Holotomography** — result https://example.com/holo.\n"
+    )
+    mismatch_issues = [
+        i
+        for i in deterministic_issues(mismatch, product_type="PREMIUM-BRIEFING")
+        if i.kind == "exec_url_mismatch"
+    ]
+    assert [i.quote for i in mismatch_issues] == ["https://example.com/dl"]
+
+    aligned = mismatch.replace(
+        "- **Holotomography** — result https://example.com/holo.\n",
+        "- **Holotomography** — result https://example.com/holo.\n"
+        "- **Deep learning** — result https://example.com/dl.\n",
+    )
+    assert not any(
+        i.kind == "exec_url_mismatch"
+        for i in deterministic_issues(aligned, product_type="PREMIUM-BRIEFING")
+    )
+
+
 def test_duplicate_question_positive_and_negative() -> None:
     text = "### O que é X?\nConteúdo.\n\n### O que é X ?\nOutro conteúdo.\n"
     assert "duplicate_question" in _kinds(text, product_type="TUTORIAL")

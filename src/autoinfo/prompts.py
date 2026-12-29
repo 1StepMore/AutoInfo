@@ -63,7 +63,7 @@ PROMPT_VERSIONS: dict[str, str] = {
     "cefr_system": "1.0.0",
     "content_reviewer": "1.0.0",
     "digest_system": "1.0.0",
-    "extraction_system": "1.0.0",
+    "extraction_system": "1.1.0",
     "g4_factual_system": "1.0.0",
     "g5_translation_system": "1.0.0",
     "keyword_suggestion_system": "1.0.0",

@@ -1,7 +1,8 @@
 # {{ title }}
 
+{% set _audience_labels = {'student': 'Students', 'researcher': 'Researchers', 'executive': 'Executives', 'investor': 'Investors', 'clinician': 'Clinicians'} %}
 **Domain**: {{ domain_display_name(domain) }}
-**Target Audience**: {{ target_audience }}
+**Target Audience**: {{ _audience_labels.get(target_audience, target_audience) }}
 **Duration**: {{ duration }}
 **Prerequisites**: {{ prerequisites }}
 

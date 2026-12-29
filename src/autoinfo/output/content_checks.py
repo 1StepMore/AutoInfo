@@ -222,6 +222,99 @@ def _duplicate_question_issues(text: str, product_type: str) -> list[ContentIssu
     return issues
 
 
+_DANGLING_WORDS = (
+    "of", "with", "the", "and", "or", "to", "in", "for", "on", "by",
+    "that", "at", "from",
+)
+_DANGLING_TAIL_RE = re.compile(
+    r"\b(?:" + "|".join(_DANGLING_WORDS) + r")\s*\.(?=[\s\"')\]”’*_]|$)",
+    re.IGNORECASE,
+)
+
+
+def _dangling_tail_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        if not line:
+            continue
+        for match in _DANGLING_TAIL_RE.finditer(line):
+            start = 0
+            for boundary in re.finditer(r"(?<=[.!?])\s+", line[: match.start()]):
+                start = boundary.end()
+            sentence = line[start : match.end()].strip()
+            sentence = sentence.lstrip("-*+0123456789.) ").strip()
+            if not sentence:
+                continue
+            quote = sentence if len(sentence) <= 160 else sentence[:160]
+            if quote in seen:
+                continue
+            seen.add(quote)
+            word = match.group(0).rstrip(". \t\"'*_").strip()
+            issues.append(
+                ContentIssue(
+                    "dangling_tail",
+                    f"sentence ends on a dangling function word {word!r}",
+                    quote,
+                )
+            )
+    return issues
+
+
+_EXEC_SECTION_RE = re.compile(r"^##\s+(.+)$")
+_EXEC_SOURCE_URL_RE = re.compile(r"\(Source:\s*(https?://[^\s)]+)\)")
+_EXEC_HEADING = "executive summary"
+_TAKEAWAYS_HEADING = "key takeaways"
+
+
+def _exec_summary_url_issues(text: str) -> list[ContentIssue]:
+    sections: dict[str, str] = {}
+    current: str | None = None
+    chunks: list[str] = []
+    for raw_line in text.splitlines():
+        heading = _EXEC_SECTION_RE.match(raw_line.strip())
+        if heading:
+            if current is not None:
+                sections[current] = "\n".join(chunks)
+            current = _normalize_question(heading.group(1))
+            chunks = []
+            continue
+        if current is not None:
+            chunks.append(raw_line)
+    if current is not None:
+        sections[current] = "\n".join(chunks)
+
+    exec_body = sections.get(_normalize_question(_EXEC_HEADING))
+    takeaway_body = sections.get(_normalize_question(_TAKEAWAYS_HEADING))
+    if exec_body is None or takeaway_body is None:
+        return []
+    takeaway_urls = {
+        _trim_url(m.group(0)) for m in _URL_RE.finditer(takeaway_body)
+    }
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for match in _EXEC_SOURCE_URL_RE.finditer(exec_body):
+        url = _trim_url(match.group(1))
+        if not url or url in takeaway_urls or url in seen:
+            continue
+        seen.add(url)
+        issues.append(
+            ContentIssue(
+                "exec_url_mismatch",
+                "Executive Summary cites a URL that no Key Takeaway mentions",
+                url,
+            )
+        )
+    return issues
+
+
 _URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
 _REFERENCE_HEADINGS = {
     "references", "reference", "sources", "source", "\u53c2\u8003",
@@ -290,6 +383,8 @@ def deterministic_issues(
     issues.extend(_placeholder_issues(text))
     issues.extend(_untranslated_issues(text, language))
     issues.extend(_fragment_issues(text))
+    issues.extend(_dangling_tail_issues(text))
+    issues.extend(_exec_summary_url_issues(text))
     issues.extend(_duplicate_question_issues(text, product_type))
     issues.extend(_cross_item_url_issues(text))
     return issues

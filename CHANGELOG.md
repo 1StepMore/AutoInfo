@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.6](https://github.com/1StepMore/AutoInfo/compare/v1.46.5...v1.46.6) (2026-12-29)
+
+
+### Miscellaneous Chores
+
+* **specs:** mark E2/E12 not-implemented after billing surface removal ([#1286](https://github.com/1StepMore/AutoInfo/issues/1286)) ([#1287](https://github.com/1StepMore/AutoInfo/issues/1287)) ([259272b](https://github.com/1StepMore/AutoInfo/commit/259272bd5d8e11f328c6ca8b8a30a9a82779a90a))
+
 ## [1.46.5](https://github.com/1StepMore/AutoInfo/compare/v1.46.4...v1.46.5) (2026-12-29)
 
 

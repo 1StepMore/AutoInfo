@@ -6,6 +6,7 @@ Extracted from :mod:`autoinfo.output` (#582 phase 2): tutorial products.
 from __future__ import annotations
 
 import json
+import math
 import re
 import uuid
 from datetime import datetime, timezone
@@ -1775,15 +1776,40 @@ def _content_covered_entries(
     return covered or list(entries)
 
 
-def _derive_tutorial_duration(exercises: list[dict[str, str]]) -> str:
-    """Deterministic tutorial duration from the final exercise volume (#1227).
+#: Issue #1292: reading pace for the Duration header.  Latin-script prose is
+#: counted in alphanumeric words, CJK prose in characters (a CJK character
+#: carries roughly a word's worth of meaning, read at ~2.5x the word rate).
+_LATIN_WORD_RE = re.compile(r"[A-Za-z0-9]+")
+_CJK_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+_WORDS_PER_MINUTE = 200
+_CJK_CHARS_PER_MINUTE = 500
+
+
+def _derive_tutorial_duration(
+    exercises: list[dict[str, str]], content_text: str = ""
+) -> str:
+    """Deterministic tutorial duration: exercise volume + reading time (#1227/#1292).
 
     The LLM estimated "40 minutes" for a lesson that shipped 333 exercises;
     the header must reflect the work the reader actually has to do, so the
-    duration is derived from the final exercise count (1 minute per exercise,
-    floor 1).  Deterministic, no LLM.
+    duration is derived from the final exercise count (1 minute per exercise)
+    plus the time to READ the Content (200 words/minute, 500 CJK
+    characters/minute), floor 1.  Deterministic, no LLM.
+
+    Issue #1292: the exercise-only formula reported "10 minutes" for a lesson
+    carrying 2046 words of Content — the reading time was missing entirely.
+    *content_text* is the rendered Content prose (headings + bodies); the
+    default ``""`` keeps the historical exercise-only reading.
     """
-    return f"{max(1, len(exercises))} minutes"
+    minutes = len(exercises)
+    if content_text:
+        words = len(_LATIN_WORD_RE.findall(content_text))
+        if words:
+            minutes += math.ceil(words / _WORDS_PER_MINUTE)
+        cjk = len(_CJK_CHAR_RE.findall(content_text))
+        if cjk:
+            minutes += math.ceil(cjk / _CJK_CHARS_PER_MINUTE)
+    return f"{max(1, minutes)} minutes"
 
 
 def _validated_exercises(
@@ -1894,6 +1920,174 @@ def _grounded_objectives(
             continue
         kept.append(text)
     return kept
+
+
+#: Issue #1292: function words that carry no subject matter.  A Content
+#: heading's *salient* words are what an objective must name for the section
+#: to count as covered; these are dropped before the overlap test so a heading
+#: like "The Reinvention of Christmas" is judged on its topic words.
+_OBJECTIVE_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "about",
+        "above",
+        "after",
+        "again",
+        "against",
+        "all",
+        "also",
+        "among",
+        "another",
+        "any",
+        "are",
+        "because",
+        "been",
+        "before",
+        "being",
+        "below",
+        "between",
+        "both",
+        "but",
+        "can",
+        "could",
+        "did",
+        "does",
+        "doing",
+        "down",
+        "during",
+        "each",
+        "few",
+        "for",
+        "from",
+        "further",
+        "had",
+        "has",
+        "have",
+        "having",
+        "her",
+        "here",
+        "hers",
+        "him",
+        "his",
+        "how",
+        "into",
+        "its",
+        "itself",
+        "just",
+        "more",
+        "most",
+        "my",
+        "nor",
+        "not",
+        "now",
+        "off",
+        "once",
+        "only",
+        "or",
+        "other",
+        "our",
+        "out",
+        "over",
+        "own",
+        "same",
+        "should",
+        "some",
+        "such",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "through",
+        "too",
+        "under",
+        "until",
+        "very",
+        "was",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "while",
+        "who",
+        "whom",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+    }
+)
+
+
+def _salient_heading_words(text: str) -> set[str]:
+    """Lower-cased, stopword-free, >=4-char words of a heading or objective."""
+    return {
+        word
+        for word in re.findall(r"[a-z0-9]+", text.lower())
+        if len(word) >= 4 and word not in _OBJECTIVE_STOPWORDS
+    }
+
+
+def _ensure_objective_coverage(
+    objectives: list[Any], content: list[dict[str, Any]]
+) -> list[str]:
+    """Append an objective for every Content section no objective covers (#1292).
+
+    Observed lesson: three Content sections, one objective.  #1251's
+    :func:`_grounded_objectives` drops an objective that promises a subject
+    area the Content never covers, but nothing adds one back for a section
+    nothing promises — the Learning Objectives list silently under-describes
+    the lesson.  A section counts as covered when >=50% of its heading's
+    salient words appear in some objective; an uncovered heading gets the same
+    derived phrasing the KB fallback uses (``Understand the key findings in
+    '<heading>'``).  Existing objectives are kept verbatim, never duplicated,
+    and a fully covered lesson is returned unchanged.  Deterministic, no LLM.
+    """
+    out = [str(objective) for objective in objectives if str(objective).strip()]
+    if not content:
+        return out
+    added: list[str] = []
+    for section in content:
+        if not isinstance(section, dict):
+            continue
+        heading = str(section.get("heading") or "").strip()
+        salient = _salient_heading_words(heading)
+        if not salient:
+            continue
+        lowered = [objective.lower() for objective in out]
+        covered = any(
+            sum(
+                1
+                for word in salient
+                if re.search(rf"\b{re.escape(word)}\b", objective_lower)
+            )
+            / len(salient)
+            >= 0.5
+            for objective_lower in lowered
+        )
+        if covered:
+            continue
+        proposed = f"Understand the key findings in '{heading}'"
+        if any(existing.lower() == proposed.lower() for existing in out):
+            continue
+        out.append(proposed)
+        added.append(heading)
+    if added:
+        logger.info(
+            "Tutorial objectives (issue #1292): appended %d objective(s) for "
+            "Content sections no objective covered: %s",
+            len(added),
+            "; ".join(heading[:60] for heading in added),
+        )
+    return out
 
 
 def _align_further_reading(
@@ -2120,6 +2314,10 @@ def _ensure_tutorial_complete(
     final_objectives = _grounded_objectives(llm_objectives or objectives, final_content)
     if not final_objectives:
         final_objectives = objectives
+    # Issue #1292: grounding can leave a Content section with no objective at
+    # all (three sections, one objective) — append the derived phrasing for
+    # every section nothing promises, keeping the existing objectives verbatim.
+    final_objectives = _ensure_objective_coverage(final_objectives, final_content)
     final_summary = llm_result.get("summary") or (
         f"This tutorial walks through {len(entries)} knowledge base "
         f"entries in the {domain} domain, covering the key findings "
@@ -2127,7 +2325,9 @@ def _ensure_tutorial_complete(
     )
     return {
         "title": title,
-        "duration": _derive_tutorial_duration(final_exercises),
+        "duration": _derive_tutorial_duration(
+            final_exercises, _content_text(final_content)
+        ),
         "prerequisites": prerequisites,
         "objectives": final_objectives,
         "content": final_content,

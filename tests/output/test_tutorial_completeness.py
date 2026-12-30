@@ -99,7 +99,8 @@ class TestTutorialCompleteness:
 
     def test_header_fields_filled(self) -> None:
         out = _render(_SHELL)
-        assert "**Duration**: 2 minutes" in out
+        # 2 KB-derived exercises + 1 minute of reading time (#1292).
+        assert "**Duration**: 3 minutes" in out
         assert "no prior experience required" in out
         assert "TBD" not in out
         assert "**Target Audience**: student" not in out

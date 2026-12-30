@@ -50,6 +50,7 @@ _PROMPT_SUFFIX = ".md"
 #: this mapping is static: ``render_prompt`` rejects any value for it.
 PROMPT_PLACEHOLDERS: dict[str, tuple[str, ...]] = {
     "content_reviewer": ("product_type", "language", "body"),
+    "factual_reviewer": ("product_type", "language", "source", "body"),
     "keyword_suggestion_system": ("limit",),
     "product_judge": ("output_format", "body"),
     "translator_system": ("source", "target"),
@@ -63,7 +64,8 @@ PROMPT_VERSIONS: dict[str, str] = {
     "cefr_system": "1.0.0",
     "content_reviewer": "1.2.0",
     "digest_system": "1.0.0",
-    "extraction_system": "1.1.0",
+    "extraction_system": "1.2.0",
+    "factual_reviewer": "1.0.0",
     "g4_factual_system": "1.0.0",
     "g5_translation_system": "1.0.0",
     "keyword_suggestion_system": "1.0.0",

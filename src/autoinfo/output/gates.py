@@ -146,6 +146,29 @@ def _apply_content_gate(
             f"content gate: {len(unresolved)} unresolved issue(s), "
             f"first: {unresolved[0]}"
         )
+    # M8.3 A (issue #1295): factual review — re-insert qualifiers the generation
+    # dropped and drop assertions the KB entries never made.  Needs the entries
+    # the product drew on; without them there is nothing to check against.
+    entries = context.get("entries") or []
+    if entries:
+        from autoinfo.output.factual_review import apply_factual_review
+
+        reviewed, factual_unresolved = apply_factual_review(
+            repaired,
+            entries,
+            product_type=product_type,
+            language=language,
+            llm_config=llm_config,
+        )
+        repaired = reviewed
+        if factual_unresolved:
+            logger.warning(
+                "Factual review unresolved: %s", "; ".join(factual_unresolved[:3])
+            )
+            warnings.append(
+                f"factual review: {len(factual_unresolved)} unresolved issue(s), "
+                f"first: {factual_unresolved[0]}"
+            )
     return repaired, warnings
 
 

@@ -198,7 +198,12 @@ _PINNED: dict[str, str] = {
         "- Write complete sentences with a subject and a verb; never begin a sentence "
         "with a lowercase verb or cut a sentence short.\n"
         "- Use words exactly as they appear in the source article; do not invent words "
-        "or alter spelling."
+        "or alter spelling.\n"
+        "- State only what the source article states directly. Do not add inferences the "
+        "article does not make, and do not write conclusion sentences such as \"suggests "
+        "that\" or \"indicates that\" unless the article itself draws that conclusion.\n"
+        "- When the source article is a fact-check or debunking piece, write its verdict "
+        "(true, false, or misleading) instead of restating the claim alone."
     ),
     "g4_factual_system": (
         "You are a quality assurance checker. Compare the source text "
@@ -274,6 +279,12 @@ _PINNED: dict[str, str] = {
 # or reordered placeholder shows up as a diff, not as a coincidence.
 _PINNED_TEMPLATES: dict[str, dict[str, object]] = {
     "content_reviewer": {"product_type": "PT", "language": "PT", "body": "BODY"},
+    "factual_reviewer": {
+        "product_type": "PT",
+        "language": "PT",
+        "source": "SOURCE",
+        "body": "BODY",
+    },
     "keyword_suggestion_system": {"limit": 5},
     "product_judge": {"output_format": "HTML", "body": "BODY"},
     "translator_system": {"source": "EN", "target": "ZH"},
@@ -301,6 +312,56 @@ _PINNED_RENDERS: dict[str, str] = {
         '"problem":"问题","replacement":"改成什么（与 quote 同长度量级）"}]}\n\n'
         '没有可安全机械修正的问题时输出 {"issues":[]}。\n\n'
         "--- 正文开始 ---\nBODY\n--- 正文结束 ---"
+    ),
+    "factual_reviewer": (
+        "You are a factual review editor. Compare the DELIVERED TEXT against the SOURCE "
+        "and list only sentences that overstate what the SOURCE says.\n"
+        "\n"
+        "SOURCE is a list of knowledge base entries (title + summary) the delivered text "
+        "was written from. It is an excerpt, not the whole article: a claim the SOURCE "
+        "does not mention is NOT by itself an error. Report a sentence only when the "
+        "SOURCE actively shows the sentence is stronger than what it says.\n"
+        "\n"
+        "Report exactly two kinds of problems:\n"
+        "1. A qualifier was dropped. The SOURCE says something is possible, alleged, "
+        "believed, planned, uncertain, preliminary, contested, low-certainty, or limited "
+        "to a sample, and the DELIVERED TEXT states it as established fact.\n"
+        "2. The DELIVERED TEXT contradicts the SOURCE: a different number, a different "
+        "subject, or a reversed outcome.\n"
+        "\n"
+        "Do NOT report:\n"
+        "- sentences the SOURCE does not cover at all (an excerpt cannot prove absence);\n"
+        "- style, grammar, tone, length, or structure;\n"
+        "- anything that would need outside knowledge to judge.\n"
+        "\n"
+        "Rules for the fix:\n"
+        "- quote: the exact sentence as it appears in the DELIVERED TEXT, copied "
+        "verbatim, at most 200 characters.\n"
+        "- replacement: the same sentence with the qualifier restored, keeping every "
+        "other word and the original meaning. Change nothing else. If you cannot "
+        'produce such a sentence, use "".\n'
+        "- problem: at most 15 words naming what was overstated.\n"
+        "\n"
+        "Hard constraints:\n"
+        "- Never change numbers, dates, statistics, names, or URLs.\n"
+        "- Never add information that is not in the SOURCE.\n"
+        "- Never rewrite more than the quoted sentence.\n"
+        "\n"
+        "Return JSON only, no markdown, no commentary:\n"
+        '{"issues":[{"quote":"...","replacement":"...","problem":"..."}]}\n'
+        "\n"
+        'When nothing is overstated, return {"issues":[]}.\n'
+        "\n"
+        "Product type: PT\n"
+        "Target language: PT\n"
+        "\n"
+        "--- SOURCE BEGIN ---\n"
+        "SOURCE\n"
+        "--- SOURCE END ---\n"
+        "\n"
+        "--- DELIVERED TEXT BEGIN ---\n"
+        "BODY\n"
+        "--- DELIVERED TEXT END ---"
     ),
     "keyword_suggestion_system": (
         "You are a keyword extraction assistant. Given a text, suggest up to 5 "

@@ -3856,10 +3856,18 @@ def generate_digest(
     # returned DigestText for the CLI; the return type stays ``str``.
     digest_health = _digest_entry_health(entries)
 
+    # --- Product language (resolved once, up front) -------------------------
+    # The deterministic entry hygiene (issue #1307) judges a summary whose
+    # entry carries no `language` tag against the product's target language, so
+    # the resolved language must be known before the filter chain runs.
+    effective_language = _resolve_effective_language(
+        language, domain, cross_domain=is_cross_domain_digest
+    )
+
     # --- Archive/deprecated exclusion + test/empty filter + convergence ------
     # Shared chain (see _filter_digest_entries) so the #83 full-domain
     # fallback below runs identical filters over its candidate set.
-    entries = _filter_digest_entries(entries)
+    entries = _filter_digest_entries(entries, effective_language)
 
     # Issue #83: the window query returned rows but they were ALL dropped by
     # the archive/deprecated/test filters — the digest would be an empty
@@ -3878,18 +3886,13 @@ def generate_digest(
             _filter_drifted_entries(
                 store.list_entries(domain=domain, limit=query_limit),
                 domain,
-            )
+            ),
+            effective_language,
         )
         period_was_empty = not entries
 
     # --- Language filter (issue #309 / #317) --------------------------------
-    # When a user requests a specific language (or a domain declares a
-    # default_language), drop entries in other languages so a digest/report is
-    # internally consistent (no zh/en interleave).  An explicit param wins;
-    # otherwise the domain default fills in; cross-domain never auto-picks one.
-    effective_language = _resolve_effective_language(
-        language, domain, cross_domain=is_cross_domain_digest
-    )
+    # (effective_language was resolved above, before the entry-hygiene pass.)
     if effective_language:
         filtered_entries, collapsed = _filter_entries_by_language_product_safe(
             entries, effective_language
@@ -4717,9 +4720,10 @@ def generate_report(
     # mutation flows into section items because _group_by_theme reuses the same
     # entry dict objects.
     entries = _label_entries(entries, domain)
-    # Issue #1237/#1248/#1255: repair stored entry summaries/titles before they
-    # reach the reference list, sections and synthesis input (mirror of digest).
-    entries = _ground_digest_entry_summaries(entries)
+    # Issue #1237/#1248/#1255/#1307: repair stored entry summaries/titles before
+    # they reach the reference list, sections and synthesis input (mirror of
+    # digest).  effective_language is the resolved target language.
+    entries = _ground_digest_entry_summaries(entries, effective_language)
 
     if not entries:
         rendered: str

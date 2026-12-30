@@ -36,6 +36,8 @@ from typing import Any, Final
 
 import yaml
 
+from autoinfo.output.content_checks import balance_quotes, fragment_reason
+
 logger = logging.getLogger("autoinfo.output")
 
 
@@ -1073,6 +1075,47 @@ def _summary_from_content(content: str, max_chars: int = 240) -> str:
     return " ".join(picked)
 
 
+def _source_clause_summary(source: str, max_chars: int = 240) -> str:
+    """Terminate a capitalised source clause that carries no end punctuation.
+
+    :func:`_summary_from_content` returns ``""`` when the source's only
+    sentence lost its final period at extraction (#1258): the clause is
+    complete but unpunctuated.  Replacing a wrong-language summary with the
+    clause (terminated) is better than shipping the wrong-language summary, so
+    a capitalised first content line of a reasonable length is returned with an
+    end mark (issue #1307).  Anything else (lowercase fragment, table row,
+    heading, over-long clause) yields ``""``.
+    """
+    for raw_line in str(source or "").splitlines():
+        clause = re.sub(r"\s+", " ", raw_line).strip()
+        if not clause or clause.startswith("#"):
+            continue
+        if not clause[0].isupper():
+            return ""
+        if len(clause) > max_chars or len(re.findall(r"[^\W_]+", clause)) < 4:
+            return ""
+        if _SUMMARY_SENTENCE_END_RE.search(clause):
+            return clause
+        return clause + "."
+    return ""
+
+
+def _derive_summary(source: str, language: str = "") -> str:
+    """Best source-derived summary for *source*, or ``""``.
+
+    Prefers complete sentences (:func:`_summary_from_content`), then a
+    terminated capitalised clause, and rejects a clause still in the wrong
+    language (issue #1307).
+    """
+    derived = _summary_from_content(source)
+    if derived:
+        return derived
+    clause = _source_clause_summary(source)
+    if clause and (not language or _summary_matches_language(clause, language)):
+        return clause
+    return ""
+
+
 def _entry_source_text(entry: dict[str, Any]) -> str:
     """The entry's own source text (``## Original Content``), for grounding.
 
@@ -1208,7 +1251,9 @@ def _summary_matches_language(text: str, language: str) -> bool:
     return not (pt >= 2 and pt > en * 1.5)
 
 
-def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _ground_digest_entry_summaries(
+    entries: list[dict[str, Any]], product_language: str = ""
+) -> list[dict[str, Any]]:
     """Repair unsupported / residual claims in entry summaries (#1237/#1248/#1255).
 
     Runs over the stored entry list before rendering (digest + report paths):
@@ -1220,7 +1265,14 @@ def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[s
       to a known non-medical organisation is detached, a fabricated given name
       is normalised to the grounded full name, a mid-word truncated title is
       restored from the URL slug, a summary in the wrong language / writing
-      about the article's genre is replaced by the source-derived summary.
+      about the article's genre is replaced by the source-derived summary;
+    * #1307 — a title/summary with an unbalanced quotation mark is normalised,
+      and a summary that starts mid-sentence or was cut off is re-derived from
+      the source's complete sentences (an LLM reviewer cannot fix either
+      without inventing a subject).
+
+    *product_language* is the product's resolved target language; it judges a
+    summary whose entry carries no ``language`` tag (issue #1307, class 3).
 
     Deterministic, no LLM.
     """
@@ -1244,28 +1296,31 @@ def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[s
         ]
     )
 
+    fallback_language = product_language.strip()
     repaired = 0
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
         title = str(entry.get("title") or "").strip()
-        fixed_title = repair_truncated_title(title, str(entry.get("source_url") or ""))
-        if fixed_title and fixed_title != title:
+        fixed_title = balance_quotes(
+            repair_truncated_title(title, str(entry.get("source_url") or ""))
+        )
+        if fixed_title != title:
             entry["title"] = fixed_title
             repaired += 1
         summary = str(entry.get("summary") or "").strip()
         if not summary:
             continue
         source = sources.get(index, "")
-        target_language = str(entry.get("language") or "").strip()
-        if target_language and not _summary_matches_language(summary, target_language):
-            derived = _summary_from_content(source)
+        entry_language = str(entry.get("language") or "").strip() or fallback_language
+        if entry_language and not _summary_matches_language(summary, entry_language):
+            derived = _derive_summary(source, entry_language)
             if derived:
                 summary = derived
         fixed, meta = strip_meta_description(summary)
         if meta:
             if not fixed:
-                fixed = _summary_from_content(source)
+                fixed = _derive_summary(source, entry_language)
             if fixed:
                 summary = fixed
         if source:
@@ -1287,12 +1342,22 @@ def _ground_digest_entry_summaries(entries: list[dict[str, Any]]) -> list[dict[s
             )
             if residual_hits and fixed:
                 summary = fixed
+        # A summary that starts mid-sentence or was cut off is not repairable
+        # by the reviewer without inventing a subject, so re-derive it from the
+        # source's complete sentences (issue #1307, class 2).
+        if fragment_reason(summary):
+            derived = _derive_summary(source, entry_language)
+            if derived and not fragment_reason(derived):
+                summary = derived
+        balanced = balance_quotes(summary)
+        if balanced != summary:
+            summary = balanced
         if summary and summary != str(entry.get("summary") or "").strip():
             entry["summary"] = summary
             repaired += 1
     if repaired:
         logger.info(
-            "Entry prose grounding (issues #1237/#1248/#1255): repaired "
+            "Entry prose grounding (issues #1237/#1248/#1255/#1307): repaired "
             "summary/title defect(s) in %d entr(ies)",
             repaired,
         )
@@ -1335,14 +1400,18 @@ def _fill_digest_summaries(entries: list[dict[str, Any]]) -> list[dict[str, Any]
     return kept
 
 
-def _filter_digest_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _filter_digest_entries(
+    entries: list[dict[str, Any]], product_language: str = ""
+) -> list[dict[str, Any]]:
     """Run the digest's content filter chain over a candidate entry set.
 
     Archive/deprecated exclusion, test/empty-entry filtering,
     summary back-fill (issue #1222) and near-duplicate convergence — the
     same chain the digest applies to a window query, shared so the #83
     full-domain fallback runs identical filters over its candidate set (only
-    non-archived active content is ever recovered).  Deterministic, no LLM.
+    non-archived active content is ever recovered).  *product_language* is the
+    resolved target language, used by the entry hygiene to judge a summary
+    whose entry carries no ``language`` tag (issue #1307).  Deterministic.
     """
     active: list[dict[str, Any]] = []
     for entry in entries:
@@ -1356,7 +1425,8 @@ def _filter_digest_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]
         active.append(entry)
     return _converge_near_duplicates(
         _ground_digest_entry_summaries(
-            _fill_digest_summaries(_filter_product_entries(_enrich_product_entries(active)))
+            _fill_digest_summaries(_filter_product_entries(_enrich_product_entries(active))),
+            product_language,
         )
     )
 

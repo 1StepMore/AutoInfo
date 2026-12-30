@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.10](https://github.com/1StepMore/AutoInfo/compare/v1.46.9...v1.46.10) (2026-12-30)
+
+
+### Bug Fixes
+
+* **output:** fill summary budget with complete sentences ([#1298](https://github.com/1StepMore/AutoInfo/issues/1298)) ([#1299](https://github.com/1StepMore/AutoInfo/issues/1299)) ([85f817a](https://github.com/1StepMore/AutoInfo/commit/85f817a6ea8d1997cfa52cc128687b2febd9224b))
+
 ## [1.46.9](https://github.com/1StepMore/AutoInfo/compare/v1.46.8...v1.46.9) (2026-12-30)
 
 

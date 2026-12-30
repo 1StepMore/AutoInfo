@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.8](https://github.com/1StepMore/AutoInfo/compare/v1.46.7...v1.46.8) (2026-12-30)
+
+
+### Bug Fixes
+
+* **tutorial,report:** cover all sections in objectives, count reading time in duration, clarify selected-item count ([#1292](https://github.com/1StepMore/AutoInfo/issues/1292)) ([#1293](https://github.com/1StepMore/AutoInfo/issues/1293)) ([6e31dcb](https://github.com/1StepMore/AutoInfo/commit/6e31dcb0eeeb8dc2750c06b7117a3d5a4c02ddc0))
+
 ## [1.46.7](https://github.com/1StepMore/AutoInfo/compare/v1.46.6...v1.46.7) (2026-12-30)
 
 

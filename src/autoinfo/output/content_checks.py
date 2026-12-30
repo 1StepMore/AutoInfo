@@ -225,6 +225,8 @@ def _fragment_issues(text: str) -> list[ContentIssue]:
             continue
         if line.startswith("|") or re.fullmatch(r"[-*_]{3,}", line):
             continue
+        if _is_emphasis_wrapped(line):
+            continue
         meta_text: str | None = None
         if _META_LINE_RE.match(line):
             meta_match = _META_KEY_RE.match(line)
@@ -411,7 +413,11 @@ def _trim_url(url: str) -> str:
     return url.rstrip(".,;:!?)]}>＂’")
 
 
-def _cross_item_url_issues(text: str) -> list[ContentIssue]:
+def _cross_item_url_issues(text: str, product_type: str) -> list[ContentIssue]:
+    # A TUTORIAL legitimately cites the same URL in Further Reading and Sources,
+    # so cross-item reuse is expected there rather than a defect.
+    if product_type.strip().upper() == "TUTORIAL":
+        return []
     url_items: dict[str, list[str]] = {}
     current_item: str | None = None
     in_fence = False
@@ -547,6 +553,545 @@ def _further_reading_issues(text: str) -> list[ContentIssue]:
     return issues
 
 
+# --- Floor-layer deterministic checks (issue #1289) ------------------------
+#
+# Conservative, offline checks for the mechanical residues a blind review found
+# in generated products: empty markup, unbalanced quotes, dangling prepositions,
+# entries missing a field their peers carry, mixed synonym labels, body URLs
+# absent from References (and mismatched reference titles), name variants,
+# verbatim repeated sentences, and stacked-suffix invented words.  Every finding
+# keeps a verbatim ``quote`` taken from the input.
+
+
+def _content_lines(text: str) -> list[str]:
+    """Return the lines of *text* with fenced code blocks removed."""
+    lines: list[str] = []
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        lines.append(raw_line)
+    return lines
+
+
+_WORD_RE = re.compile(r"\w+", re.UNICODE)
+_EMPHASIS_WRAPPED_RE = re.compile(r"^\*{1,2}[^*\n]+?\*{1,2}$")
+
+
+def _is_emphasis_wrapped(text: str) -> bool:
+    """True when *text* is a single span fully wrapped in ``*``/``**``."""
+    return bool(_EMPHASIS_WRAPPED_RE.match(text))
+
+
+# 1. empty_markup -----------------------------------------------------------
+_EMPTY_BOLD_RE = re.compile(r"\*\*[ \t]*\*\*")
+_REPEATED_STARS_RE = re.compile(r"\*{4,}")
+_EMPTY_BOLD_BEFORE = frozenset(" \t([{")
+_EMPTY_BOLD_AFTER = frozenset(" \t)]},.;:!?\u3002")
+
+
+def _is_empty_bold_span(raw_line: str, match: re.Match[str]) -> bool:
+    """True when the ``** **`` match is a standalone empty bold, not the seam
+    between two adjacent bold spans (e.g. ``**Risk:** **Next**``)."""
+    before = raw_line[match.start() - 1] if match.start() > 0 else ""
+    after = raw_line[match.end()] if match.end() < len(raw_line) else ""
+    if before and before not in _EMPTY_BOLD_BEFORE:
+        return False
+    if after and after not in _EMPTY_BOLD_AFTER:
+        return False
+    return True
+
+
+def _empty_markup_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for raw_line in _content_lines(text):
+        hit = _REPEATED_STARS_RE.search(raw_line) is not None
+        if not hit:
+            hit = any(
+                _is_empty_bold_span(raw_line, match)
+                for match in _EMPTY_BOLD_RE.finditer(raw_line)
+            )
+        if not hit:
+            continue
+        line = raw_line.strip()
+        if not line:
+            continue
+        quote = line if len(line) <= 120 else line[:120]
+        if quote in seen:
+            continue
+        seen.add(quote)
+        issues.append(
+            ContentIssue(
+                "empty_markup",
+                "empty bold / placeholder markup (empty ** or 4+ consecutive *)",
+                quote,
+            )
+        )
+    return issues
+
+
+# 2. unbalanced_quote -------------------------------------------------------
+_HTML_TAG_LINE_RE = re.compile(r"^\s*<[/!]?[a-zA-Z][^>]*>")
+
+
+def _unbalanced_quote_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for raw_line in _content_lines(text):
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("|"):
+            continue
+        if "http://" in line or "https://" in line:
+            continue
+        if _HTML_TAG_LINE_RE.match(line):
+            continue
+        if (
+            line.count('"') % 2 == 0
+            and line.count("\u201c") == line.count("\u201d")
+            and line.count("\u00ab") == line.count("\u00bb")
+        ):
+            continue
+        quote = line if len(line) <= 120 else line[:120]
+        if quote in seen:
+            continue
+        seen.add(quote)
+        issues.append(
+            ContentIssue(
+                "unbalanced_quote",
+                "line carries an unbalanced quotation mark",
+                quote,
+            )
+        )
+    return issues
+
+
+# 3. dangling_preposition ---------------------------------------------------
+_PT_PREPOSITIONS: tuple[str, ...] = (
+    "a", "ao", "aos", "com", "contra", "de", "do", "da", "dos", "das", "em",
+    "entre", "na", "nas", "no", "nos", "para", "pela", "pelo", "por", "sem",
+    "sobre", "at\u00e9", "sob",
+)
+_EN_PREPOSITIONS: tuple[str, ...] = (
+    "of", "with", "to", "in", "for", "on", "by", "from", "at", "against",
+    "into", "between", "about", "over", "under",
+)
+_PREPOSITION_RE = re.compile(
+    r"\b("
+    + "|".join(
+        re.escape(p)
+        for p in sorted(
+            set(_PT_PREPOSITIONS) | set(_EN_PREPOSITIONS), key=len, reverse=True
+        )
+    )
+    + r")\s*,",
+    re.IGNORECASE,
+)
+_FUNCTION_WORDS: frozenset[str] = _EN_STOPWORDS | _EN_STOPWORDS_PT | frozenset(
+    {"e", "ou", "mas", "que", "se", "como", "porque", "nor", "yet", "whereas"}
+)
+
+
+def _dangling_preposition_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for raw_line in _content_lines(text):
+        line = raw_line.strip()
+        if not line:
+            continue
+        for sentence in _SENTENCE_SPLIT.split(line):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            for match in _PREPOSITION_RE.finditer(sentence):
+                rest = sentence[match.end():]
+                words = _WORD_RE.findall(rest)
+                if len(words) < 2 or words[0].lower() in _FUNCTION_WORDS:
+                    continue
+                quote = sentence if len(sentence) <= 160 else sentence[:160]
+                if quote in seen:
+                    continue
+                seen.add(quote)
+                issues.append(
+                    ContentIssue(
+                        "dangling_preposition",
+                        f"preposition {match.group(1)!r} is followed by a comma "
+                        "with no object",
+                        quote,
+                    )
+                )
+                break
+    return issues
+
+
+# 4. entry_missing_field ----------------------------------------------------
+_ENTRY_PRODUCT_TYPES = frozenset({"DIGEST", "REPORT"})
+_NUMBERED_ENTRY_RE = re.compile(r"^###\s+(\d+)\.\s*(.*)$", re.MULTILINE)
+
+
+def _entry_blocks(text: str) -> list[tuple[str, str]]:
+    """Return ``(heading_line, block_text)`` for every ``### N.`` entry."""
+    lines = text.splitlines()
+    starts: list[tuple[int, str]] = []
+    for idx, line in enumerate(lines):
+        if _NUMBERED_ENTRY_RE.match(line):
+            starts.append((idx, line.strip()))
+    blocks: list[tuple[str, str]] = []
+    for pos, (idx, heading) in enumerate(starts):
+        end = starts[pos + 1][0] if pos + 1 < len(starts) else len(lines)
+        for j in range(idx + 1, end):
+            if re.match(r"^##\s", lines[j]):
+                end = j
+                break
+        blocks.append((heading, "\n".join(lines[idx:end])))
+    return blocks
+
+
+def _has_substantive_body(block: str) -> bool:
+    for raw_line in block.splitlines()[1:]:
+        line = raw_line.strip()
+        if _significant_length(line) < 80:
+            continue
+        if line.startswith("[") and "](" in line:
+            continue
+        return True
+    return False
+
+
+def _entry_missing_field_issues(text: str, product_type: str) -> list[ContentIssue]:
+    if product_type.strip().upper() not in _ENTRY_PRODUCT_TYPES:
+        return []
+    blocks = _entry_blocks(text)
+    if not blocks:
+        return []
+    summary_ok: list[bool] = []
+    source_ok: list[bool] = []
+    url_ok: list[bool] = []
+    for _, block in blocks:
+        has_summary = bool(
+            re.search(r"\*\*(?:summary|resumo)\*\*", block, re.IGNORECASE)
+        )
+        summary_ok.append(has_summary or _has_substantive_body(block))
+        source_ok.append(
+            bool(re.search(r"\*\*(?:source|fonte)\*\*", block, re.IGNORECASE))
+        )
+        url_ok.append("http://" in block or "https://" in block)
+    issues: list[ContentIssue] = []
+    total = len(blocks)
+    checks = (
+        (
+            summary_ok,
+            "entry has neither a **Summary**/**Resumo** field nor a "
+            "substantive body paragraph",
+        ),
+        (source_ok, "entry is missing the **Source**/**Fonte** field"),
+        (url_ok, "entry carries no URL"),
+    )
+    for flags, detail in checks:
+        if sum(flags) * 2 < total:
+            continue
+        for (heading, _), ok in zip(blocks, flags):
+            if not ok:
+                issues.append(ContentIssue("entry_missing_field", detail, heading))
+    return issues
+
+
+# 5. label_mixing -----------------------------------------------------------
+_LABEL_GROUPS: tuple[
+    tuple[str, tuple[tuple[str, re.Pattern[str]], ...]], ...
+] = (
+    (
+        "summary",
+        (
+            ("summary", re.compile(r"\*\*summary\*\*", re.IGNORECASE)),
+            ("resumo", re.compile(r"\*\*resumo\*\*", re.IGNORECASE)),
+        ),
+    ),
+    (
+        "source",
+        (
+            ("source", re.compile(r"\*\*source\*\*", re.IGNORECASE)),
+            ("fonte", re.compile(r"\*\*fonte\*\*", re.IGNORECASE)),
+        ),
+    ),
+    (
+        "view source",
+        (
+            ("view source", re.compile(r"\[view source\]", re.IGNORECASE)),
+            ("ver fonte", re.compile(r"\[ver fonte\]", re.IGNORECASE)),
+        ),
+    ),
+)
+
+
+def _label_mixing_issues(text: str) -> list[ContentIssue]:
+    lines = _content_lines(text)
+    issues: list[ContentIssue] = []
+    for canonical, variants in _LABEL_GROUPS:
+        counts = {
+            key: sum(len(pattern.findall(line)) for line in lines)
+            for key, pattern in variants
+        }
+        present = {key: count for key, count in counts.items() if count > 0}
+        if len(present) < 2:
+            continue
+        majority_count = max(present.values())
+        majority = {key for key, count in present.items() if count == majority_count}
+        if len(majority) == len(present):
+            # No clear majority (all forms tie): stay conservative.
+            continue
+        seen: set[str] = set()
+        for key, pattern in variants:
+            if key in majority:
+                continue
+            for line in lines:
+                if not pattern.search(line):
+                    continue
+                stripped = line.strip()
+                quote = stripped if len(stripped) <= 120 else stripped[:120]
+                if quote in seen:
+                    continue
+                seen.add(quote)
+                issues.append(
+                    ContentIssue(
+                        "label_mixing",
+                        f"non-canonical label form {key!r} mixed with {canonical!r}",
+                        quote,
+                    )
+                )
+    return issues
+
+
+# 6. reference_mismatch -----------------------------------------------------
+_MD_LINK_URL_RE = re.compile(r"\[[^\]\n]*\]\(\s*(https?://[^)\s]+)\s*\)")
+_PAREN_SOURCE_URL_RE = re.compile(
+    r"[（(]\s*(?:source|fonte)\s*[:：]\s*(https?://[^)）\s]+)[)）]",
+    re.IGNORECASE,
+)
+_NUMBERED_REF_RE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*")
+_REFERENCE_NORM = {_normalize_question(h) for h in _REFERENCE_HEADINGS}
+
+
+def _normalize_label(text: str) -> str:
+    lowered = text.lower()
+    spaced = re.sub(r"[^\w\s]", " ", lowered, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", spaced).strip()
+
+
+def _titles_related(a: str, b: str) -> bool:
+    na, nb = _normalize_label(a), _normalize_label(b)
+    if not na or not nb:
+        return True
+    return na in nb or nb in na
+
+
+def _reference_title_mismatch_issues(text: str) -> list[ContentIssue]:
+    entries: dict[int, str] = {}
+    for match in _NUMBERED_ENTRY_RE.finditer(text):
+        number = int(match.group(1))
+        title = match.group(2).strip()
+        bold = re.match(r"\*\*(.+?)\*\*", title)
+        if bold:
+            title = bold.group(1).strip()
+        entries[number] = title
+    refs: dict[int, str] = {}
+    in_references = False
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        heading = _EXEC_SECTION_RE.match(line)
+        if heading:
+            in_references = (
+                _normalize_question(heading.group(1).strip()) in _REFERENCE_NORM
+            )
+            continue
+        if not in_references:
+            continue
+        ref_match = _NUMBERED_REF_RE.match(line)
+        if ref_match:
+            refs[int(ref_match.group(1))] = ref_match.group(2).strip()
+    if not entries or not refs or len(entries) != len(refs):
+        return []
+    common = sorted(set(entries) & set(refs))
+    if not common:
+        return []
+    issues: list[ContentIssue] = []
+    for number in common:
+        entry_title = entries[number]
+        ref_title = refs[number]
+        if _titles_related(entry_title, ref_title):
+            continue
+        quote = ref_title if len(ref_title) <= 120 else ref_title[:120]
+        issues.append(
+            ContentIssue(
+                "reference_mismatch",
+                f"References entry {number} title {ref_title!r} does not match "
+                f"entry {number} title {entry_title!r}",
+                quote,
+            )
+        )
+    return issues
+
+
+def _reference_mismatch_issues(text: str) -> list[ContentIssue]:
+    ref_urls: set[str] = set()
+    body_urls: list[str] = []
+    in_references = False
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        line = raw_line.strip()
+        heading = _EXEC_SECTION_RE.match(line)
+        if heading:
+            in_references = (
+                _normalize_question(heading.group(1).strip()) in _REFERENCE_NORM
+            )
+            continue
+        if in_references:
+            for match in _URL_RE.finditer(line):
+                url = _trim_url(match.group(0))
+                if url:
+                    ref_urls.add(url)
+            continue
+        for match in _MD_LINK_URL_RE.finditer(line):
+            body_urls.append(_trim_url(match.group(1)))
+        for match in _PAREN_SOURCE_URL_RE.finditer(line):
+            body_urls.append(_trim_url(match.group(1)))
+    if not ref_urls:
+        return []
+    issues: list[ContentIssue] = []
+    seen_urls: set[str] = set()
+    for url in body_urls:
+        if not url or url in ref_urls or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        issues.append(
+            ContentIssue(
+                "reference_mismatch",
+                "body URL is not listed in the References section",
+                url,
+            )
+        )
+    issues.extend(_reference_title_mismatch_issues(text))
+    return issues
+
+
+# 7. name_variant -----------------------------------------------------------
+_BOLD_NAME_RE = re.compile(r"\*\*([^*\n]+?)\*\*")
+_ITALIC_NAME_RE = re.compile(r"(?<!\*)\*(?!\*)([^*\n]+?)\*(?!\*)")
+_CURLY_NAME_RE = re.compile(r"\u201c([^\u201d\n]+?)\u201d")
+_STRAIGHT_NAME_RE = re.compile(r'"([^"\n]+?)"')
+_NAME_PATTERNS = (_BOLD_NAME_RE, _ITALIC_NAME_RE, _CURLY_NAME_RE, _STRAIGHT_NAME_RE)
+_QUOTE_EDGES = "\"\u201c\u201d\u00ab\u00bb'\u2018\u2019"
+
+
+def _normalize_name(text: str) -> str:
+    lowered = text.lower()
+    stripped = re.sub(r"['\u2019]s\b", "", lowered)
+    spaced = re.sub(r"[^\w\s]", " ", stripped, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", spaced).strip()
+
+
+def _name_variant_issues(text: str) -> list[ContentIssue]:
+    groups: dict[str, list[str]] = {}
+    for raw_line in _content_lines(text):
+        for pattern in _NAME_PATTERNS:
+            for match in pattern.finditer(raw_line):
+                candidate = match.group(1).strip().strip(_QUOTE_EDGES).strip()
+                if not candidate:
+                    continue
+                normalized = _normalize_name(candidate)
+                if len(normalized) < 8 or len(_WORD_RE.findall(normalized)) < 2:
+                    continue
+                forms = groups.setdefault(normalized, [])
+                if candidate not in forms:
+                    forms.append(candidate)
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for normalized, forms in groups.items():
+        if len(forms) < 2:
+            continue
+        for form in forms:
+            if form in seen:
+                continue
+            seen.add(form)
+            issues.append(
+                ContentIssue(
+                    "name_variant",
+                    f"name appears in {len(forms)} forms sharing "
+                    f"normalized {normalized!r}",
+                    form,
+                )
+            )
+    return issues
+
+
+# 8. repeated_sentence ------------------------------------------------------
+def _normalize_sentence(text: str) -> str:
+    lowered = text.lower()
+    stripped = re.sub(r"[^\w\s]", "", lowered, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", stripped).strip()
+
+
+def _repeated_sentence_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    first: dict[str, str] = {}
+    reported: set[str] = set()
+    for raw_sentence in _SENTENCE_SPLIT.split(text):
+        sentence = raw_sentence.strip()
+        if not sentence:
+            continue
+        normalized = _normalize_sentence(sentence)
+        if len(normalized) < 60:
+            continue
+        if normalized in first:
+            if normalized in reported:
+                continue
+            reported.add(normalized)
+            quote = first[normalized]
+            issues.append(
+                ContentIssue(
+                    "repeated_sentence",
+                    "sentence repeats an earlier sentence (templated phrasing)",
+                    quote if len(quote) <= 160 else quote[:160],
+                )
+            )
+        else:
+            first[normalized] = sentence
+    return issues
+
+
+# 9. invented_word ----------------------------------------------------------
+_INVENTED_WORD_RE = re.compile(r"\w+ar(?:izando|izada|izados)\b", re.UNICODE)
+
+
+def _invented_word_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for raw_line in _content_lines(text):
+        for match in _INVENTED_WORD_RE.finditer(raw_line):
+            word = match.group(0)
+            if word in seen:
+                continue
+            seen.add(word)
+            issues.append(
+                ContentIssue(
+                    "invented_word",
+                    "stacked-suffix invented word (possible corruption)",
+                    word,
+                )
+            )
+    return issues
+
+
 def deterministic_issues(
     text: str, *, product_type: str, language: str = ""
 ) -> list[ContentIssue]:
@@ -562,6 +1107,15 @@ def deterministic_issues(
     issues.extend(_exec_summary_url_issues(text))
     issues.extend(_reference_missing_issues(text))
     issues.extend(_duplicate_question_issues(text, product_type))
-    issues.extend(_cross_item_url_issues(text))
+    issues.extend(_cross_item_url_issues(text, product_type))
     issues.extend(_further_reading_issues(text))
+    issues.extend(_empty_markup_issues(text))
+    issues.extend(_unbalanced_quote_issues(text))
+    issues.extend(_dangling_preposition_issues(text))
+    issues.extend(_entry_missing_field_issues(text, product_type))
+    issues.extend(_label_mixing_issues(text))
+    issues.extend(_reference_mismatch_issues(text))
+    issues.extend(_name_variant_issues(text))
+    issues.extend(_repeated_sentence_issues(text))
+    issues.extend(_invented_word_issues(text))
     return issues

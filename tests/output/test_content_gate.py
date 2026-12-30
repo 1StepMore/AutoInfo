@@ -293,6 +293,234 @@ def test_cross_item_url_positive_and_negative() -> None:
     assert deterministic_issues(same_item, product_type="REPORT") == []
 
 
+def test_empty_markup_positive_and_negative() -> None:
+    assert "empty_markup" in _kinds("- ****: Título sem conteúdo")
+    assert "empty_markup" in _kinds("****")
+    assert "empty_markup" in _kinds("Texto com ** ** vazio no meio.")
+    # Adjacent bold spans share a `** **` seam but are not an empty bold.
+    assert "empty_markup" not in _kinds("**Risk:** **Next** e **Summary**: resumo.")
+    assert "empty_markup" not in _kinds("A empresa anunciou um novo produto hoje.")
+
+
+def test_unbalanced_quote_positive_and_negative() -> None:
+    assert "unbalanced_quote" in _kinds('### 32. "Com a preventiva, o Presidente')
+    assert "unbalanced_quote" in _kinds("Faz “brinde” e “outro sem fechar.")
+    assert "unbalanced_quote" in _kinds("Cita «algo sem fechar.")
+    assert "unbalanced_quote" not in _kinds('### 3. OE. "Promulgar sem fiscalização"')
+    assert "unbalanced_quote" not in _kinds("A empresa anunciou um novo produto hoje.")
+
+
+def test_dangling_preposition_positive_and_negative() -> None:
+    assert "dangling_preposition" in _kinds(
+        "Trump justificou os ataques contra, descrevendo a ação como um sucesso."
+    )
+    assert "dangling_preposition" in _kinds(
+        "He acted against, describing the decision as wrong."
+    )
+    assert "dangling_preposition" not in _kinds(
+        "The report dealt with the question, among others."
+    )
+    assert "dangling_preposition" not in _kinds("It came in, on, and by the book.")
+    assert "dangling_preposition" not in _kinds(
+        "A empresa anunciou um novo produto para o mercado europeu."
+    )
+
+
+def test_entry_missing_field_positive_and_negative() -> None:
+    missing_source = (
+        "### 1. Primeira notícia\n"
+        "**Source**: observador\n"
+        "**Summary**: Um resumo substantivo sobre a primeira notícia.\n"
+        "[Ver Fonte](https://example.com/a)\n\n"
+        "### 2. Segunda notícia\n"
+        "**Summary**: Um resumo substantivo sobre a segunda notícia.\n"
+        "[Ver Fonte](https://example.com/b)\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(missing_source, product_type="DIGEST")
+        if i.kind == "entry_missing_field"
+    ]
+    assert [i.quote for i in issues] == ["### 2. Segunda notícia"]
+
+    missing_url = (
+        "### 1. Primeira notícia\n"
+        "**Summary**: Um resumo substantivo sobre a primeira notícia.\n"
+        "[Ver Fonte](https://example.com/a)\n\n"
+        "### 2. Segunda notícia\n"
+        "**Summary**: Um resumo substantivo sobre a segunda notícia.\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(missing_url, product_type="DIGEST")
+        if i.kind == "entry_missing_field"
+    ]
+    assert [i.quote for i in issues] == ["### 2. Segunda notícia"]
+
+    complete = missing_source.replace(
+        "**Summary**: Um resumo substantivo sobre a segunda notícia.\n",
+        "**Source**: observador\n"
+        "**Summary**: Um resumo substantivo sobre a segunda notícia.\n",
+    )
+    assert "entry_missing_field" not in _kinds(complete, product_type="DIGEST")
+    assert "entry_missing_field" not in _kinds(
+        missing_source, product_type="PREMIUM-BRIEFING"
+    )
+
+
+def test_label_mixing_positive_and_negative() -> None:
+    text = (
+        "### 1. A\n**Summary**: resumo um.\n"
+        "### 2. B\n**Summary**: resumo dois.\n"
+        "### 3. C\n**Resumo**: resumo três.\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(text, product_type="DIGEST")
+        if i.kind == "label_mixing"
+    ]
+    assert [i.quote for i in issues] == ["**Resumo**: resumo três."]
+
+    link = (
+        "[View Source](https://example.com/a)\n"
+        "[View Source](https://example.com/b)\n"
+        "[Ver Fonte](https://example.com/c)\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(link, product_type="DIGEST")
+        if i.kind == "label_mixing"
+    ]
+    assert [i.quote for i in issues] == ["[Ver Fonte](https://example.com/c)"]
+
+    clean = (
+        "**Summary**: resumo um.\n"
+        "**Summary**: resumo dois.\n"
+        "[View Source](https://example.com/a)\n"
+    )
+    assert "label_mixing" not in _kinds(clean, product_type="DIGEST")
+
+
+def test_reference_mismatch_positive_and_negative() -> None:
+    title_mismatch = (
+        "### 1. Alpha study\n"
+        "Corpo.\n\n"
+        "### 2. Gamma report\n"
+        "Corpo.\n\n"
+        "## References\n"
+        "1. **Alpha study** — https://example.com/a\n"
+        "2. **Delta report** — https://example.com/b\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(title_mismatch, product_type="DIGEST")
+        if i.kind == "reference_mismatch"
+    ]
+    assert [i.quote for i in issues] == ["Delta report"]
+
+    url_mismatch = (
+        "### 1. Alpha study\n"
+        "[View Source](https://example.com/missing)\n\n"
+        "## References\n"
+        "1. **Alpha study** — https://example.com/present\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(url_mismatch, product_type="DIGEST")
+        if i.kind == "reference_mismatch"
+    ]
+    assert [i.quote for i in issues] == ["https://example.com/missing"]
+
+    aligned = title_mismatch.replace("**Delta report**", "**Gamma report**")
+    assert "reference_mismatch" not in _kinds(aligned, product_type="DIGEST")
+
+
+def test_name_variant_positive_and_negative() -> None:
+    text = (
+        "O documentário *Disneyland Handcrafted* é citado.\n"
+        "Ver *Disneyland's Handcrafted* na lista.\n"
+    )
+    issues = [
+        i
+        for i in deterministic_issues(text, product_type="REPORT")
+        if i.kind == "name_variant"
+    ]
+    assert sorted(i.quote for i in issues) == [
+        "Disneyland Handcrafted",
+        "Disneyland's Handcrafted",
+    ]
+
+    repeated = (
+        "O documentário *Disneyland Handcrafted* é citado.\n"
+        "De novo *Disneyland Handcrafted* no fim.\n"
+    )
+    assert "name_variant" not in _kinds(repeated, product_type="REPORT")
+
+
+def test_repeated_sentence_positive_and_negative() -> None:
+    sentence = "A empresa anunciou um novo produto para o mercado europeu nesta semana."
+    issues = [
+        i
+        for i in deterministic_issues(f"{sentence} {sentence}", product_type="DIGEST")
+        if i.kind == "repeated_sentence"
+    ]
+    assert [i.quote for i in issues] == [sentence]
+
+    other = "O mercado reagiu ao anúncio com otimismo nos primeiros dias úteis."
+    assert "repeated_sentence" not in _kinds(
+        f"{sentence} {other}", product_type="DIGEST"
+    )
+
+
+def test_invented_word_positive_and_negative() -> None:
+    issues = [
+        i
+        for i in deterministic_issues(
+            "O tuíte saiu incendiarizando a relação com o país.", product_type="DIGEST"
+        )
+        if i.kind == "invented_word"
+    ]
+    assert [i.quote for i in issues] == ["incendiarizando"]
+    assert "invented_word" not in _kinds(
+        "A empresa anunciou um novo produto hoje.", product_type="DIGEST"
+    )
+
+
+def test_fragment_ignores_emphasis_wrapped_meta_line() -> None:
+    assert _kinds("*Digest · Portuguese Learning · 2026-12-29*") == []
+    assert (
+        _kinds("*Premium Briefing · Medical Research · 2026-12-29 11:33 UTC*") == []
+    )
+    assert "fragment" in _kinds("acredita ter abatido os rivais no campeonato regional")
+
+
+def test_cross_item_url_ignored_for_tutorial() -> None:
+    text = (
+        "## Item A\n"
+        "- **Alpha**\n"
+        "Texto https://example.com/shared.\n\n"
+        "## Item B\n"
+        "- **Beta**\n"
+        "Texto https://example.com/shared.\n"
+    )
+    assert "cross_item_url" not in _kinds(text, product_type="TUTORIAL")
+    assert "cross_item_url" in _kinds(text, product_type="REPORT")
+
+
+def test_clean_digest_has_zero_issues() -> None:
+    clean = (
+        "# Weekly Digest\n\n"
+        "## Sumário Executivo\n\n"
+        "O período foi marcado por avanços económicos e sociais.\n\n"
+        "## Entries\n\n"
+        "### 1. Primeira notícia\n\n"
+        "**Source**: observador\n\n"
+        "**Summary**: Um resumo substantivo sobre a notícia do dia.\n\n"
+        "[View Source](https://example.com/a)\n"
+    )
+    assert deterministic_issues(clean, product_type="DIGEST", language="pt") == []
+
+
 def _reply(issues: list[dict[str, str]]) -> str:
     return json.dumps({"issues": issues})
 

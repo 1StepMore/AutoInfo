@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.12](https://github.com/1StepMore/AutoInfo/compare/v1.46.11...v1.46.12) (2026-12-30)
+
+
+### Bug Fixes
+
+* **output:** anchor the bold-label guard to line-start labels ([#1304](https://github.com/1StepMore/AutoInfo/issues/1304)) ([#1305](https://github.com/1StepMore/AutoInfo/issues/1305)) ([073dba4](https://github.com/1StepMore/AutoInfo/commit/073dba4ba41c11307d2e49fa1da07d17fd0368c6))
+
 ## [1.46.11](https://github.com/1StepMore/AutoInfo/compare/v1.46.10...v1.46.11) (2026-12-30)
 
 

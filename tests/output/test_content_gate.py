@@ -628,6 +628,13 @@ def test_review_guard_rejects_markdown_structure_edits(monkeypatch: Any) -> None
         "markdown bold label set changed"
     )
     assert _replacement_block_reason(
+        "**Summary**: English text", "**Summary**: texto"
+    ) is None
+    assert _replacement_block_reason(
+        "- **US military strikes on Cuba**: The US attacked",
+        "- **Ataques militares dos EUA a Cuba**: Os EUA atacaram",
+    ) is None
+    assert _replacement_block_reason(
         "[View Source](https://example.com/x)", "[Ver Fonte](https://example.com/x)"
     ) == "markdown link set changed"
     assert _replacement_block_reason("texto simples", "texto simples revisado") is None

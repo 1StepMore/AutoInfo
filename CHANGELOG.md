@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.9](https://github.com/1StepMore/AutoInfo/compare/v1.46.8...v1.46.9) (2026-12-30)
+
+
+### Bug Fixes
+
+* **output:** add factual review pass and extraction grounding rules ([#1295](https://github.com/1StepMore/AutoInfo/issues/1295)) ([#1296](https://github.com/1StepMore/AutoInfo/issues/1296)) ([aaaab26](https://github.com/1StepMore/AutoInfo/commit/aaaab260006e7c1deb82f6c08c7aff5c4d0c700d))
+
 ## [1.46.8](https://github.com/1StepMore/AutoInfo/compare/v1.46.7...v1.46.8) (2026-12-30)
 
 

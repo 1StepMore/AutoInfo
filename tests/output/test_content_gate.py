@@ -621,6 +621,18 @@ def test_review_guard_rejects_numeric_and_url_edits(monkeypatch: Any) -> None:
     ) is None
 
 
+def test_review_guard_rejects_markdown_structure_edits(monkeypatch: Any) -> None:
+    from autoinfo.output.review_pass import _replacement_block_reason
+
+    assert _replacement_block_reason("**Summary**: foo", "foo") == (
+        "markdown bold label set changed"
+    )
+    assert _replacement_block_reason(
+        "[View Source](https://example.com/x)", "[Ver Fonte](https://example.com/x)"
+    ) == "markdown link set changed"
+    assert _replacement_block_reason("texto simples", "texto simples revisado") is None
+
+
 def test_review_guard_rejects_placeholder_instructions(monkeypatch: Any) -> None:
     from autoinfo.output.review_pass import _replacement_block_reason
 

@@ -80,6 +80,8 @@ def _parse_issue_list(raw: str) -> list[dict[str, Any]] | None:
 
 _NUMBER_RE = re.compile(r"\d+")
 _URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
+_BOLD_LABEL_RE = re.compile(r"\*\*[^*\n]+\*\*")
+_MD_LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
 _LEAK_PHRASES = ("placeholder", "remove this", "todo", "replace with actual")
 
 
@@ -93,6 +95,10 @@ def _replacement_block_reason(quote: str, replacement: str) -> str | None:
     for phrase in _LEAK_PHRASES:
         if phrase in lowered:
             return f"replacement contains placeholder/instruction phrase {phrase!r}"
+    if _BOLD_LABEL_RE.findall(quote) != _BOLD_LABEL_RE.findall(replacement):
+        return "markdown bold label set changed"
+    if _MD_LINK_RE.findall(quote) != _MD_LINK_RE.findall(replacement):
+        return "markdown link set changed"
     return None
 
 

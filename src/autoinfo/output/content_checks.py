@@ -81,6 +81,51 @@ def _significant_length(text: str) -> int:
     return len(_NON_WORD_PUNCT_RE.sub("", text))
 
 
+def _drop_unmatched_quotes(text: str, open_ch: str, close_ch: str) -> str:
+    """Drop the marks of one quote pair that have no partner in *text*."""
+    if open_ch == close_ch:
+        positions = [i for i, ch in enumerate(text) if ch == open_ch]
+        if len(positions) % 2 == 0:
+            return text
+        cut = positions[-1]
+        return text[:cut] + text[cut + 1 :]
+    out: list[str] = []
+    open_positions: list[int] = []
+    for ch in text:
+        if ch == open_ch:
+            open_positions.append(len(out))
+            out.append(ch)
+        elif ch == close_ch:
+            if open_positions:
+                open_positions.pop()
+                out.append(ch)
+            # an unmatched closing mark is dropped
+        else:
+            out.append(ch)
+    for pos in reversed(open_positions):
+        del out[pos]
+    return "".join(out)
+
+
+def balance_quotes(text: str) -> str:
+    """Remove unbalanced quotation marks from *text* (issue #1307).
+
+    A title or summary carrying an opening quote with no matching close (or a
+    stray close) renders unbalanced; the deterministic gate reports it but the
+    LLM reviewer may abstain.  Removes the unmatched marks so every remaining
+    quotation mark is paired.  Other characters are untouched, so a balanced
+    string is returned verbatim.
+    """
+    result = text
+    for open_ch, close_ch in (
+        ("\u201c", "\u201d"),  # curly double quotes
+        ("\u00ab", "\u00bb"),  # guillemets
+        ('"', '"'),  # straight double quote (symmetric)
+    ):
+        result = _drop_unmatched_quotes(result, open_ch, close_ch)
+    return result
+
+
 def _placeholder_issues(text: str) -> list[ContentIssue]:
     issues: list[ContentIssue] = []
     seen: set[tuple[str, str]] = set()
@@ -211,6 +256,29 @@ def _has_separator_early(item: str) -> bool:
     return any(ch in head for ch in "\u2014\uff1a:：\"'“”‘’«»")
 
 
+def fragment_reason(item: str) -> str | None:
+    """Why *item* reads as a sentence fragment, or ``None`` when it does not.
+
+    The single definition of "fragment" shared by the deterministic check
+    (:func:`_fragment_issues`) and the render-layer repair
+    (:func:`autoinfo.output.entries._ground_digest_entry_summaries`, issue
+    #1307), so what is reported is exactly what is repaired.
+    """
+    if item and item[0].isascii() and item[0].islower() and not _has_separator_early(item):
+        return "item starts with a lowercase latin letter (possible sentence fragment)"
+    if len(item) >= 25:
+        tail = item.rstrip().rstrip("*_\"')]”’")
+        if tail and tail[-1] not in _TERMINAL_CHARS:
+            return "item has no terminal punctuation (possible truncation)"
+    return None
+
+
+def is_fragment_text(text: str) -> bool:
+    """True when *text* starts mid-sentence or lacks terminal punctuation."""
+    item = text.strip()
+    return bool(item) and fragment_reason(item) is not None
+
+
 def _fragment_issues(text: str) -> list[ContentIssue]:
     issues: list[ContentIssue] = []
     in_fence = False
@@ -243,27 +311,10 @@ def _fragment_issues(text: str) -> list[ContentIssue]:
             continue
         if _significant_length(item) < 25:
             continue
-        if item[0].isascii() and item[0].islower() and not _has_separator_early(item):
+        reason = fragment_reason(item)
+        if reason is not None:
             quote = item if len(item) <= 160 else item[:160]
-            issues.append(
-                ContentIssue(
-                    "fragment",
-                    "item starts with a lowercase latin letter (possible sentence fragment)",
-                    quote,
-                )
-            )
-            continue
-        if len(item) >= 25:
-            tail = item.rstrip().rstrip("*_\"')]”’")
-            if tail and tail[-1] not in _TERMINAL_CHARS:
-                quote = item if len(item) <= 160 else item[:160]
-                issues.append(
-                    ContentIssue(
-                        "fragment",
-                        "item has no terminal punctuation (possible truncation)",
-                        quote,
-                    )
-                )
+            issues.append(ContentIssue("fragment", reason, quote))
     return issues
 
 

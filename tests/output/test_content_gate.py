@@ -8,7 +8,14 @@ from typing import Any
 from unittest.mock import MagicMock
 
 from autoinfo.output import generate_digest
-from autoinfo.output.content_checks import ContentIssue, deterministic_issues
+from autoinfo.output.content_checks import (
+    ContentIssue,
+    balance_quotes,
+    deterministic_issues,
+    fragment_reason,
+    is_fragment_text,
+)
+from autoinfo.output.entries import _ground_digest_entry_summaries
 from autoinfo.output.review_pass import (
     _response_text,
     _split_chunks,
@@ -913,4 +920,154 @@ def test_generate_digest_runs_content_gate_when_config_none(monkeypatch: Any) ->
     assert isinstance(result, str)
     assert "feito" in result
     assert "TODO" not in result
+
+
+# --- Issue #1307: ingest/render text hygiene for digest entries --------------
+
+
+def test_balance_quotes_removes_unmatched_marks() -> None:
+    # an opening quote with no matching close is dropped
+    assert balance_quotes("\u201cCom a preventiva, o Presidente perderia") == (
+        "Com a preventiva, o Presidente perderia"
+    )
+    # a balanced title is returned verbatim
+    balanced = "\u201cRisco de escalada\u201d. Finl\u00e2ndia ter\u00e1 abatido m\u00edssil"
+    assert balance_quotes(balanced) == balanced
+    # a stray closing mark is dropped
+    assert balance_quotes("um t\u00edtulo\u201d") == "um t\u00edtulo"
+    # straight quotes pair in order; the odd (unmatched) one is dropped
+    assert balance_quotes('"Risco de escalada". Finl\u00e2ndia') == (
+        '"Risco de escalada". Finl\u00e2ndia'
+    )
+    assert balance_quotes('"Com a preventiva, o Presidente') == (
+        "Com a preventiva, o Presidente"
+    )
+    # guillemets
+    assert balance_quotes("\u00abola") == "ola"
+
+
+def test_fragment_reason_is_the_check_predicate() -> None:
+    fragment = "acredita ter abatido um m\u00edssil de cruzeiro Kh-101"
+    assert is_fragment_text(fragment)
+    assert any(
+        i.kind == "fragment"
+        for i in deterministic_issues(fragment, product_type="DIGEST")
+    )
+    truncated = "Este resumo foi cortado no meio da frase sem pontua"
+    assert fragment_reason(truncated) is not None
+    complete = "A empresa anunciou um novo produto para o mercado europeu."
+    assert fragment_reason(complete) is None
+    assert not is_fragment_text(complete)
+
+
+def test_ground_digest_entry_balances_title_quotes() -> None:
+    title = "\u201cCom a preventiva, o Presidente perderia o controlo do tempo"
+    entries = [
+        {
+            "title": title,
+            "summary": "O jornalista analisou a op\u00e7\u00e3o pol\u00edtica em detalhe.",
+            "language": "pt",
+            "content": "O jornalista analisou a op\u00e7\u00e3o pol\u00edtica em detalhe.",
+        }
+    ]
+    _ground_digest_entry_summaries(entries, "pt")
+    assert entries[0]["title"] == (
+        "Com a preventiva, o Presidente perderia o controlo do tempo"
+    )
+
+
+def test_ground_digest_entry_regenerates_fragment_summary() -> None:
+    source = (
+        "Alexander Stubb afirmou que o pa\u00eds acredita ter abatido um m\u00edssil "
+        "de cruzeiro Kh-101 na quarta-feira, num dos incidentes mais graves "
+        "contra pa\u00edses da NATO."
+    )
+    entries = [
+        {
+            "title": "Risco de escalada",
+            "summary": "acredita ter abatido um m\u00edssil de cruzeiro Kh-101, "
+            "segundo o presidente",
+            "language": "pt",
+            "content": source,
+        }
+    ]
+    _ground_digest_entry_summaries(entries, "pt")
+    summary = entries[0]["summary"]
+    assert summary.startswith("Alexander Stubb afirmou")
+    assert not is_fragment_text(summary)
+
+
+def test_ground_digest_entry_uses_product_language_when_entry_has_none() -> None:
+    source = (
+        "A Pol\u00edcia Judici\u00e1ria deteve dois cidad\u00e3os estrangeiros no "
+        "Algarve, membros de uma organiza\u00e7\u00e3o criminosa."
+    )
+    english = "The police arrested two foreign citizens in the Algarve this week."
+    entries = [
+        {"title": "Detidos no Algarve", "summary": english, "language": "", "content": source}
+    ]
+    _ground_digest_entry_summaries(entries, "pt")
+    assert entries[0]["summary"].startswith("A Pol\u00edcia Judici\u00e1ria deteve")
+
+
+def test_ground_digest_entry_replaces_english_summary_when_source_unpunctuated() -> None:
+    # the source clause lost its final period at extraction, so the complete-
+    # sentence fallback yields nothing; the terminated clause must be used
+    source = (
+        "Alberto Gon\u00e7alves recorda alguns pormenores da carreira de Clint "
+        "Eastwood no dia da morte da estrela do cinema"
+    )
+    english = (
+        "The article is a brief note by Alberto Gon\u00e7alves recalling details of "
+        "Clint Eastwood's career on the day of the film star's death."
+    )
+    entries = [
+        {
+            "title": "O mundo perfeito de Clint Eastwood",
+            "summary": english,
+            "language": "pt",
+            "content": source,
+        }
+    ]
+    _ground_digest_entry_summaries(entries, "pt")
+    summary = entries[0]["summary"]
+    assert summary.startswith("Alberto Gon\u00e7alves recorda")
+    assert summary.endswith(".")
+    assert not any(
+        i.kind == "untranslated"
+        for i in deterministic_issues(summary, product_type="DIGEST", language="pt")
+    )
+
+
+def test_digest_entry_hygiene_leaves_no_fragment_or_unbalanced_quote() -> None:
+    entries = [
+        {
+            "title": "\u201cCom a preventiva, o Presidente perderia o controlo do tempo",
+            "summary": "acredita ter abatido um m\u00edssil de cruzeiro, segundo o presidente",
+            "language": "pt",
+            "content": "O presidente afirmou que o pa\u00eds acredita ter abatido um "
+            "m\u00edssil de cruzeiro russo na quarta-feira, num incidente grave.",
+        },
+        {
+            "title": "Excedente de oferta faz cair Brent para 89 d\u00f3lares",
+            "summary": "O excedente fez cair o Brent para 89 d\u00f3lares, apesar do "
+            "impasse nas negocia\u00e7\u00f5es entre os EUA e o Especialistas avisam "
+            "que os pre\u00e7os podem continuar a des",
+            "language": "pt",
+            "content": "Tens\u00f5es no estreito de Ormuz e impasse nas negocia\u00e7\u00f5es "
+            "n\u00e3o travam a queda do crude. Especialistas avisam que os pre\u00e7os "
+            "podem continuar a descer em janeiro.",
+        },
+    ]
+    _ground_digest_entry_summaries(entries, "pt")
+    body = "\n".join(
+        f"### {i}. {e['title']}\n\n**Summary**: {e['summary']}\n"
+        for i, e in enumerate(entries, 1)
+    )
+    kinds = [
+        i.kind
+        for i in deterministic_issues(body, product_type="DIGEST", language="pt")
+    ]
+    assert "fragment" not in kinds
+    assert "unbalanced_quote" not in kinds
 

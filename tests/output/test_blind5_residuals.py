@@ -144,12 +144,28 @@ class TestSummarySentenceBoundary:
         )
         summary = _summary_from_content(content)
         # The first sentence runs past "D. João" (an initial, not a sentence
-        # end) and stops at the real sentence end; the second sentence is not
-        # part of the one-sentence summary (#1222 first-sentence contract).
+        # end) and stops at the real sentence end; both complete sentences fit
+        # within the default budget, so the second is kept too (#1298).
         assert summary == (
             "Há 50 anos, morria Duarte Nuno de Bragança, o pretendente ao trono "
-            "de Portugal após a morte de D. João IV de Portugal."
+            "de Portugal após a morte de D. João IV de Portugal. Outra frase "
+            "curta."
         )
+
+    def test_fills_budget_with_rumor_then_conclusion(self) -> None:
+        # D3 shape: a rumor sentence followed by the fact-check conclusion.
+        rumor = "Nas redes, diz-se que a carta atribuída a Bill Gates é real."
+        conclusion = "A carta atribuída a Bill Gates é falsa."
+        summary = _summary_from_content(f"{rumor} {conclusion}")
+        assert summary == f"{rumor} {conclusion}"
+
+    def test_second_sentence_dropped_when_over_budget(self) -> None:
+        # The second sentence alone fits the budget, but it does not fit next
+        # to the first, so only the leading complete sentence is kept (#1298).
+        first = "First sentence is short."
+        second = "Second sentence fits alone."
+        summary = _summary_from_content(f"{first} {second}", max_chars=40)
+        assert summary == first
 
     def test_truncates_at_last_complete_sentence_not_mid_sentence(self) -> None:
         first = "First sentence is short."

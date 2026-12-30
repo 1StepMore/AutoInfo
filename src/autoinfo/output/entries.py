@@ -1040,13 +1040,13 @@ def _summary_from_content(content: str, max_chars: int = 240) -> str:
 
     A digest entry with an empty ``summary`` (failed extraction) still carries
     its markdown body after ``_enrich_product_entries``; the template only
-    renders ``**Summary**`` when the entry has one.  Takes the FIRST complete
-    sentence of the body (issue #1222) and never cuts one mid-sentence
-    (issue #1258): a boundary is end punctuation followed by a new sentence, so
-    initials like ``D.`` are not mistaken for a sentence end, and a first
-    sentence longer than *max_chars* yields ``""`` instead of a half-sentence
-    fragment.  The caller drops the summaryless row rather than ship the
-    fragment.  Deterministic, no LLM.
+    renders ``**Summary**`` when the entry has one.  Takes as many complete
+    sentences as fit within *max_chars* (issue #1222, #1298) and never cuts one
+    mid-sentence (issue #1258): a boundary is end punctuation followed by a new
+    sentence, so initials like ``D.`` are not mistaken for a sentence end.  A
+    first sentence longer than *max_chars* yields ``""`` instead of a
+    half-sentence fragment.  The caller drops the summaryless row rather than
+    ship the fragment.  Deterministic, no LLM.
     """
     text = str(content or "").strip()
     if not text:
@@ -1062,10 +1062,15 @@ def _summary_from_content(content: str, max_chars: int = 240) -> str:
     sentences = _split_complete_summary_sentences(joined)
     if not sentences:
         return ""
-    first = sentences[0]
-    if len(first) > max_chars:
+    picked = [sentences[0]]
+    if len(picked[0]) > max_chars:
         return ""
-    return first
+    for sentence in sentences[1:]:
+        candidate = " ".join([*picked, sentence])
+        if len(candidate) > max_chars:
+            break
+        picked.append(sentence)
+    return " ".join(picked)
 
 
 def _entry_source_text(entry: dict[str, Any]) -> str:

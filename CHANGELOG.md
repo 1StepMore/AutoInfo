@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.13](https://github.com/1StepMore/AutoInfo/compare/v1.46.12...v1.46.13) (2026-12-30)
+
+
+### Bug Fixes
+
+* **output:** ingest/render text hygiene for digest entries ([#1307](https://github.com/1StepMore/AutoInfo/issues/1307)) ([#1308](https://github.com/1StepMore/AutoInfo/issues/1308)) ([f4c8502](https://github.com/1StepMore/AutoInfo/commit/f4c85021f574453397464db72c9373e0a9c5b648))
+
 ## [1.46.12](https://github.com/1StepMore/AutoInfo/compare/v1.46.11...v1.46.12) (2026-12-30)
 
 

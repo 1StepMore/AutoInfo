@@ -19,6 +19,7 @@ from typing import Any
 from autoinfo.output import (
     _content_covered_entries,
     _derive_tutorial_duration,
+    _ensure_objective_coverage,
     _ensure_tutorial_complete,
 )
 from autoinfo.output.tutorial import (
@@ -116,6 +117,11 @@ class TestDurationMatchesVolume:
     def test_duration_floor_is_one_minute(self) -> None:
         assert _derive_tutorial_duration([]) == "1 minutes"
 
+    def test_duration_without_content_text_is_the_exercise_count(self) -> None:
+        """#1292: the default ``content_text=""`` keeps the historical reading."""
+        assert _derive_tutorial_duration([{}] * 3, "") == "3 minutes"
+        assert _derive_tutorial_duration([{}] * 10, "") == "10 minutes"
+
     def test_llm_duration_overridden_by_volume(self) -> None:
         entries = _entries(2)
         content = [
@@ -128,7 +134,9 @@ class TestDurationMatchesVolume:
             entries,
             "student",
         )
-        assert result["duration"] == "2 minutes"
+        # 2 exercises + 1 minute of reading time (#1292: the header counts the
+        # Content the reader must read, not just the exercises).
+        assert result["duration"] == "3 minutes"
 
 
 # ---------------------------------------------------------------------------
@@ -253,3 +261,113 @@ class TestFurtherReadingAlignment:
         ]
         out = _align_further_reading(existing, content, [], "", [entry])
         assert out == existing
+
+
+# ---------------------------------------------------------------------------
+# Issue #1292 — every Content section is named by some objective
+# ---------------------------------------------------------------------------
+
+
+class TestObjectiveCoverage:
+    """A Content section no objective names is an under-described lesson.
+
+    Observed: three Content sections, one objective.  ``_grounded_objectives``
+    (#1251) drops an objective that promises an uncovered subject area but
+    never adds one back for a section nothing promises.
+    """
+
+    _OBJECTIVE = (
+        "Examine how ambitious projects \u2014 from bridges to theme parks \u2014 "
+        "overcome seemingly impossible challenges."
+    )
+    _CONTENT = [
+        {"heading": "The Reinvention of Christmas", "body": "Body one."},
+        {"heading": "Building the Impossible: From Bridges to Theme Parks", "body": "Body two."},
+        {
+            "heading": "Learning Across the Ages: From Ancient Greece to Modern Universities",
+            "body": "Body three.",
+        },
+    ]
+
+    def test_uncovered_sections_get_a_derived_objective(self) -> None:
+        out = _ensure_objective_coverage([self._OBJECTIVE], self._CONTENT)
+        # The existing objective is kept verbatim, in place.
+        assert out[0] == self._OBJECTIVE
+        assert len(out) == 3
+        assert "Understand the key findings in 'The Reinvention of Christmas'" in out
+        assert (
+            "Understand the key findings in "
+            "'Learning Across the Ages: From Ancient Greece to Modern Universities'" in out
+        )
+
+    def test_a_section_already_covered_is_not_duplicated(self) -> None:
+        # The objective names 4 of the heading's 5 salient words (building,
+        # impossible, bridges, theme, parks) -> >=50% -> already covered.
+        out = _ensure_objective_coverage([self._OBJECTIVE], [self._CONTENT[1]])
+        assert out == [self._OBJECTIVE]
+
+    def test_fully_covered_content_is_returned_unchanged(self) -> None:
+        objectives = [
+            "Understand the key findings in 'Alpha Findings'",
+            "Understand the key findings in 'Beta Findings'",
+        ]
+        content = [
+            {"heading": "Alpha Findings", "body": "Body."},
+            {"heading": "Beta Findings", "body": "Body."},
+        ]
+        assert _ensure_objective_coverage(objectives, content) == objectives
+
+    def test_no_content_leaves_the_objectives_unchanged(self) -> None:
+        assert _ensure_objective_coverage([self._OBJECTIVE], []) == [self._OBJECTIVE]
+
+    def test_heading_without_salient_words_is_skipped(self) -> None:
+        # Every word is a stopword or shorter than four characters.
+        assert _ensure_objective_coverage([], [{"heading": "The Art of It", "body": "B."}]) == []
+
+    def test_ensure_complete_covers_every_content_section(self) -> None:
+        entries = _entries(3)
+        content = [
+            {"heading": "Alpha Results", "body": "Body (Source: https://example.com/1)."},
+            {"heading": "Beta Methods", "body": "Body two (Source: https://example.com/2)."},
+            {"heading": "Gamma Context", "body": "Body three (Source: https://example.com/3)."},
+        ]
+        result = _ensure_tutorial_complete(
+            {
+                "title": "T",
+                "objectives": ["Understand the key findings in 'Beta Methods'"],
+                "content": content,
+                "exercises": [
+                    {"title": "A", "description": "B"},
+                    {"title": "C", "description": "D"},
+                ],
+                "summary": "S.",
+            },
+            "online-education",
+            entries,
+            "student",
+        )
+        assert result["objectives"][0] == "Understand the key findings in 'Beta Methods'"
+        assert len(result["objectives"]) == 3
+        rendered = " ".join(result["objectives"])
+        for heading in ("Alpha Results", "Beta Methods", "Gamma Context"):
+            assert heading in rendered
+
+
+class TestDurationIncludesReadingTime:
+    """#1292: the header counts the Content the reader must read, not just exercises."""
+
+    def test_reading_time_is_added_to_the_exercise_volume(self) -> None:
+        assert _derive_tutorial_duration([{}] * 10, "word " * 2000) == "20 minutes"
+
+    def test_reading_time_rounds_up_to_a_whole_minute(self) -> None:
+        # 2001 words -> 11 minutes of reading on top of 1 exercise.
+        assert _derive_tutorial_duration([{}], "word " * 2001) == "12 minutes"
+
+    def test_cjk_content_is_counted_in_characters(self) -> None:
+        # 500 CJK characters = 1 minute at 500 characters/minute.
+        assert _derive_tutorial_duration([], "\u5b66\u4e60" * 250) == "1 minutes"
+        # 1000 CJK characters = 2 minutes.
+        assert _derive_tutorial_duration([], "\u5b66\u4e60" * 500) == "2 minutes"
+
+    def test_empty_content_text_keeps_the_exercise_only_reading(self) -> None:
+        assert _derive_tutorial_duration([{}] * 3) == "3 minutes"

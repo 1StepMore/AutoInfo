@@ -298,6 +298,9 @@ from autoinfo.output.tutorial import (
     _derive_tutorial_duration as _derive_tutorial_duration,
 )
 from autoinfo.output.tutorial import (
+    _ensure_objective_coverage as _ensure_objective_coverage,
+)
+from autoinfo.output.tutorial import (
     _ensure_tutorial_complete as _ensure_tutorial_complete,
 )
 from autoinfo.output.tutorial import (
@@ -2854,21 +2857,34 @@ def _flag_overdue_deadlines(
     return cleaned
 
 
-def _reconcile_selected_item_count(text: str, item_count: int) -> str:
+def _reconcile_selected_item_count(
+    text: str, item_count: int, source_count: int = 0
+) -> str:
     """Align a "details N selected items" self-claim with the actual count (#1255).
 
     Observed premium briefing: "This briefing details 2 selected items" while
     its References listed 5 cited sources.  #314 contract: the count follows
     the Key Findings the briefing covers (one item may cite several sources);
     callers pass that count and N is rewritten to match it.
+
+    Issue #1292: the rewritten claim still did not say WHAT the number counts
+    — a summary reading "details 2 selected items" next to a References list
+    of five was read as a contradiction.  When *source_count* is positive the
+    clause ``drawn from S sources in References`` is appended right after the
+    matched phrase, so the unit of N (items) and the size of the source list
+    (S) are both stated.  The ``details N selected items`` substring itself is
+    preserved verbatim.
     """
     if not isinstance(text, str) or item_count <= 0 or not text.strip():
         return text
 
     def _replace(match: re.Match[str]) -> str:
-        if int(match.group(2)) == item_count:
-            return match.group(0)
-        return f"{match.group(1)}{item_count}{match.group(3)}"
+        phrase = f"{match.group(1)}{item_count}{match.group(3)}"
+        if source_count <= 0:
+            return match.group(0) if int(match.group(2)) == item_count else phrase
+        if _SOURCES_CLAUSE_RE.match(text[match.end() :]):
+            return phrase
+        return f"{phrase} drawn from {source_count} sources in References"
 
     return _SELECTED_COUNT_RE.sub(_replace, text)
 
@@ -2876,6 +2892,14 @@ def _reconcile_selected_item_count(text: str, item_count: int) -> str:
 _SELECTED_COUNT_RE = re.compile(
     r"(\b(?:details|covers|includes|presents|contains)\s+)(\d{1,4})"
     r"(\s+selected\s+(?:items?|sources?|entries?)\b)",
+    re.IGNORECASE,
+)
+
+#: Issue #1292: the unit clause appended by
+#: :func:`_reconcile_selected_item_count`; matching it keeps the rewrite
+#: idempotent (a summary reconciled twice must not gain two clauses).
+_SOURCES_CLAUSE_RE = re.compile(
+    r"\s+drawn\s+from\s+\d+\s+sources?\s+in\s+References\b",
     re.IGNORECASE,
 )
 
@@ -5189,10 +5213,15 @@ def generate_report(
 
     # Issue #1255: align "details N selected items" with the Key Findings
     # count (#314 contract; References can cite several sources per item).
+    # Issue #1292: a premium briefing also states the unit — "drawn from S
+    # sources in References" — so the item count and the source list can no
+    # longer be read as contradicting each other.
     if isinstance(executive_summary, str) and executive_summary.strip():
         _n_items = len(key_findings or []) or len(references or [])
         executive_summary = _reconcile_selected_item_count(
-            executive_summary, _n_items
+            executive_summary,
+            _n_items,
+            len(references or []) if report_family == "premium-briefing" else 0,
         )
 
     # Issue #1239/#1255: never ship an Action (or risk mitigation) whose stated

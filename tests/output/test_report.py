@@ -1052,3 +1052,115 @@ class TestReportMarkdownHeadingForms:
             "It must stay empty.\n"
         )
         assert _parse_report_markdown(prose) == {}
+
+
+# ===================================================================
+# Issue #1292 — the "N selected items" claim states its unit
+# ===================================================================
+
+
+class TestPremiumBriefingSelectedCountUnit:
+    """``details N selected items`` names the sources it drew from (#1292).
+
+    Observed premium briefing: the Executive Summary said "details 2 selected
+    items", the Key Takeaways said "Three distinct studies" and References
+    listed 5 — three counts, no stated unit, so the document contradicted
+    itself.  The rewrite keeps the historical ``details N selected items``
+    substring and appends ``drawn from S sources in References``.
+    """
+
+    @staticmethod
+    def _briefing_entries(n: int) -> list[dict[str, Any]]:
+        return [
+            {
+                "entry_id": f"entry-{i:03d}",
+                "title": f"Study number {i}",
+                "summary": f"Summary for study {i}.",
+                "source_url": f"https://example.com/study/{i}",
+                "source_type": "api",
+                "source_platform": "pubmed",
+                "domain": "medical-research",
+                "relevance_score": 99.0 - i,
+                "language": "en",
+                "tags": "[]",
+                "tier": "01-Raw",
+            }
+            for i in range(1, n + 1)
+        ]
+
+    def test_unit_clause_follows_the_item_count(self) -> None:
+        from autoinfo.output import _reconcile_selected_item_count
+
+        out = _reconcile_selected_item_count(
+            "This briefing details 2 selected items from the period.", 2, 5
+        )
+        assert "details 2 selected items drawn from 5 sources in References" in out
+        # The historical substring survives verbatim.
+        assert "details 2 selected items" in out
+
+    def test_unit_clause_also_when_sources_equal_items(self) -> None:
+        from autoinfo.output import _reconcile_selected_item_count
+
+        out = _reconcile_selected_item_count("This briefing details 2 selected items.", 2, 2)
+        assert "details 2 selected items drawn from 2 sources in References" in out
+
+    def test_count_rewrite_still_applies_with_the_unit_clause(self) -> None:
+        from autoinfo.output import _reconcile_selected_item_count
+
+        out = _reconcile_selected_item_count(
+            "## Executive Summary\nThis briefing details 2 selected items.\n", 5, 5
+        )
+        assert "5 selected items drawn from 5 sources in References" in out
+        assert "2 selected items" not in out
+
+    def test_no_unit_clause_without_a_source_count(self) -> None:
+        """Negative control: the digest path keeps the historical wording."""
+        from autoinfo.output import _reconcile_selected_item_count
+
+        assert (
+            _reconcile_selected_item_count("This briefing details 2 selected items.", 2)
+            == "This briefing details 2 selected items."
+        )
+
+    def test_unit_clause_is_not_duplicated(self) -> None:
+        from autoinfo.output import _reconcile_selected_item_count
+
+        text = "This briefing details 2 selected items drawn from 5 sources in References."
+        assert _reconcile_selected_item_count(text, 2, 5) == text
+
+    def test_rendered_premium_briefing_states_the_source_count(self) -> None:
+        from autoinfo.output import PRODUCT_TEMPLATES, generate_report
+
+        template = next(
+            row["template"] for row in PRODUCT_TEMPLATES if row["name"] == "premium-briefing"
+        )
+        synthesis = (
+            "## Executive Summary\n"
+            "This briefing details 2 selected items from the period.\n\n"
+            "## Key Findings\n"
+            "- Finding one covers three studies (Source: https://example.com/study/1), "
+            "a replication (Source: https://example.com/study/2) and a "
+            "follow-up (Source: https://example.com/study/3).\n"
+            "- Finding two covers two more (Source: https://example.com/study/4) "
+            "and a cohort update (Source: https://example.com/study/5).\n"
+        )
+        with (
+            patch("autoinfo.output.KBStore") as mock_kb_cls,
+            patch.object(LLMExtractor, "extract", MagicMock(side_effect=[_make_grouping_result()])),
+            patch(
+                "autoinfo.output._call_llm_for_report_synthesis",
+                MagicMock(return_value=synthesis),
+            ),
+        ):
+            store = MagicMock()
+            store.list_entries.return_value = self._briefing_entries(5)
+            mock_kb_cls.return_value = store
+            result = generate_report(
+                domain="medical-research",
+                format="markdown",
+                report_type="standard",
+                product_template=template,
+            )
+        assert isinstance(result, str)
+        # 2 key findings, 5 cited sources: both counts are stated, with units.
+        assert "details 2 selected items drawn from 5 sources in References" in result

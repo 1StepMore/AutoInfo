@@ -68,7 +68,9 @@ class TestFillDigestSummaries:
         ]
         kept = _fill_digest_summaries(entries)
         assert [e["entry_id"] for e in kept] == ["ok", "empty"]
-        assert kept[1]["summary"] == "Some real article body text."
+        assert kept[1]["summary"] == (
+            "Some real article body text. Another sentence."
+        )  # #1298: fill the max_chars budget with complete sentences
 
     def test_drops_entry_with_no_summary_and_no_body(self) -> None:
         entries = [

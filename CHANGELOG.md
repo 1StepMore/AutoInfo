@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.11](https://github.com/1StepMore/AutoInfo/compare/v1.46.10...v1.46.11) (2026-12-30)
+
+
+### Bug Fixes
+
+* **output:** keep markdown labels and links intact in review replacements ([#1301](https://github.com/1StepMore/AutoInfo/issues/1301)) ([#1302](https://github.com/1StepMore/AutoInfo/issues/1302)) ([fa7c642](https://github.com/1StepMore/AutoInfo/commit/fa7c64246eb2dcb65399af8679eac273befb5286))
+
 ## [1.46.10](https://github.com/1StepMore/AutoInfo/compare/v1.46.9...v1.46.10) (2026-12-30)
 
 

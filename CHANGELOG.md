@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.46.7](https://github.com/1StepMore/AutoInfo/compare/v1.46.6...v1.46.7) (2026-12-30)
+
+
+### Bug Fixes
+
+* **content-checks:** add floor-layer deterministic checks for blind-review residue ([#1289](https://github.com/1StepMore/AutoInfo/issues/1289)) ([#1290](https://github.com/1StepMore/AutoInfo/issues/1290)) ([2007a32](https://github.com/1StepMore/AutoInfo/commit/2007a32829bb2614ddcc163d40a6042f2e765fc5))
+
 ## [1.46.6](https://github.com/1StepMore/AutoInfo/compare/v1.46.5...v1.46.6) (2026-12-29)
 
 

@@ -80,7 +80,7 @@ def _parse_issue_list(raw: str) -> list[dict[str, Any]] | None:
 
 _NUMBER_RE = re.compile(r"\d+")
 _URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
-_BOLD_LABEL_RE = re.compile(r"\*\*[^*\n]+\*\*")
+_BOLD_LABEL_RE = re.compile(r"(?m)^\*\*[^*\n]+\*\*")
 _MD_LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
 _LEAK_PHRASES = ("placeholder", "remove this", "todo", "replace with actual")
 

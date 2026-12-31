@@ -34,7 +34,7 @@ import yaml
 
 from autoinfo.config import QualityGateConfig
 from autoinfo.decision_rules import load_rule
-from autoinfo.llm import call_with_fallback, parse_json_response
+from autoinfo.llm import agent_stage, call_with_fallback, parse_json_response
 from autoinfo.models import ExtractionResult, Item, KBEntry
 from autoinfo.prompts import get_prompt
 from autoinfo.self_claims import self_claim_orphan_entities, self_count_contradictions
@@ -1306,19 +1306,20 @@ class G3RelevanceScoring:
                         temperature=0.0,
                     )
                 else:
-                    response = call_with_fallback(
-                        model=model,
-                        messages=[
-                            {"role": "system", "content": self.SYSTEM_PROMPT},
-                            {"role": "user", "content": user_content},
-                        ],
-                        # Issue #174: same reasoning-model token budget fix.
-                        max_tokens=512,
-                        temperature=0.0,
-                        timeout=self._timeout,
-                        api_key=llm_api_key,
-                        base_url=llm_base_url,
-                    )
+                    with agent_stage("g3"):
+                        response = call_with_fallback(
+                            model=model,
+                            messages=[
+                                {"role": "system", "content": self.SYSTEM_PROMPT},
+                                {"role": "user", "content": user_content},
+                            ],
+                            # Issue #174: same reasoning-model token budget fix.
+                            max_tokens=512,
+                            temperature=0.0,
+                            timeout=self._timeout,
+                            api_key=llm_api_key,
+                            base_url=llm_base_url,
+                        )
                 raw: str = response.choices[0].message.content
 
                 parsed = self._parse_score(raw)
@@ -1586,20 +1587,21 @@ class G4FactualConsistency:
                             f"Please re-evaluate carefully."
                         )
 
-                response = call_with_fallback(
-                    model=model,
-                    messages=[
-                        {"role": "system", "content": self.SYSTEM_PROMPT},
-                        {"role": "user", "content": user_content},
-                    ],
-                    json_mode=self._json_mode,
-                    max_tokens=2000,
-                    temperature=0.0,
-                    timeout=self._timeout,
-                    api_key=llm_api_key,
-                    base_url=llm_base_url,
-                    disable_thinking=False,
-                )
+                with agent_stage("g4"):
+                    response = call_with_fallback(
+                        model=model,
+                        messages=[
+                            {"role": "system", "content": self.SYSTEM_PROMPT},
+                            {"role": "user", "content": user_content},
+                        ],
+                        json_mode=self._json_mode,
+                        max_tokens=2000,
+                        temperature=0.0,
+                        timeout=self._timeout,
+                        api_key=llm_api_key,
+                        base_url=llm_base_url,
+                        disable_thinking=False,
+                    )
 
                 raw_content: str = response.choices[0].message.content
                 parsed = parse_json_response(raw_content)
@@ -1879,25 +1881,26 @@ class G5TranslationAccuracy:
         llm_api_key, llm_base_url = _llm_credentials()
 
         try:
-            response = call_with_fallback(
-                model=self._model,
-                messages=[
-                    {"role": "system", "content": self.SYSTEM_PROMPT},
-                    {
-                        "role": "user",
-                        "content": (
-                            f"SOURCE TEXT: {item.content[:4000]}\n\nTRANSLATION: {translation}"
-                        ),
-                    },
-                ],
-                json_mode=self._json_mode,
-                max_tokens=1500,
-                temperature=0.0,
-                timeout=self._timeout,
-                api_key=llm_api_key,
-                base_url=llm_base_url,
-                disable_thinking=False,
-            )
+            with agent_stage("g5"):
+                response = call_with_fallback(
+                    model=self._model,
+                    messages=[
+                        {"role": "system", "content": self.SYSTEM_PROMPT},
+                        {
+                            "role": "user",
+                            "content": (
+                                f"SOURCE TEXT: {item.content[:4000]}\n\nTRANSLATION: {translation}"
+                            ),
+                        },
+                    ],
+                    json_mode=self._json_mode,
+                    max_tokens=1500,
+                    temperature=0.0,
+                    timeout=self._timeout,
+                    api_key=llm_api_key,
+                    base_url=llm_base_url,
+                    disable_thinking=False,
+                )
 
             content: str = response.choices[0].message.content
             parsed = parse_json_response(content)

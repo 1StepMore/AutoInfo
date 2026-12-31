@@ -22,6 +22,7 @@ from typing import Any, cast
 
 import typer
 
+from autoinfo.llm import AgentAnswerPending
 from autoinfo.output import (
     PRODUCT_TEMPLATES,
     DeliveryOutput,
@@ -31,10 +32,41 @@ from autoinfo.output import (
 )
 
 from ._output import emit_if_global, fail_if_global, global_json  # noqa: E402
+from .process import EXIT_PENDING, _byom_env  # noqa: E402
 
 app = typer.Typer(
     help="Generate digests, reports, tutorials, presentations, exports, and translations"
 )
+
+
+def _emit_pending(exc: BaseException) -> None:
+    """BYOM (#1312): unanswered plan requests remain — pending line + exit 4."""
+    typer.echo("pending=1")
+    raise typer.Exit(code=EXIT_PENDING) from exc
+
+
+def _write_agent_provenance(artifact_path: Path | None = None) -> dict[str, Any] | None:
+    """Write the BYOM provenance sidecar for agent-engine output (#1312)."""
+    from autoinfo.llm import agent_engine_enabled, agent_provenance
+
+    if not agent_engine_enabled():
+        return None
+    prov = agent_provenance()
+    targets: list[Path] = [Path(str(prov["answers_path"])).parent / "prov.json"]
+    if artifact_path is not None:
+        sidecar = artifact_path.parent / "prov.json"
+        if sidecar != targets[0]:
+            targets.append(sidecar)
+    for prov_path in targets:
+        try:
+            prov_path.parent.mkdir(parents=True, exist_ok=True)
+            prov_path.write_text(
+                json.dumps(prov, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+    return prov
 
 
 def _output_text(result: str | DeliveryOutput) -> str:
@@ -273,6 +305,30 @@ def digest(
         "--dry-run",
         help="Render deterministically without calling the LLM (smoke/DR checks)",
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help=(
+            "BYOM plan JSONL path for engine=agent "
+            "(default: .autoinfo/byom/plan.jsonl)."
+        ),
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help=(
+            "BYOM answers JSONL path for engine=agent "
+            "(default: .autoinfo/byom/answers.jsonl)."
+        ),
+    ),
 ) -> None:
     """Generate a digest of KB entries for a domain over a given period.
 
@@ -284,78 +340,82 @@ def digest(
     product_template = _resolve_product_template(product)
 
     try:
-        kwargs: dict[str, Any] = {
-            "domain": domain,
-            "period": period,
-            "format": format,
-            "custom_instructions": custom_instructions,
-            "target_audience": target_audience,
-            "include_stale": include_stale,
-            "recipients": recipients,
-            "user_id": user_id,
-            "max_items": max_items,
-        }
-        # Only forward dry_run when set: existing callers assert the exact call
-        # shape, and dry_run=False is the generator default anyway.
-        extra: dict[str, Any] = {"dry_run": True} if dry_run else {}
-        if ref_limit is not None:
-            kwargs["ref_limit"] = ref_limit
-        if product_template is not None:
-            kwargs["product_template"] = product_template
-        digest = generate_digest(**kwargs, **extra)
-        # #1053: the generator attaches input health to the returned text
-        # (DigestText.diagnostics).  A plain-string return (e.g. a test
-        # double) has none -> the guard keeps the historical exit code.
-        diagnostics: dict[str, Any] = getattr(digest, "diagnostics", None) or {}
-        result = _output_text(digest)
-        persisted_path: str | None = None
-        if persist and not is_no_data_product(result, format):
-            import base64
-            from datetime import datetime
-
-            _stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-            _ext = {
-                "json": ".json",
-                "agent": ".json",
-                "markdown": ".md",
-                "html": ".html",
-                "audio": ".mp3",
-                "epub": ".epub",
-                "audiobook": ".zip",
-            }.get(format, ".txt")
-            _dir = Path("outputs") / domain
-            _dir.mkdir(parents=True, exist_ok=True)
-            _path = _dir / f"digest-{format}-{_stamp}{_ext}"
-            if format in ("json", "agent"):
-                try:
-                    _content = json.loads(result)
-                except (ValueError, TypeError):
-                    _content = result
-                if isinstance(_content, (dict, list)):
-                    _path.write_text(
-                        json.dumps(_content, ensure_ascii=False, indent=2),
-                        encoding="utf-8",
-                    )
-                else:
-                    _path.write_text(str(_content), encoding="utf-8")
-            elif format in ("audio", "epub", "audiobook"):
-                _path.write_bytes(base64.b64decode(result))
-            else:
-                _path.write_text(str(result), encoding="utf-8")
-            persisted_path = str(_path)
-            if not global_json():
-                typer.echo(f"Persisted to {_path}")
-        if not emit_if_global(
-            {
+        with _byom_env(engine, plan, answers):
+            kwargs: dict[str, Any] = {
                 "domain": domain,
                 "period": period,
                 "format": format,
-                "persisted_path": persisted_path,
-                "content": result,
+                "custom_instructions": custom_instructions,
+                "target_audience": target_audience,
+                "include_stale": include_stale,
+                "recipients": recipients,
+                "user_id": user_id,
+                "max_items": max_items,
             }
-        ):
-            typer.echo(result)
-        _digest_health_guard(diagnostics, domain, period)
+            # Only forward dry_run when set: existing callers assert the exact call
+            # shape, and dry_run=False is the generator default anyway.
+            extra: dict[str, Any] = {"dry_run": True} if dry_run else {}
+            if ref_limit is not None:
+                kwargs["ref_limit"] = ref_limit
+            if product_template is not None:
+                kwargs["product_template"] = product_template
+            digest = generate_digest(**kwargs, **extra)
+            # #1053: the generator attaches input health to the returned text
+            # (DigestText.diagnostics).  A plain-string return (e.g. a test
+            # double) has none -> the guard keeps the historical exit code.
+            diagnostics: dict[str, Any] = getattr(digest, "diagnostics", None) or {}
+            result = _output_text(digest)
+            persisted_path: str | None = None
+            if persist and not is_no_data_product(result, format):
+                import base64
+                from datetime import datetime
+
+                _stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                _ext = {
+                    "json": ".json",
+                    "agent": ".json",
+                    "markdown": ".md",
+                    "html": ".html",
+                    "audio": ".mp3",
+                    "epub": ".epub",
+                    "audiobook": ".zip",
+                }.get(format, ".txt")
+                _dir = Path("outputs") / domain
+                _dir.mkdir(parents=True, exist_ok=True)
+                _path = _dir / f"digest-{format}-{_stamp}{_ext}"
+                if format in ("json", "agent"):
+                    try:
+                        _content = json.loads(result)
+                    except (ValueError, TypeError):
+                        _content = result
+                    if isinstance(_content, (dict, list)):
+                        _path.write_text(
+                            json.dumps(_content, ensure_ascii=False, indent=2),
+                            encoding="utf-8",
+                        )
+                    else:
+                        _path.write_text(str(_content), encoding="utf-8")
+                elif format in ("audio", "epub", "audiobook"):
+                    _path.write_bytes(base64.b64decode(result))
+                else:
+                    _path.write_text(str(result), encoding="utf-8")
+                persisted_path = str(_path)
+                if not global_json():
+                    typer.echo(f"Persisted to {_path}")
+            _write_agent_provenance(Path(persisted_path) if persisted_path else None)
+            if not emit_if_global(
+                {
+                    "domain": domain,
+                    "period": period,
+                    "format": format,
+                    "persisted_path": persisted_path,
+                    "content": result,
+                }
+            ):
+                typer.echo(result)
+            _digest_health_guard(diagnostics, domain, period)
+    except AgentAnswerPending as exc:
+        _emit_pending(exc)
     except typer.Exit:
         # #1053: the health guard's rc=2 is a verdict, not an internal error.
         raise
@@ -414,6 +474,30 @@ def report(
         "--ref-limit",
         help=("Maximum number of KB references to render (default: output.ref_limit = 60)"),
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help=(
+            "BYOM plan JSONL path for engine=agent "
+            "(default: .autoinfo/byom/plan.jsonl)."
+        ),
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help=(
+            "BYOM answers JSONL path for engine=agent "
+            "(default: .autoinfo/byom/answers.jsonl)."
+        ),
+    ),
 ) -> None:
     """Generate a structured report with themed sections and executive summary.
 
@@ -437,33 +521,37 @@ def report(
     product_template = _resolve_product_template(product)
 
     try:
-        kwargs: dict[str, Any] = {
-            "domain": domain or (domains[0] if domains else "unknown"),
-            "collection_id": collection_id,
-            "format": format,
-            "target_audience": audience,
-            "report_type": report_type,
-            "user_id": user_id,
-        }
-        if ref_limit is not None:
-            kwargs["ref_limit"] = ref_limit
-        if product_template is not None:
-            kwargs["product_template"] = product_template
-        if len(domains) >= 2:
-            kwargs["domains"] = domains
-
-        result = generate_report(**kwargs)
-        if emit_if_global(
-            {
-                "domain": kwargs["domain"],
-                "domains": domains or [kwargs["domain"]],
+        with _byom_env(engine, plan, answers):
+            kwargs: dict[str, Any] = {
+                "domain": domain or (domains[0] if domains else "unknown"),
+                "collection_id": collection_id,
                 "format": format,
+                "target_audience": audience,
                 "report_type": report_type,
-                "content": result,
+                "user_id": user_id,
             }
-        ):
-            return
-        typer.echo(result)
+            if ref_limit is not None:
+                kwargs["ref_limit"] = ref_limit
+            if product_template is not None:
+                kwargs["product_template"] = product_template
+            if len(domains) >= 2:
+                kwargs["domains"] = domains
+
+            result = generate_report(**kwargs)
+            _write_agent_provenance()
+            if emit_if_global(
+                {
+                    "domain": kwargs["domain"],
+                    "domains": domains or [kwargs["domain"]],
+                    "format": format,
+                    "report_type": report_type,
+                    "content": result,
+                }
+            ):
+                return
+            typer.echo(result)
+    except AgentAnswerPending as exc:
+        _emit_pending(exc)
     except (ValueError, FileNotFoundError) as exc:
         fail_if_global("ValidationError", str(exc))
         typer.echo(f"Error: {exc}", err=True)
@@ -587,6 +675,30 @@ def tutorial(
         "--include-stale",
         help="Include stale entries (below the domain freshness threshold) in the tutorial",
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help=(
+            "BYOM plan JSONL path for engine=agent "
+            "(default: .autoinfo/byom/plan.jsonl)."
+        ),
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help=(
+            "BYOM answers JSONL path for engine=agent "
+            "(default: .autoinfo/byom/answers.jsonl)."
+        ),
+    ),
 ) -> None:
     """Generate a structured tutorial adapted to the target audience.
 
@@ -597,24 +709,28 @@ def tutorial(
     from autoinfo.output import generate_tutorial
 
     try:
-        result = generate_tutorial(
-            domain=domain,
-            collection_id=collection_id,
-            target_audience=target_audience,
-            format=format,
-            user_id=user_id,
-            include_stale=include_stale,
-        )
-        if emit_if_global(
-            {
-                "domain": domain,
-                "target_audience": target_audience,
-                "format": format,
-                "content": result,
-            }
-        ):
-            return
-        typer.echo(result)
+        with _byom_env(engine, plan, answers):
+            result = generate_tutorial(
+                domain=domain,
+                collection_id=collection_id,
+                target_audience=target_audience,
+                format=format,
+                user_id=user_id,
+                include_stale=include_stale,
+            )
+            _write_agent_provenance()
+            if emit_if_global(
+                {
+                    "domain": domain,
+                    "target_audience": target_audience,
+                    "format": format,
+                    "content": result,
+                }
+            ):
+                return
+            typer.echo(result)
+    except AgentAnswerPending as exc:
+        _emit_pending(exc)
     except (ValueError, FileNotFoundError) as exc:
         fail_if_global("ValidationError", str(exc))
         typer.echo(f"Error: {exc}", err=True)
@@ -649,6 +765,30 @@ def presentation(
         "--include-stale",
         help="Include stale entries (below the domain freshness threshold) in the presentation",
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help=(
+            "BYOM plan JSONL path for engine=agent "
+            "(default: .autoinfo/byom/plan.jsonl)."
+        ),
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help=(
+            "BYOM answers JSONL path for engine=agent "
+            "(default: .autoinfo/byom/answers.jsonl)."
+        ),
+    ),
 ) -> None:
     """Generate a slide-based presentation on a topic.
 
@@ -658,27 +798,31 @@ def presentation(
     from autoinfo.output import generate_presentation
 
     try:
-        result = generate_presentation(
-            domain=domain,
-            topic=topic,
-            slide_count=slide_count,
-            target_audience=target_audience,
-            format=format,
-            user_id=user_id,
-            include_stale=include_stale,
-        )
-        if emit_if_global(
-            {
-                "domain": domain,
-                "topic": topic,
-                "slide_count": slide_count,
-                "target_audience": target_audience,
-                "format": format,
-                "content": result,
-            }
-        ):
-            return
-        typer.echo(result)
+        with _byom_env(engine, plan, answers):
+            result = generate_presentation(
+                domain=domain,
+                topic=topic,
+                slide_count=slide_count,
+                target_audience=target_audience,
+                format=format,
+                user_id=user_id,
+                include_stale=include_stale,
+            )
+            _write_agent_provenance()
+            if emit_if_global(
+                {
+                    "domain": domain,
+                    "topic": topic,
+                    "slide_count": slide_count,
+                    "target_audience": target_audience,
+                    "format": format,
+                    "content": result,
+                }
+            ):
+                return
+            typer.echo(result)
+    except AgentAnswerPending as exc:
+        _emit_pending(exc)
     except (ValueError, FileNotFoundError) as exc:
         fail_if_global("ValidationError", str(exc))
         typer.echo(f"Error: {exc}", err=True)

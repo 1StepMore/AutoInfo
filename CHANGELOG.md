@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.47.0](https://github.com/1StepMore/AutoInfo/compare/v1.46.13...v1.47.0) (2026-12-31)
+
+
+### Features
+
+* **llm:** agent answer source (engine=agent plan/answers) for BYOM ([#1310](https://github.com/1StepMore/AutoInfo/issues/1310)) ([#1311](https://github.com/1StepMore/AutoInfo/issues/1311)) ([6ca2177](https://github.com/1StepMore/AutoInfo/commit/6ca21774b03c2d14d0808e069d1152653e8c7ca6))
+
 ## [1.46.13](https://github.com/1StepMore/AutoInfo/compare/v1.46.12...v1.46.13) (2026-12-30)
 
 

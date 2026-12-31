@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.48.2](https://github.com/1StepMore/AutoInfo/compare/v1.48.1...v1.48.2) (2026-12-31)
+
+
+### Miscellaneous Chores
+
+* diagnosis for [#1321](https://github.com/1StepMore/AutoInfo/issues/1321) (no code change) ([#1323](https://github.com/1StepMore/AutoInfo/issues/1323)) ([b1f9f07](https://github.com/1StepMore/AutoInfo/commit/b1f9f07d77bbd7953821fbff8698bfede65a228a))
+
 ## [1.48.1](https://github.com/1StepMore/AutoInfo/compare/v1.48.0...v1.48.1) (2026-12-31)
 
 

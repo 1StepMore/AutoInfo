@@ -30,7 +30,7 @@ GNU make 不是 Windows 自带件；Makefile 只是 POSIX 薄别名层（见 Mak
 | make 别名 | 直接命令（Windows/Linux 通用；`python` = 你的 venv 解释器） |
 |:--|:--|
 | `make install` | `pip install -e .` |
-| `make dev-install` | `pip install -e ".[dev]"` |
+| `make dev-install` | `pip install -e ".[dev,llm]"` |
 | `make test` | `pytest -v`（快速子集 `pytest -m "not real_api"` / `-m "not slow"`） |
 | `make test-coverage` | `pytest --cov=autoinfo --cov-report=term-missing` |
 | `make lint` | `ruff check src/ tests/` 然后 `mypy --platform linux src/` ① |
@@ -72,7 +72,7 @@ GNU make 不是 Windows 自带件；Makefile 只是 POSIX 薄别名层（见 Mak
 3. **裸 make 解析错解释器**：`PY ?= python3` 在 Windows 落到系统解释器；覆盖 `PY=` 或直接调 venv 解释器。
 4. **e2e 场景测试要 venv Scripts 上 PATH**：场景子进程裸调 `autoinfo` CLI；先激活 venv，或
    `$env:Path = "$PWD\.venv\Scripts;$env:Path"`（bash：`PATH="$PWD/.venv/Scripts:$PATH"`）。
-5. **pull 了 release bump ⇒ 刷新 editable 安装**：`pip install -e ".[dev,ebook]"` 后再跑版本相关测试。
+5. **pull 了 release bump ⇒ 刷新 editable 安装**：`pip install -e ".[dev,ebook,llm]"` 后再跑版本相关测试。
 
 ## 自检与无 key 岔口
 

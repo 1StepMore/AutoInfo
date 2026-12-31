@@ -22,9 +22,13 @@ def _agent_config() -> Config:
     return Config(llm=LLMConfig(provider="stub-provider", model="stub-model", engine="agent"))
 
 
-def test_engine_defaults_to_llm_and_config_parses_agent() -> None:
-    assert resolve_llm_engine(Config()) == "llm"
+def test_engine_defaults_to_agent_and_config_parses_llm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("AUTOINFO_LLM_ENGINE", raising=False)
+    assert resolve_llm_engine(Config()) == "agent"
     assert resolve_llm_engine(_agent_config()) == "agent"
+    assert resolve_llm_engine(Config(llm=LLMConfig(engine="llm"))) == "llm"
 
 
 def test_req_id_is_stable_and_ignores_model() -> None:
@@ -39,6 +43,7 @@ def test_req_id_is_stable_and_ignores_model() -> None:
 def test_miss_appends_plan_and_raises_pending(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.delenv("AUTOINFO_LLM_ENGINE", raising=False)
     plan = tmp_path / "plan.jsonl"
     answers = tmp_path / "answers.jsonl"
     monkeypatch.setenv("AUTOINFO_BYOM_PLAN", str(plan))
@@ -81,6 +86,7 @@ def test_miss_appends_plan_and_raises_pending(
 def test_hit_returns_equivalent_response(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.delenv("AUTOINFO_LLM_ENGINE", raising=False)
     plan = tmp_path / "plan.jsonl"
     answers = tmp_path / "answers.jsonl"
     monkeypatch.setenv("AUTOINFO_BYOM_PLAN", str(plan))
@@ -110,7 +116,7 @@ def test_hit_returns_equivalent_response(
     assert not plan.exists()
 
 
-def test_default_engine_still_uses_litellm(
+def test_explicit_llm_engine_still_uses_litellm(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("AUTOINFO_LLM_ENGINE", raising=False)
@@ -125,6 +131,7 @@ def test_default_engine_still_uses_litellm(
             model="stub-model",
             base_url="https://stub.invalid",
             api_key="stub-key",
+            engine="llm",
         )
     )
     with patch.object(LLMExtractor, "_get_litellm", return_value=mock_lm):

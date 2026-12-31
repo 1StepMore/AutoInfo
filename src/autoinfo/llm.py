@@ -23,6 +23,7 @@ import logging
 import os
 import random
 import re
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -136,13 +137,18 @@ LLM_RETRY_BUDGET_ENV = "AUTOINFO_LLM_RETRY_BUDGET"
 FAKE_LLM_ENV = "AUTOINFO_FAKE_LLM"
 _FAKE_LLM_TRUTHY = frozenset({"1", "true", "yes", "on"})
 
-# BYOM (#1310): ``engine=llm`` (default, live provider) vs ``engine=agent``
-# (external harness answers via plan.jsonl / answers.jsonl, no network).
+# BYOM (#1310/#1325): ``engine=agent`` (default, external harness answers
+# via plan.jsonl / answers.jsonl, no network) vs ``engine=llm`` (live provider,
+# requires the optional ``[llm]`` extra).
 LLM_ENGINE_ENV = "AUTOINFO_LLM_ENGINE"
 BYOM_PLAN_ENV = "AUTOINFO_BYOM_PLAN"
 BYOM_ANSWERS_ENV = "AUTOINFO_BYOM_ANSWERS"
 AGENT_ENGINE = "agent"
 LLM_ENGINE = "llm"
+
+LLM_EXTRA_MISSING_MESSAGE = (
+    "LLM engine requires the optional extra: pip install autoinfo[llm]"
+)
 _AGENT_PLAN_LOCK = threading.Lock()
 _agent_stage: ContextVar[str] = ContextVar("autoinfo_agent_stage", default=LLM_ENGINE)
 
@@ -173,14 +179,27 @@ def agent_stage(stage: str) -> Iterator[None]:
         _agent_stage.reset(token)
 
 
+class MissingLLMExtraError(RuntimeError):
+    """Raised when ``engine=llm`` is selected without the optional ``[llm]`` extra."""
+
+
+def litellm_available() -> bool:
+    """Return ``True`` when the optional ``litellm`` package can be imported."""
+    if "litellm" in sys.modules:
+        return sys.modules["litellm"] is not None
+    import importlib.util  # noqa: PLC0415 — deferred import
+
+    return importlib.util.find_spec("litellm") is not None
+
+
 def resolve_llm_engine(config: Any = None, engine: str | None = None) -> str:
-    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``llm``."""
+    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``agent``."""
     raw = (engine or "").strip().lower()
     if not raw:
         raw = os.environ.get(LLM_ENGINE_ENV, "").strip().lower()
     if not raw and config is not None:
         raw = str(getattr(getattr(config, "llm", None), "engine", "") or "").strip().lower()
-    return raw or LLM_ENGINE
+    return raw or AGENT_ENGINE
 
 
 def agent_engine_enabled(config: Any = None) -> bool:
@@ -979,7 +998,7 @@ class LLMExtractor:
 
             return litellm
         except (ImportError, ModuleNotFoundError):
-            logger.error("litellm is not installed — run 'pip install litellm'")
+            logger.error(LLM_EXTRA_MISSING_MESSAGE)
             return None
 
     def _call_llm(
@@ -1830,9 +1849,9 @@ def call_with_fallback(
     if max_tokens is None:
         max_tokens = config.llm.max_tokens or 2000
 
-    # BYOM (#1310): engine=agent answers from plan/answers files without any
-    # network call or credential.  Default engine=llm keeps the path below
-    # byte-for-byte as before.
+    # BYOM (#1310/#1325): engine=agent (default) answers from plan/answers
+    # files without any network call or credential.  engine=llm keeps the path
+    # below (requires the optional ``[llm]`` extra).
     effective_engine = resolve_llm_engine(config, engine)
     if effective_engine == AGENT_ENGINE:
         stage = task or _agent_stage.get()
@@ -1850,7 +1869,7 @@ def call_with_fallback(
 
     _litellm = LLMExtractor._get_litellm()
     if _litellm is None:
-        raise RuntimeError("litellm is not available")
+        raise MissingLLMExtraError(LLM_EXTRA_MISSING_MESSAGE)
 
     if timeout is None:
         # Issue #849: timeout=None reaches litellm and lets a dead endpoint

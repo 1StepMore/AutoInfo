@@ -87,7 +87,7 @@ def check_venv() -> dict[str, Any]:
         "status": "blocked",
         "code": "blocked:no-venv",
         "detail": "no VIRTUAL_ENV and no .venv/ at repo root",
-        "remedy": 'python -m venv .venv && pip install -e ".[dev,ebook]"',
+        "remedy": 'python -m venv .venv && pip install -e ".[dev,ebook,llm]"',
     }
 
 
@@ -107,7 +107,7 @@ def check_deps_state() -> dict[str, Any]:
         "status": "blocked",
         "code": "blocked:missing-dep",
         "detail": "missing python deps: " + ", ".join(missing[:8]),
-        "remedy": 'pip install -e ".[dev,ebook]"',
+        "remedy": 'pip install -e ".[dev,ebook,llm]"',
     }
 
 
@@ -178,9 +178,39 @@ def _config_llm_reference() -> str | None:
     return None
 
 
+def _config_llm_engine() -> str:
+    """Resolve the BYOM engine (env -> config llm.engine -> default ``agent``)."""
+    env = os.environ.get("AUTOINFO_LLM_ENGINE", "").strip().lower()
+    if env:
+        return env
+    candidates = (
+        Path.cwd() / ".autoinfo" / "config.yaml",
+        Path.home() / ".autoinfo" / "config.yaml",
+    )
+    config_path = next((c for c in candidates if c.is_file()), None)
+    if config_path is not None:
+        try:
+            import yaml  # PyYAML is a project dependency
+
+            raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+            engine = str((raw.get("llm") or {}).get("engine", "") or "").strip().lower()
+            if engine:
+                return engine
+        except Exception:
+            pass
+    return "agent"
+
+
 def check_llm() -> dict[str, Any]:
     """Model ladder (issue #884): harness default -> machine endpoint -> ask."""
     ladder: list[dict[str, Any]] = []
+    engine = _config_llm_engine()
+    litellm_missing = engine == "llm" and importlib.util.find_spec("litellm") is None
+    engine_hint = (
+        " (engine=llm requires the optional extra: pip install autoinfo[llm])"
+        if litellm_missing
+        else ""
+    )
 
     endpoint_var = _first_present(_HARNESS_ENDPOINT_VARS)
     key_var = _first_present(_HARNESS_KEY_VARS)
@@ -217,16 +247,22 @@ def check_llm() -> dict[str, Any]:
             "id": "llm",
             "status": "ok",
             "code": "ok",
-            "detail": detail,
+            "engine": engine,
+            "detail": detail + engine_hint,
             "ladder": ladder,
+            "remedy": (
+                "pip install autoinfo[llm]" if litellm_missing else None
+            ),
         }
     return {
         "id": "llm",
         "status": "blocked",
         "code": "blocked:no-llm-key",
-        "detail": "no usable model on ladder steps 1-2",
+        "engine": engine,
+        "detail": "no usable model on ladder steps 1-2" + engine_hint,
         "ladder": ladder,
-        "remedy": "provide base_url + key + model (ask the human on step 3)",
+        "remedy": "provide base_url + key + model (ask the human on step 3)"
+        + ("" if not litellm_missing else " + pip install autoinfo[llm]"),
     }
 
 

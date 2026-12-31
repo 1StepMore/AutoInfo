@@ -39,7 +39,7 @@ jobs:
       # (a nonexistent extra makes pip fail the install).
       # akshare extra lands with M2T19 — add `,akshare` here when it exists
       - name: Install package
-        run: pip install -e ".[dev,web,pdf,tts,video,ebook]"
+        run: pip install -e ".[dev,llm,web,pdf,tts,video,ebook]"
 
       - name: Run full test suite (sequential)
         run: |

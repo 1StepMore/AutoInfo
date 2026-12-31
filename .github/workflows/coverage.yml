@@ -57,7 +57,7 @@ jobs:
           # libpango for weasyprint-adjacent PDF tests (same as ci.yml).
           sudo apt-get install -y libpango-1.0-0
       - name: Install package
-        run: pip install -e ".[dev,ebook]"
+        run: pip install -e ".[dev,ebook,llm]"
       - name: Compute changed Python files
         run: |
           # Same merge-base pattern as ci.yml's ruff/mypy changed-files steps.
@@ -88,7 +88,7 @@ jobs:
           cd "$RUNNER_TEMP/autoinfo-base"
           # Re-install editable from the base worktree so `import autoinfo`
           # resolves to the base code (the earlier install points at HEAD).
-          pip install -e ".[dev,ebook]" >/dev/null
+          pip install -e ".[dev,ebook,llm]" >/dev/null
           # The merge-base tree is immutable history. Its suite can be red for
           # reasons this PR cannot fix -- fixture dates that rotted as the
           # wall-clock moved past them, for instance (the 272-commit sync hit

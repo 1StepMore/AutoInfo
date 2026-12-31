@@ -309,8 +309,9 @@ def digest(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, "
+            "record misses in --plan; exit 4 = pending) or 'llm' (live provider, "
+            "requires the optional extra: pip install autoinfo[llm])."
         ),
     ),
     plan: str | None = typer.Option(
@@ -478,8 +479,9 @@ def report(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, "
+            "record misses in --plan; exit 4 = pending) or 'llm' (live provider, "
+            "requires the optional extra: pip install autoinfo[llm])."
         ),
     ),
     plan: str | None = typer.Option(
@@ -679,8 +681,9 @@ def tutorial(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, "
+            "record misses in --plan; exit 4 = pending) or 'llm' (live provider, "
+            "requires the optional extra: pip install autoinfo[llm])."
         ),
     ),
     plan: str | None = typer.Option(
@@ -769,8 +772,9 @@ def presentation(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, "
+            "record misses in --plan; exit 4 = pending) or 'llm' (live provider, "
+            "requires the optional extra: pip install autoinfo[llm])."
         ),
     ),
     plan: str | None = typer.Option(

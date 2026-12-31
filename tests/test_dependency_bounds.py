@@ -63,11 +63,19 @@ def _specifier(raw: str) -> str:
 def _direct_deps() -> dict[str, str]:
     with _PYPROJECT.open("rb") as handle:
         data = tomllib.load(handle)
+    project = data["project"]
     deps: dict[str, str] = {}
-    for raw in data["project"]["dependencies"]:
+    for raw in project["dependencies"]:
         name = _REQUIREMENT.match(raw.strip())
         assert name is not None, raw
         deps[name.group("name")] = raw
+    for extra_entries in (project.get("optional-dependencies") or {}).values():
+        for raw in extra_entries:
+            match = _REQUIREMENT.match(raw.strip())
+            if match is None:
+                continue
+            name = match.group("name")
+            deps.setdefault(name, raw)
     return deps
 
 
@@ -75,7 +83,7 @@ def test_high_risk_direct_deps_have_upper_bounds() -> None:
     deps = _direct_deps()
 
     for name in HIGH_RISK:
-        assert name in deps, f"{name} is missing from [project].dependencies"
+        assert name in deps, f"{name} is missing from [project].dependencies or optional extras"
         specifier = _specifier(deps[name])
         assert "<" in specifier, f"{deps[name]!r} has no upper bound"
 
@@ -89,3 +97,14 @@ def test_floors_unchanged() -> None:
         assert match.group("version") == floor, (
             f"{name} floor moved: expected >={floor}, got >={match.group('version')}"
         )
+
+
+def test_litellm_lives_in_optional_llm_extra() -> None:
+    with _PYPROJECT.open("rb") as handle:
+        data = tomllib.load(handle)
+    core = {_REQUIREMENT.match(raw.strip()).group("name") for raw in data["project"]["dependencies"]}  # type: ignore[union-attr]
+    assert "litellm" not in core
+    extras = data["project"]["optional-dependencies"]
+    assert "llm" in extras
+    llm_names = {_REQUIREMENT.match(raw.strip()).group("name") for raw in extras["llm"]}  # type: ignore[union-attr]
+    assert "litellm" in llm_names

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import typer
 
-from autoinfo.llm import BYOM_ANSWERS_ENV, BYOM_PLAN_ENV, LLM_ENGINE_ENV
+from autoinfo.llm import AGENT_ENGINE, BYOM_ANSWERS_ENV, BYOM_PLAN_ENV, LLM_ENGINE_ENV
 from autoinfo.process import ProcessResult, credential_preflight_block, run_processing
 
 from ._output import emit_if_global, fail_if_global  # noqa: E402
@@ -56,7 +56,7 @@ def _byom_env(
             if resolved_engine not in ("llm", "agent"):
                 raise ValueError(f"Unknown --engine {engine!r}: expected 'llm' or 'agent'")
             os.environ[LLM_ENGINE_ENV] = resolved_engine
-        effective_engine = os.environ.get(LLM_ENGINE_ENV, "").strip().lower()
+        effective_engine = os.environ.get(LLM_ENGINE_ENV, "").strip().lower() or AGENT_ENGINE
         byom_dir = Path.cwd() / ".autoinfo" / "byom"
         if plan is not None:
             os.environ[BYOM_PLAN_ENV] = plan
@@ -132,8 +132,9 @@ def process(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, "
+            "record misses in --plan; exit 4 = pending) or 'llm' (live provider, "
+            "requires the optional extra: pip install autoinfo[llm])."
         ),
     ),
     plan: str | None = typer.Option(

@@ -58,7 +58,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dev dependencies
-        run: pip install ".[dev]"
+        run: pip install ".[dev,llm]"
       # Secret scan — the gitleaks pre-commit hook only runs where a developer
       # ran `pre-commit install`, so CI had no secret scanning at all (an
       # earlier comment falsely claimed coverage.yml ran it). Scans the
@@ -180,7 +180,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install package and dev dependencies
-        run: pip install -e ".[dev]" types-PyYAML types-python-dateutil
+        run: pip install -e ".[dev,llm]" types-PyYAML types-python-dateutil
       - name: Mypy on changed Python files
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -287,7 +287,7 @@ jobs:
           # and video tests skip via the PIL importorskip in conftest.
           sudo apt-get install -y libpango-1.0-0
       - name: Install package
-        run: pip install -e ".[dev,ebook]"
+        run: pip install -e ".[dev,ebook,llm]"
       - name: Run fast test subset
         run: |
           set -o pipefail
@@ -336,7 +336,7 @@ jobs:
       # the autoinfo package through the standard interpreter on PATH — no
       # absolute venv path, exactly what #347 fixes.
       - name: Install package
-        run: pip install -e ".[dev,ebook]"
+        run: pip install -e ".[dev,ebook,llm]"
       - name: Guard test — no dev-machine absolute paths in scenarios
         run: pytest tests/validation/test_no_dev_abs_paths.py -q
       # #381: enumerate the keyless/networkless subset at RUNTIME (via
@@ -379,7 +379,7 @@ jobs:
       # (verified on a clean venv — 17 passed 1 failed; with the extra,
       # 18 passed + 5 blocked-unconfigured, the #729 calibration baseline).
       - name: Install dev dependencies
-        run: pip install -e ".[dev,ebook]"
+        run: pip install -e ".[dev,ebook,llm]"
       - name: Ruff check
         run: ruff check src/ tests/
       # --platform linux: typeshed's `os` module is pruned per run platform,

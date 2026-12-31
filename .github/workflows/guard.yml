@@ -119,7 +119,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install package
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,llm]"
       - name: Documentation fact parity (doc_inventory --check)
         run: python scripts/doc_inventory.py --check
       # Rule-card gate: every claim in docs/rules/*.md must resolve - an H1-H5

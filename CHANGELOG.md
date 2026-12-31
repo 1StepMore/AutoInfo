@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.48.0](https://github.com/1StepMore/AutoInfo/compare/v1.47.0...v1.48.0) (2026-12-31)
+
+
+### Features
+
+* **output:** BYOM engine=agent for digest/report/tutorial/presentation ([#1312](https://github.com/1StepMore/AutoInfo/issues/1312)) ([#1314](https://github.com/1StepMore/AutoInfo/issues/1314)) ([39a53b0](https://github.com/1StepMore/AutoInfo/commit/39a53b00db88057c12c8356aea9c642387239ab3))
+
 ## [1.47.0](https://github.com/1StepMore/AutoInfo/compare/v1.46.13...v1.47.0) (2026-12-31)
 
 

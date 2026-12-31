@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.48.1](https://github.com/1StepMore/AutoInfo/compare/v1.48.0...v1.48.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **byom:** run product judge via agent answers; _byom_env keeps env paths ([#1315](https://github.com/1StepMore/AutoInfo/issues/1315), [#1316](https://github.com/1StepMore/AutoInfo/issues/1316)) ([#1318](https://github.com/1StepMore/AutoInfo/issues/1318)) ([b8def18](https://github.com/1StepMore/AutoInfo/commit/b8def182497b263a3769f83c5ce80a3da93c4947))
+
 ## [1.48.0](https://github.com/1StepMore/AutoInfo/compare/v1.47.0...v1.48.0) (2026-12-31)
 
 

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.49.0](https://github.com/1StepMore/AutoInfo/compare/v1.48.2...v1.49.0) (2026-12-31)
+
+
+### Features
+
+* **byom:** default engine=agent; litellm moves to optional extra [llm] ([#1325](https://github.com/1StepMore/AutoInfo/issues/1325)) ([#1326](https://github.com/1StepMore/AutoInfo/issues/1326)) ([6419fdc](https://github.com/1StepMore/AutoInfo/commit/6419fdc18b4f2aa2a755812688ef84c1a744a1b2))
+
 ## [1.48.2](https://github.com/1StepMore/AutoInfo/compare/v1.48.1...v1.48.2) (2026-12-31)
 
 

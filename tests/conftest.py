@@ -554,6 +554,23 @@ def _raise_hermetic_llm_block(*_args: object, **_kwargs: object) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _legacy_llm_engine_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[None, None, None]:
+    """Keep existing litellm tests on the live path after #1325.
+
+    The product default engine is now ``agent`` (BYOM).  Legacy tests that
+    patch ``litellm`` and call ``call_with_fallback``/``LLMExtractor`` without
+    naming an engine exercise the live path, so default the env to ``llm``
+    here.  Tests asserting the new default clear ``AUTOINFO_LLM_ENGINE``
+    themselves (``monkeypatch.delenv``).
+    """
+    if "AUTOINFO_LLM_ENGINE" not in os.environ:
+        monkeypatch.setenv("AUTOINFO_LLM_ENGINE", "llm")
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _hermetic_llm_network_gate(
     request: pytest.FixtureRequest,
 ) -> Generator[None, None, None]:

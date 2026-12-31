@@ -50,7 +50,7 @@ autoinfo collect --domain medical-research  # fetch items (live per-source progr
 autoinfo process --domain medical-research  # LLM extraction + quality gates (G4/G5 opt-in — see gates)
 ```
 
-**确定性命令（单一声明；CI 引用不重写）**：`BUILD_CMD=pip install -e ".[dev,ebook]"` ·
+**确定性命令（单一声明；CI 引用不重写）**：`BUILD_CMD=pip install -e ".[dev,ebook,llm]"` ·
 `TEST_CMD=pytest -m "not real_api" -q` · `LINT_CMD=ruff check src/ tests/ && mypy src/`。
 
 MCP client configs committed: `.cursor/mcp.json` · `.opencode/mcp.json` · Claude Desktop per
@@ -60,7 +60,7 @@ server speaks JSON-RPC — never interactive.
 ## Windows 原生
 
 venv 解释器 `.venv\Scripts\python.exe`（Windows 无 `python3`；激活 `.venv\Scripts\Activate.ps1`）。GNU make
-非原生——等价命令：`install/dev-install`→`pip install -e ".[dev]"` · `test`→`pytest -v` ·
+非原生——等价命令：`install/dev-install`→`pip install -e ".[dev,llm]"` · `test`→`pytest -v` ·
 `lint`→`ruff check src/ tests/ && mypy --platform linux src/` · `validate`→`python scripts/quality_gate.py <dir>` ·
 `doc-check`→`python -m autoinfo.gov check --json` 等；编码/PATH/mypy 已知坑：**`docs/dev/windows-setup.md`**。
 

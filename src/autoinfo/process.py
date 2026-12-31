@@ -46,6 +46,7 @@ from autoinfo.kb import (
 )
 from autoinfo.keywords import KeywordsFile, KeywordState
 from autoinfo.llm import (
+    LLM_EXTRA_MISSING_MESSAGE,
     AgentAnswerPending,
     LLMExtractor,
     agent_engine_enabled,
@@ -53,6 +54,7 @@ from autoinfo.llm import (
     agent_stage,
     cost_attributes,
     fake_llm_enabled,
+    litellm_available,
 )
 from autoinfo.models import ExtractionResult, Item, KBEntry
 from autoinfo.quality import (
@@ -589,6 +591,23 @@ def credential_preflight_block(domain: str) -> ProcessResult | None:
     if config_path is None:
         return None
     config = load_config(config_path)
+    if not agent_engine_enabled(config) and not litellm_available():
+        try:
+            total = len(load_cached_items(domain))
+        except Exception:  # noqa: BLE001 - the count is diagnostic only
+            total = 0
+        reason = LLM_EXTRA_MISSING_MESSAGE
+        logger.error("%s", reason)
+        return ProcessResult(
+            domain=domain,
+            total_items=total,
+            processed_count=0,
+            remaining_count=total,
+            is_complete=False,
+            duration_s=0.0,
+            credential_blocked=True,
+            blocked_reason=reason,
+        )
     if _has_usable_llm_credential(config):
         return None
 

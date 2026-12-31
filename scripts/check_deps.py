@@ -42,7 +42,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Dist names as declared in pyproject [project.optional-dependencies] that
 # carry capability weight (checked in addition to core dependencies).
-CAPABILITY_EXTRAS = ("web", "tts", "video", "pdf", "ebook")
+CAPABILITY_EXTRAS = ("llm", "web", "tts", "video", "pdf", "ebook")
 
 # External binaries relevant to AutoInfo's output lines.
 BINARIES = ("ffmpeg", "ffprobe", "node", "npm", "bun", "whisper")

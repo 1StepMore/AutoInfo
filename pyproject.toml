@@ -35,9 +35,6 @@ dependencies = [
     # HTTP & Networking
     "httpx>=0.27,<0.29",
 
-    # LLM
-    "litellm>=1.40,<2.0",
-
     # Collection
     "feedparser>=6.0",
     "trafilatura>=1.8,<3.0",
@@ -70,6 +67,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+llm = [
+    # Optional live-provider engine (#1325): engine=llm requires this extra.
+    "litellm>=1.40,<2.0",
+]
 dev = [
     # Upper bound is <9, not <10: pytest 9.1.1 removed EncodedFile.getvalue,
     # which crashes caplog-based tests in _pytest/logging.py (#211). A
@@ -121,7 +122,7 @@ ebook = [
 akshare = [
     "akshare>=1.12",
 ]
-all = ["autoinfo[dev,web,pdf,tts,video,ebook,akshare]"]
+all = ["autoinfo[dev,llm,web,pdf,tts,video,ebook,akshare]"]
 
 [project.urls]
 Homepage = "https://github.com/1StepMore/AutoInfo"

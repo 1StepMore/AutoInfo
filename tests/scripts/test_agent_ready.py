@@ -232,3 +232,9 @@ def test_contract_shape_all_green() -> None:
         for c in report["checks"]
     )
     assert report["next_action"].startswith("run the goal gate")
+
+
+def test_check_llm_reports_agent_engine_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AUTOINFO_LLM_ENGINE", raising=False)
+    check = ar.check_llm()
+    assert check["engine"] == "agent"

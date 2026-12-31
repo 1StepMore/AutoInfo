@@ -34,6 +34,7 @@ from autoinfo.config import (
     validate_config,
 )
 from autoinfo.defaults import COLLECTIONS_DIR
+from autoinfo.llm import AGENT_ENGINE, LLM_ENGINE, litellm_available, resolve_llm_engine
 from autoinfo.schema import get_schema_version as _get_schema_version
 
 # ---------------------------------------------------------------------------
@@ -92,12 +93,13 @@ def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[s
     # -- Config check -------------------------------------------------------
     config_path = get_config_path()
     config_errors: list[str] = []
+    loaded_cfg: Any = None
     if config_path is None:
         config_errors.append("No configuration file found")
     else:
         try:
-            config = load_config(config_path)
-            config_errors = validate_config(config)
+            loaded_cfg = load_config(config_path)
+            config_errors = validate_config(loaded_cfg)
         except Exception as exc:
             config_errors.append(str(exc))
 
@@ -124,11 +126,22 @@ def run_doctor(*, probe_llm: bool = False, probe_sources: bool = True) -> dict[s
             llm_model = cfg.llm.model
             if cfg.llm.api_key and not key_configured:
                 key_configured = True
+            loaded_cfg = cfg
         except Exception:
             pass
 
+    engine = resolve_llm_engine(loaded_cfg)
+    litellm_ok = litellm_available()
+    if engine == AGENT_ENGINE:
+        llm_status = "ok"
+    elif engine == LLM_ENGINE and not litellm_ok:
+        llm_status = "error"
+    else:
+        llm_status = "ok" if key_configured else "error"
     results["llm"] = {
-        "status": "ok" if key_configured else "error",
+        "status": llm_status,
+        "engine": engine,
+        "litellm_installed": litellm_ok,
         "provider": llm_provider,
         "model": llm_model,
         "key_configured": key_configured,

@@ -22,6 +22,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, re, shutil, tempfile
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from pathlib import Path
       from unittest.mock import MagicMock, patch
       from autoinfo.models import ExtractionResult
@@ -80,6 +81,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, re, shutil, tempfile
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from pathlib import Path
       from unittest.mock import MagicMock, patch
       from autoinfo.output import PRODUCT_TEMPLATES, generate_report

@@ -237,9 +237,10 @@ def _run_product_judge(
         return True, ""
     if product_type.upper() != "PROCESSED" or output_format not in ("markdown", "html"):
         return True, ""
+    from autoinfo.llm import agent_engine_enabled
     from autoinfo.output import _llm_key_available as _hub_llm_key_available
 
-    if not _hub_llm_key_available(llm_config):
+    if not agent_engine_enabled(llm_config) and not _hub_llm_key_available(llm_config):
         return True, ""
     try:
         prompt = _build_product_judge_prompt(body, output_format)

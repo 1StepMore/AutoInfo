@@ -58,10 +58,17 @@ def _byom_env(
             os.environ[LLM_ENGINE_ENV] = resolved_engine
         effective_engine = os.environ.get(LLM_ENGINE_ENV, "").strip().lower()
         byom_dir = Path.cwd() / ".autoinfo" / "byom"
-        if plan is not None or effective_engine == "agent":
-            os.environ[BYOM_PLAN_ENV] = plan or str(byom_dir / "plan.jsonl")
-        if answers is not None or effective_engine == "agent":
-            os.environ[BYOM_ANSWERS_ENV] = answers or str(byom_dir / "answers.jsonl")
+        if plan is not None:
+            os.environ[BYOM_PLAN_ENV] = plan
+        elif effective_engine == "agent" and not os.environ.get(BYOM_PLAN_ENV, "").strip():
+            os.environ[BYOM_PLAN_ENV] = str(byom_dir / "plan.jsonl")
+        if answers is not None:
+            os.environ[BYOM_ANSWERS_ENV] = answers
+        elif (
+            effective_engine == "agent"
+            and not os.environ.get(BYOM_ANSWERS_ENV, "").strip()
+        ):
+            os.environ[BYOM_ANSWERS_ENV] = str(byom_dir / "answers.jsonl")
         yield
     finally:
         for key, value in previous.items():

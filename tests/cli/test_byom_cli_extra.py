@@ -61,6 +61,41 @@ def test_byom_env_sets_and_restores_previous(monkeypatch: pytest.MonkeyPatch) ->
     assert BYOM_ANSWERS_ENV not in os.environ
 
 
+def test_byom_env_keeps_env_paths_when_engine_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(LLM_ENGINE_ENV, raising=False)
+    monkeypatch.setenv(BYOM_PLAN_ENV, "env-plan")
+    monkeypatch.setenv(BYOM_ANSWERS_ENV, "env-answers")
+
+    with _byom_env("agent", None, None):
+        assert os.environ[BYOM_PLAN_ENV] == "env-plan"
+        assert os.environ[BYOM_ANSWERS_ENV] == "env-answers"
+
+    assert os.environ[BYOM_PLAN_ENV] == "env-plan"
+    assert os.environ[BYOM_ANSWERS_ENV] == "env-answers"
+
+
+def test_byom_env_cli_option_wins_over_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(LLM_ENGINE_ENV, raising=False)
+    monkeypatch.setenv(BYOM_PLAN_ENV, "env-plan")
+    monkeypatch.setenv(BYOM_ANSWERS_ENV, "env-answers")
+
+    with _byom_env("agent", "cli-plan", "cli-answers"):
+        assert os.environ[BYOM_PLAN_ENV] == "cli-plan"
+        assert os.environ[BYOM_ANSWERS_ENV] == "cli-answers"
+
+
+def test_byom_env_falls_back_to_default_paths_when_engine_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(LLM_ENGINE_ENV, raising=False)
+    monkeypatch.delenv(BYOM_PLAN_ENV, raising=False)
+    monkeypatch.delenv(BYOM_ANSWERS_ENV, raising=False)
+
+    with _byom_env("agent", None, None):
+        assert os.environ[BYOM_PLAN_ENV].endswith("plan.jsonl")
+        assert os.environ[BYOM_ANSWERS_ENV].endswith("answers.jsonl")
+
+
 def test_pending_with_json_output_echoes_pending_line() -> None:
     with patch(
         "autoinfo.cli.process.run_processing", return_value=_pending_result()

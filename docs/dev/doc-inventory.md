@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 168 |
-| Total lines | 42648 |
-| Active files | 136 |
+| Total files | 169 |
+| Total lines | 42783 |
+| Active files | 137 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 352 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 14 files / 10957 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 48 files / 11699 lines |
+| Category — docs/dev | 49 files / 11834 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -102,6 +102,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/founder-expectations.md` | 461 | docs/dev | active | — |
 | `dev/goals.md` | 37 | docs/dev | active | — |
 | `dev/harness-run-facts.md` | 84 | docs/dev | active | — |
+| `dev/issue-1321-byom-passrate-diagnosis.md` | 135 | docs/dev | active | — |
 | `dev/llm-config.md` | 109 | docs/dev | active | — |
 | `dev/matrix-ownership.md` | 41 | docs/dev | active | — |
 | `dev/matrix-verdict-policy.md` | 30 | docs/dev | active | — |

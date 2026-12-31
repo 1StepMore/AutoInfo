@@ -45,7 +45,15 @@ from autoinfo.kb import (
     PromotionRejected,
 )
 from autoinfo.keywords import KeywordsFile, KeywordState
-from autoinfo.llm import LLMExtractor, cost_attributes, fake_llm_enabled
+from autoinfo.llm import (
+    AgentAnswerPending,
+    LLMExtractor,
+    agent_engine_enabled,
+    agent_provenance,
+    agent_stage,
+    cost_attributes,
+    fake_llm_enabled,
+)
 from autoinfo.models import ExtractionResult, Item, KBEntry
 from autoinfo.quality import (
     G0SchemaIntegrity,
@@ -497,6 +505,8 @@ class ProcessResult:
     g0_blocked: int = 0
     credential_blocked: bool = False
     blocked_reason: str = ""
+    pending: int = 0
+    prov: dict[str, Any] = field(default_factory=dict)
     duration_s: float = 0.0
     per_item_logs: list[dict[str, Any]] = field(default_factory=list)
     token_usage: dict[str, Any] = field(
@@ -534,6 +544,10 @@ def _has_usable_llm_credential(config: Config) -> bool:
     keyless machine can still run the lifecycle.
     """
     if fake_llm_enabled():
+        return True
+    # BYOM (#1310): engine=agent answers from plan/answers files, so no key
+    # is required for the run to make progress.
+    if agent_engine_enabled(config):
         return True
     if resolve_primary_api_key("", config):
         return True
@@ -1518,6 +1532,7 @@ def run_processing(
             "extraction_failed": 0,
             "errors": [],
             "g0_blocked": 0,
+            "pending": 0,
             "discovered": [],
             "logged": True,
         }
@@ -1551,7 +1566,7 @@ def run_processing(
             # #863: the cost_attributes context keeps domain/item_id on the
             # cost_log row that the llm.call_with_fallback choke point writes;
             # metering here as well would double-count.
-            with cost_attributes(domain=domain, item_id=item.id):
+            with cost_attributes(domain=domain, item_id=item.id), agent_stage("extraction"):
                 extraction = extractor.extract(item, schema=extract_fields)
             # Issue #1237: deterministic geo-fidelity repair — remove a
             # one-word country/demonym substitution the source does not name
@@ -2068,6 +2083,12 @@ def run_processing(
             if gates_passed == 3 and not extraction_failed:
                 stats["passed_gates"] += 1
 
+        except AgentAnswerPending as exc:
+            # BYOM (#1310): no answer for this request yet — the item is
+            # pending, never stored, never counted as a failure.
+            item_log["status"] = "pending"
+            item_log["req_id"] = exc.req_id
+            stats["pending"] = 1
         except Exception as exc:
             # Issue #725: log the traceback (logger.exception, not just str(exc))
             # so the failing call site is identifiable from the log alone, and
@@ -2119,6 +2140,7 @@ def run_processing(
                     "passed_gates": 0,
                     "errors": [{"item_id": str(idx), "error": str(exc)}],
                     "g0_blocked": 0,
+                    "pending": 0,
                     "discovered": [],
                     "logged": True,
                 }
@@ -2126,7 +2148,7 @@ def run_processing(
             logged_by_index[idx] = bool(stats.get("logged", True))
             completed += 1
 
-            if persist_cursor and item_log.get("status") != "error":
+            if persist_cursor and item_log.get("status") not in ("error", "pending"):
                 # Durable, per-item cursor advance (AutoInfo#596): record the
                 # id the moment its processing settles, so a run killed by an
                 # external timeout keeps the work it already finished.  An item
@@ -2146,6 +2168,7 @@ def run_processing(
             result.extraction_failed += stats["extraction_failed"]
             result.errors.extend(stats["errors"])
             result.g0_blocked += stats["g0_blocked"]
+            result.pending += stats["pending"]
 
             # Keyword auto-discovery writes (single-threaded — file I/O).
             # Toggle + cap (#179): when disabled nothing is written; once the
@@ -2198,6 +2221,19 @@ def run_processing(
         _write_progress(domain, new_index, total_items)
 
     result.duration_s = round(time.time() - start_time, 3)
+
+    # BYOM (#1310): record who produced agent-engine answers (E2 criterion).
+    if agent_engine_enabled(config):
+        result.prov = agent_provenance()
+        try:
+            prov_path = Path(str(result.prov["answers_path"])).parent / "prov.json"
+            prov_path.parent.mkdir(parents=True, exist_ok=True)
+            prov_path.write_text(
+                json.dumps(result.prov, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            logger.warning("Could not write BYOM provenance sidecar: %s", exc)
 
     # -- Summary ------------------------------------------------------------
     g4_count = sum(1 for log in result.per_item_logs if log.get("g4_flagged") is not None)

@@ -27,6 +27,7 @@ steps:
     command: |-
       python3 -c '
       import os
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from unittest.mock import MagicMock, patch
       from autoinfo.config import Config, LLMConfig, llm_fallback_health
       from autoinfo.llm import LLMExtractor, call_with_fallback

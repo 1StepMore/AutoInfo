@@ -31,6 +31,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, shutil, tempfile
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from datetime import date, timedelta
       from pathlib import Path
       from unittest.mock import MagicMock, patch
@@ -96,6 +97,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, shutil, tempfile
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from datetime import date, timedelta
       from pathlib import Path
       from unittest.mock import MagicMock, patch
@@ -160,6 +162,7 @@ steps:
     command: |-
       python3 -c '
       import json, os, shutil, tempfile
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from datetime import date, timedelta
       from pathlib import Path
       from unittest.mock import MagicMock, patch

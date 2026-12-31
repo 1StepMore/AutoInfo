@@ -37,6 +37,8 @@ steps:
     kind: cli
     command: |-
       python3 -c '
+      import os
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from autoinfo.llm import (
           DEFAULT_THINKING_SHAPE,
           THINKING_DISABLE_BODIES,
@@ -82,7 +84,8 @@ steps:
     kind: cli
     command: |-
       python3 -c '
-      import json
+      import json, os
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from unittest.mock import MagicMock, patch
 
       from autoinfo.config import Config, LLMConfig
@@ -122,7 +125,8 @@ steps:
     kind: cli
     command: |-
       python3 -c '
-      import json
+      import json, os
+      os.environ["AUTOINFO_LLM_ENGINE"] = "llm"
       from unittest.mock import MagicMock, patch
 
       from autoinfo.config import Config, LLMConfig

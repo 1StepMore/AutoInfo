@@ -16,9 +16,14 @@ unaffected.
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
 import typer
 
+from autoinfo.llm import BYOM_ANSWERS_ENV, BYOM_PLAN_ENV, LLM_ENGINE_ENV
 from autoinfo.process import ProcessResult, credential_preflight_block, run_processing
 
 from ._output import emit_if_global, fail_if_global  # noqa: E402
@@ -30,6 +35,40 @@ app = typer.Typer()
 # schedulers unchanged) while distinct from ``1`` so "review the data" is
 # tellable apart from "fix the environment".
 EXIT_PARTIAL_FAILURE = 2
+
+# BYOM (#1310): engine=agent round ended with unanswered requests still in
+# plan.jsonl — write answers and re-run the same command.
+EXIT_PENDING = 4
+
+
+@contextmanager
+def _byom_env(
+    engine: str | None,
+    plan: str | None,
+    answers: str | None,
+) -> Iterator[None]:
+    """Temporarily export BYOM engine/plan/answers env vars for the run."""
+    keys = (LLM_ENGINE_ENV, BYOM_PLAN_ENV, BYOM_ANSWERS_ENV)
+    previous = {k: os.environ.get(k) for k in keys}
+    try:
+        if engine is not None:
+            resolved_engine = engine.strip().lower()
+            if resolved_engine not in ("llm", "agent"):
+                raise ValueError(f"Unknown --engine {engine!r}: expected 'llm' or 'agent'")
+            os.environ[LLM_ENGINE_ENV] = resolved_engine
+        effective_engine = os.environ.get(LLM_ENGINE_ENV, "").strip().lower()
+        byom_dir = Path.cwd() / ".autoinfo" / "byom"
+        if plan is not None or effective_engine == "agent":
+            os.environ[BYOM_PLAN_ENV] = plan or str(byom_dir / "plan.jsonl")
+        if answers is not None or effective_engine == "agent":
+            os.environ[BYOM_ANSWERS_ENV] = answers or str(byom_dir / "answers.jsonl")
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 @app.callback(invoke_without_command=True)
@@ -82,6 +121,30 @@ def process(
         "--newest-first",
         help="Process the newest cached items first instead of oldest-first.",
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help=(
+            "BYOM plan JSONL path for engine=agent "
+            "(default: .autoinfo/byom/plan.jsonl)."
+        ),
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help=(
+            "BYOM answers JSONL path for engine=agent "
+            "(default: .autoinfo/byom/answers.jsonl)."
+        ),
+    ),
 ) -> None:
     """Process collected items (LLM extraction, quality gates G1-G5, KB storage)."""
     try:
@@ -89,22 +152,23 @@ def process(
         # item would retry the same dead credential.  Checked here, before the
         # pipeline, so run_processing keeps its exact signature for callers
         # that inject their own LLM path.
-        blocked = credential_preflight_block(domain)
-        result = (
-            blocked
-            if blocked is not None
-            else run_processing(
-                domain=domain,
-                topic=topic,
-                model=model,
-                batch_size=batch_size,
-                check_factual=check_factual,
-                check_translation=check_translation,
-                resume_from=resume_from,
-                since_days=since_days,
-                newest_first=newest_first,
+        with _byom_env(engine, plan, answers):
+            blocked = credential_preflight_block(domain)
+            result = (
+                blocked
+                if blocked is not None
+                else run_processing(
+                    domain=domain,
+                    topic=topic,
+                    model=model,
+                    batch_size=batch_size,
+                    check_factual=check_factual,
+                    check_translation=check_translation,
+                    resume_from=resume_from,
+                    since_days=since_days,
+                    newest_first=newest_first,
+                )
             )
-        )
     except FileNotFoundError as exc:
         # Environment/config error (#725): run aborted → 1.
         fail_if_global("NotFound", str(exc))
@@ -159,6 +223,8 @@ def process(
             "g0_blocked": result.g0_blocked,
             "credential_blocked": result.credential_blocked,
             "blocked_reason": result.blocked_reason,
+            "pending": result.pending,
+            "prov": result.prov,
             "duration_s": result.duration_s,
             "per_item_logs": result.per_item_logs,
         }
@@ -166,6 +232,9 @@ def process(
             if result.credential_blocked:
                 # #1047: environment error (no usable LLM credential) → 1.
                 raise typer.Exit(code=1)
+            if result.pending:
+                # BYOM (#1310): unanswered requests remain → 4.
+                raise typer.Exit(code=EXIT_PENDING)
             if result.errors or result.g0_blocked:
                 # Partial dirty-data failure (#725/#751) → 2.
                 raise typer.Exit(code=EXIT_PARTIAL_FAILURE)
@@ -179,6 +248,14 @@ def process(
         # #1047: the run stopped before touching any item; that is an
         # environment error (rc 1), not dirty data (rc 2).
         raise typer.Exit(code=1)
+
+    # BYOM (#1310): one line every engine=agent round; exit 4 = pending.
+    if result.pending:
+        if json_output:
+            typer.echo(f"pending={result.pending}", err=True)
+        else:
+            typer.echo(f"pending={result.pending}")
+        raise typer.Exit(code=EXIT_PENDING)
 
     # Partial dirty-data failure (#725): the run completed but some items
     # failed → exit 2, still non-zero (rc == 0 schedulers unaffected); the
@@ -207,6 +284,7 @@ def _print_human(result: ProcessResult) -> None:
             "ok": "✓",
             "duplicate": "⚠",
             "error": "✗",
+            "pending": "…",
         }.get(log.get("status", ""), "?")
 
         title = log.get("title", "?")[:72]

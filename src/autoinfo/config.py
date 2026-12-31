@@ -298,6 +298,9 @@ class LLMConfig:
     # #195 — never guess a code-constant model).  ``llm.tasks[<judgment>].model``
     # is NEVER honored (drift guardrail — see :func:`_resolve_task_llm_config`).
     judgment_model: str = ""
+    # BYOM engine selector (#1310): ``llm`` (default, live provider) or
+    # ``agent`` (external harness answers via plan/answers files).
+    engine: str = "llm"
 
     def resolve_model(self, default_provider: str | None = None) -> str:
         """Return the fully-qualified model string for LiteLLM.
@@ -1203,6 +1206,7 @@ def _dict_to_config(raw: dict[str, Any]) -> Config:
             fallback=fallback,
             tasks=tasks,
             judgment_model=str(llm_raw.get("judgment_model", "")),
+            engine=str(llm_raw.get("engine", "llm") or "llm"),
         ),
         domains=domains,
         cefr=CEFRConfig(
@@ -1547,6 +1551,8 @@ def config_to_dict(config: Config) -> dict[str, Any]:
     }
     if config.llm.judgment_model:
         raw["llm"]["judgment_model"] = config.llm.judgment_model
+    if config.llm.engine and config.llm.engine != "llm":
+        raw["llm"]["engine"] = config.llm.engine
     # Only include project_name when non-empty (backward compat)
     if config.project.project_name:
         raw["project"]["project_name"] = config.project.project_name
@@ -1926,6 +1932,7 @@ def _resolve_task_llm_config(config: Config, task_name: str = "") -> LLMConfig:
             max_tokens=base.max_tokens,
             fallback=base.fallback,
             tasks=base.tasks,
+            engine=base.engine,
         )
     if not task_name or task_name not in base.tasks:
         return base
@@ -1942,6 +1949,7 @@ def _resolve_task_llm_config(config: Config, task_name: str = "") -> LLMConfig:
         max_tokens=task_cfg.max_tokens or base.max_tokens,
         fallback=base.fallback,
         tasks=base.tasks,
+        engine=base.engine,
     )
 
 

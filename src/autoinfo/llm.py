@@ -17,6 +17,7 @@ Typical usage::
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -28,6 +29,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
@@ -132,6 +135,226 @@ LLM_RETRY_BUDGET_ENV = "AUTOINFO_LLM_RETRY_BUDGET"
 # at call_with_fallback, before litellm is imported or any request is built.
 FAKE_LLM_ENV = "AUTOINFO_FAKE_LLM"
 _FAKE_LLM_TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+# BYOM (#1310): ``engine=llm`` (default, live provider) vs ``engine=agent``
+# (external harness answers via plan.jsonl / answers.jsonl, no network).
+LLM_ENGINE_ENV = "AUTOINFO_LLM_ENGINE"
+BYOM_PLAN_ENV = "AUTOINFO_BYOM_PLAN"
+BYOM_ANSWERS_ENV = "AUTOINFO_BYOM_ANSWERS"
+AGENT_ENGINE = "agent"
+LLM_ENGINE = "llm"
+_AGENT_PLAN_LOCK = threading.Lock()
+_agent_stage: ContextVar[str] = ContextVar("autoinfo_agent_stage", default=LLM_ENGINE)
+
+
+class AgentAnswerPending(BaseException):
+    """Signal that an ``engine=agent`` request has no answer yet (#1310).
+
+    Derives from :class:`BaseException` on purpose: it is a control-flow
+    signal that must unwind past broad ``except Exception`` handlers in the
+    extraction / quality gates (which would otherwise swallow it as a failed
+    LLM call and store a placeholder).  The pipeline catches it explicitly,
+    marks the item pending, writes nothing and counts no failure.
+    """
+
+    def __init__(self, req_id: str, stage: str = LLM_ENGINE) -> None:
+        self.req_id = req_id
+        self.stage = stage
+        super().__init__(f"agent answer pending: {req_id} (stage={stage})")
+
+
+@contextmanager
+def agent_stage(stage: str) -> Iterator[None]:
+    """Tag the ``stage`` recorded in ``plan.jsonl`` for calls inside the block."""
+    token = _agent_stage.set(stage or LLM_ENGINE)
+    try:
+        yield
+    finally:
+        _agent_stage.reset(token)
+
+
+def resolve_llm_engine(config: Any = None, engine: str | None = None) -> str:
+    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``llm``."""
+    raw = (engine or "").strip().lower()
+    if not raw:
+        raw = os.environ.get(LLM_ENGINE_ENV, "").strip().lower()
+    if not raw and config is not None:
+        raw = str(getattr(getattr(config, "llm", None), "engine", "") or "").strip().lower()
+    return raw or LLM_ENGINE
+
+
+def agent_engine_enabled(config: Any = None) -> bool:
+    """Return ``True`` only when the agent answer source is explicitly selected."""
+    return resolve_llm_engine(config) == AGENT_ENGINE
+
+
+def _agent_plan_path() -> Path:
+    raw = os.environ.get(BYOM_PLAN_ENV, "").strip()
+    if raw:
+        return Path(raw)
+    return Path.cwd() / ".autoinfo" / "byom" / "plan.jsonl"
+
+
+def _agent_answers_path() -> Path:
+    raw = os.environ.get(BYOM_ANSWERS_ENV, "").strip()
+    if raw:
+        return Path(raw)
+    return Path.cwd() / ".autoinfo" / "byom" / "answers.jsonl"
+
+
+def agent_provenance() -> dict[str, Any]:
+    """Describe who produced agent-engine answers (E2 criterion, #1310)."""
+    answers = _agent_answers_path()
+    digest = ""
+    try:
+        if answers.is_file():
+            digest = hashlib.sha256(answers.read_bytes()).hexdigest()
+    except OSError:
+        digest = ""
+    return {
+        "engine": AGENT_ENGINE,
+        "agent": os.environ.get("AUTOINFO_BYOM_AGENT", "") or "harness",
+        "answers_sha256": digest,
+        "answers_path": str(answers),
+        "at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def agent_req_id(
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+) -> str:
+    """Stable request id: sha256 of canonical JSON of the deterministic params."""
+    payload = {
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "json_mode": json_mode,
+    }
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _load_agent_answers(path: Path) -> dict[str, str]:
+    """Read ``answers.jsonl`` (``{"req_id","text"}`` lines); malformed lines are skipped."""
+    answers: dict[str, str] = {}
+    try:
+        if not path.is_file():
+            return answers
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return answers
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            row = json.loads(stripped)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        req_id = row.get("req_id")
+        answer_text = row.get("text")
+        if isinstance(req_id, str) and req_id and isinstance(answer_text, str):
+            answers[req_id] = answer_text
+    return answers
+
+
+def _append_agent_plan(
+    path: Path,
+    *,
+    req_id: str,
+    stage: str,
+    messages: list[dict[str, str]],
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+) -> None:
+    """Append one plan entry unless *req_id* is already present (idempotent)."""
+    entry = {
+        "req_id": req_id,
+        "stage": stage,
+        "messages": messages,
+        "params": {
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "json_mode": json_mode,
+        },
+    }
+    with _AGENT_PLAN_LOCK:
+        existing: set[str] = set()
+        try:
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    try:
+                        row = json.loads(stripped)
+                    except (json.JSONDecodeError, ValueError):
+                        continue
+                    if isinstance(row, dict) and isinstance(row.get("req_id"), str):
+                        existing.add(str(row["req_id"]))
+        except OSError:
+            existing = set()
+        if req_id in existing:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def _agent_response(req_id: str, text: str) -> Any:
+    """LiteLLM-shaped response carrying only the fields callers read."""
+    return SimpleNamespace(
+        id=f"agent-{req_id[:12]}",
+        model="agent/byom",
+        choices=[
+            SimpleNamespace(
+                index=0,
+                finish_reason="stop",
+                message=SimpleNamespace(
+                    role="assistant",
+                    content=text,
+                    tool_calls=None,
+                ),
+            )
+        ],
+        usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0, total_tokens=0),
+    )
+
+
+def _agent_answer(
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+    stage: str,
+) -> Any:
+    req_id = agent_req_id(
+        messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        json_mode=json_mode,
+    )
+    answers = _load_agent_answers(_agent_answers_path())
+    if req_id in answers:
+        return _agent_response(req_id, answers[req_id])
+    _append_agent_plan(
+        _agent_plan_path(),
+        req_id=req_id,
+        stage=stage,
+        messages=messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        json_mode=json_mode,
+    )
+    raise AgentAnswerPending(req_id, stage)
 
 # Deterministic, non-empty JSON for every consumer that parses a response
 # (extractor, G4/G5 judges, synthesis).  Fake mode exercises the lifecycle
@@ -1525,6 +1748,7 @@ def call_with_fallback(
     config: Config | None = None,
     disable_thinking: bool = True,
     task: str | None = None,
+    engine: str | None = None,
 ) -> Any:
     """Call LiteLLM through the configured primary + fallback model chain.
 
@@ -1591,10 +1815,6 @@ def call_with_fallback(
         logger.info("AUTOINFO_FAKE_LLM=1: returning deterministic fake LLM response")
         return _fake_llm_response()
 
-    _litellm = LLMExtractor._get_litellm()
-    if _litellm is None:
-        raise RuntimeError("litellm is not available")
-
     if config is None:
         config_path = get_config_path()
         try:
@@ -1609,6 +1829,28 @@ def call_with_fallback(
         reasoning_model = config.llm.reasoning_model
     if max_tokens is None:
         max_tokens = config.llm.max_tokens or 2000
+
+    # BYOM (#1310): engine=agent answers from plan/answers files without any
+    # network call or credential.  Default engine=llm keeps the path below
+    # byte-for-byte as before.
+    effective_engine = resolve_llm_engine(config, engine)
+    if effective_engine == AGENT_ENGINE:
+        stage = task or _agent_stage.get()
+        return _agent_answer(
+            messages,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            json_mode=json_mode,
+            stage=stage,
+        )
+    if effective_engine != LLM_ENGINE:
+        raise ValueError(
+            f"Unknown LLM engine {effective_engine!r}: expected 'llm' or 'agent'"
+        )
+
+    _litellm = LLMExtractor._get_litellm()
+    if _litellm is None:
+        raise RuntimeError("litellm is not available")
 
     if timeout is None:
         # Issue #849: timeout=None reaches litellm and lets a dead endpoint

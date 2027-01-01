@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.0](https://github.com/1StepMore/AutoInfo/compare/v1.49.1...v1.50.0) (2027-01-01)
+
+
+### Features
+
+* **nightly:** BYOM agent answers loop for the nightly process stage ([#1329](https://github.com/1StepMore/AutoInfo/issues/1329)) ([#1334](https://github.com/1StepMore/AutoInfo/issues/1334)) ([1b74711](https://github.com/1StepMore/AutoInfo/commit/1b74711cb477baee023728f5eaee83820c1a654e))
+
 ## [1.49.1](https://github.com/1StepMore/AutoInfo/compare/v1.49.0...v1.49.1) (2027-01-01)
 
 

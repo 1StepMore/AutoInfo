@@ -1060,13 +1060,14 @@ class TestReportMarkdownHeadingForms:
 
 
 class TestPremiumBriefingSelectedCountUnit:
-    """``details N selected items`` names the sources it drew from (#1292).
+    """``details N items selected from M sources`` names both counts (#1292/#1330).
 
     Observed premium briefing: the Executive Summary said "details 2 selected
     items", the Key Takeaways said "Three distinct studies" and References
     listed 5 — three counts, no stated unit, so the document contradicted
-    itself.  The rewrite keeps the historical ``details N selected items``
-    substring and appends ``drawn from S sources in References``.
+    itself.  #1292 appended ``drawn from S sources in References``; #1330
+    rewrote the clause as an explicit SELECTION so the two counts read as
+    "N items chosen from a pool of M sources", never as an N-of-M ratio.
     """
 
     @staticmethod
@@ -1094,15 +1095,15 @@ class TestPremiumBriefingSelectedCountUnit:
         out = _reconcile_selected_item_count(
             "This briefing details 2 selected items from the period.", 2, 5
         )
-        assert "details 2 selected items drawn from 5 sources in References" in out
-        # The historical substring survives verbatim.
-        assert "details 2 selected items" in out
+        assert "details 2 items selected from 5 sources in References" in out
+        # #1330: never the ratio-ambiguous "drawn from M sources" phrasing.
+        assert "drawn from 5 sources" not in out
 
     def test_unit_clause_also_when_sources_equal_items(self) -> None:
         from autoinfo.output import _reconcile_selected_item_count
 
         out = _reconcile_selected_item_count("This briefing details 2 selected items.", 2, 2)
-        assert "details 2 selected items drawn from 2 sources in References" in out
+        assert "details 2 items selected from 2 sources in References" in out
 
     def test_count_rewrite_still_applies_with_the_unit_clause(self) -> None:
         from autoinfo.output import _reconcile_selected_item_count
@@ -1110,7 +1111,7 @@ class TestPremiumBriefingSelectedCountUnit:
         out = _reconcile_selected_item_count(
             "## Executive Summary\nThis briefing details 2 selected items.\n", 5, 5
         )
-        assert "5 selected items drawn from 5 sources in References" in out
+        assert "5 items selected from 5 sources in References" in out
         assert "2 selected items" not in out
 
     def test_no_unit_clause_without_a_source_count(self) -> None:
@@ -1127,6 +1128,13 @@ class TestPremiumBriefingSelectedCountUnit:
 
         text = "This briefing details 2 selected items drawn from 5 sources in References."
         assert _reconcile_selected_item_count(text, 2, 5) == text
+
+    def test_llm_authored_selection_clause_is_not_duplicated(self) -> None:
+        """#1330: an LLM clause ("drawn from 6 sources…") is not re-appended."""
+        from autoinfo.output import _reconcile_selected_item_count
+
+        text = "This briefing details 2 selected items drawn from 6 sources from the period."
+        assert _reconcile_selected_item_count(text, 2, 6) == text
 
     def test_rendered_premium_briefing_states_the_source_count(self) -> None:
         from autoinfo.output import PRODUCT_TEMPLATES, generate_report
@@ -1163,4 +1171,4 @@ class TestPremiumBriefingSelectedCountUnit:
             )
         assert isinstance(result, str)
         # 2 key findings, 5 cited sources: both counts are stated, with units.
-        assert "details 2 selected items drawn from 5 sources in References" in result
+        assert "details 2 items selected from 5 sources in References" in result

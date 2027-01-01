@@ -15,7 +15,19 @@ Deterministic unit test: no LLM, no network.  Exercises the real
 
 from __future__ import annotations
 
+import pytest
+
 from autoinfo import validation_matrix as vm
+
+
+@pytest.fixture(autouse=True)
+def _pin_current_year_2026(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These cases hard-code 2027 as a FUTURE year (authored in 2026).
+
+    Freeze ``_current_year`` so the year-based branches keep their original
+    meaning after the calendar rolls past 2026.
+    """
+    monkeypatch.setattr(vm, "_current_year", lambda: 2026)
 
 
 def test_named_year_guide_title_passes() -> None:

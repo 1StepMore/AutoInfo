@@ -151,6 +151,19 @@ SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT: str = (
     "name; if two entities are both mentioned, keep their actions separate."
 )
 
+# Issue #1330: the digest/report synthesis emits trends, recommendations and
+# key findings as bullet items, and the model kept returning list FRAGMENTS —
+# lowercase starts and no terminal punctuation (observed in the p01 digest:
+# eleven bullets such as "acredita ter abatido um míssil…" / "Ameaças crescentes
+# de cibersegurança…").  The deterministic backstop is
+# ``autoinfo.output.text_repairs.repair_fragment_sentences``; this constraint is
+# the generation-side first line of defence.
+SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT: str = (
+    "Every trend, recommendation and key-finding bullet MUST be a complete "
+    "sentence (capital start + terminal punctuation), never a bare phrase, "
+    "label or truncated clause."
+)
+
 # Issue #1239: the premium briefing's Actions carried deadlines that had ALREADY
 # passed at generation time ("by 2026-Q1" / "by 2026-03-31" / "by 2026-06-30" in
 # a product generated 2026-12-27).  The synthesis is given no "today", so it

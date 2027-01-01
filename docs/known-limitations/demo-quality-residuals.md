@@ -16,6 +16,8 @@
 | 年份粒度被容差匹配吸收 | 声明 "won the 2031 World Cup"/"expand by 2047" 这类编造年份:`_no_year_hallucination` 因命名形状豁免而放行;G7 也放行——`_REL_TOLERANCE=0.05`,源文里任一落在 5% 内的数值即算"已支撑"(实测源文含 2027/1974/2015/2020/2022,全部落在 2047 的 5% 内,`_value_matches_source(2047)` 返回 True) | 无。G7 的数值匹配是**容差**匹配,不具备年份粒度;`_no_year_hallucination` 的命名豁免只认形状 | P2 | **已登记并已否决"年份范围 block"方案(2026-10-05,#444 残留)**:注入 216 个编造年份实测检出率仅 69.4%,漏检 66 个;真实数据侧 17 个年份声明 0 误报,但**灵敏度不足才是决定因素**——把 G7 改为 block 会让 30% 的编造年份照常通过,同时把年份类声明变成阻断面。要真正关闭需**精确年份比对**(年份不做容差,与来源年份集合做等值判定),而非调阈值;在此之前保持 G7 flag 不阻断 |
 | 主题归类/结构组织 | funding 表漏放头条条目(VAST)→ Additional Topics | 无(L0/L1 均不判组织) | P3 | 非缺陷,润色建议 |
 | 金额换算轻微漂移 | 新中文金额形态(数百万/几千万/千万级)未注入,LLM 自算 | G6 抓量级错(隐含汇率越界);抓不住轻微漂移 | P2 | 已覆盖数字+中文数字形态;新形态靠 G6 部分兜底 |
+| AI 腔 / 模板腔 / 归纳深度 | 正文与练习高度公式化,摘要是"描述这篇文章是什么"的元描述 | L1 battery + 外部盲审 | P2 | **已登记(M8 blind11r4)**:属生成侧写作风格(meta 层),确定性层不可判;本轮只收护栏(#1330),模型层留待 M11 默认形态重生成后按模型账处理 |
+| 条目摘要整段未翻译 | 葡语产品里混入整段英文条目摘要 | `content_checks.untranslated`(抓) | P2 | 确定性层**只报不修**(重译需 LLM 或源侧翻译);不在 #1330 护栏范围 |
 
 ## B. 确定性层(已防死或必抓,列出以证明覆盖)
 
@@ -30,6 +32,13 @@
 | 自述计数与渲染不符 | `self_claims.self_count_contradictions` + D2 block(#445) | 抓 |
 | 合成引用错配/命名未被来源提及的实体 | `SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT` + `_ground_synthesis_citations`(#445) | 防 + 抓 |
 | 空段渲染孤儿标题 / magazine 空 label | column/report/tutorial 空段跳过 + magazine-digest label 兜底(#445) | 防 |
+| bullet 残句(小写起句/无句末标点) | `SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT`(生成侧)+ `text_repairs.repair_fragment_sentences`(确定性修复)+ `content_checks.fragment`(抓)(#1330) | 防 + 抓 |
+| 引号不配对 | `text_repairs.repair_unbalanced_quotes` + `content_checks.unbalanced_quote`(#1330) | 防 + 抓 |
+| 标签混用(`[Ver Fonte]`) | `review_pass._bracket_label_tokens` 拦审校改写 + `text_repairs.repair_label_mixing` + `content_checks.label_mixing`(#1330) | 防 + 抓 |
+| 葡语错字 | `_PT_MISSPELLINGS` 最小错形表 + `text_repairs.repair_pt_misspellings` + `content_checks.pt_misspelling`(#1330) | 防 + 抓 |
+| 实体称谓性别不一致 | `content_checks.title_inconsistency`(同角色补语才比) + `text_repairs.repair_entity_titles`(#1330) | 抓 + 修 |
+| Further Reading 来源名无出处 | `content_checks.further_reading_source_name`(对成品自己的 Sources 校验) + `text_repairs.repair_further_reading_source_names`(#1330) | 抓 + 修 |
+| 计数句口径(N 条 vs M 源) | prompt 写明「N items selected from M sources」+ `_reconcile_selected_item_count` 改写为选择句(#1330) | 防 |
 
 ## C. 工具层残余(影响检测能力,非内容缺陷)
 

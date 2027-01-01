@@ -13,9 +13,9 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 
 | Metric | Value |
 |--------|-------|
-| Total files | 169 |
-| Total lines | 42792 |
-| Active files | 137 |
+| Total files | 170 |
+| Total lines | 42866 |
+| Active files | 138 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
 | Category — known-limitations | 2 files / 361 lines |
@@ -23,7 +23,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 14 files / 10957 lines |
 | Category — validation-reports | 42 files / 7072 lines |
-| Category — docs/dev | 49 files / 11834 lines |
+| Category — docs/dev | 50 files / 11908 lines |
 | Category — docs/root | 10 files / 1655 lines |
 
 ## Inventory
@@ -93,6 +93,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `dev/autoinfo-dev-roadmap-20260902.md` | 135 | docs/dev | active | — |
 | `dev/autonomy.md` | 132 | docs/dev | active | — |
 | `dev/best-practice-review.md` | 388 | docs/dev | active | best-practice-review |
+| `dev/byom-nightly.md` | 74 | docs/dev | active | — |
 | `dev/coverage-baseline.md` | 67 | docs/dev | active | — |
 | `dev/credential-failures.md` | 27 | docs/dev | active | — |
 | `dev/cross-audit-evidence.md` | 32 | docs/dev | active | — |

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.49.1](https://github.com/1StepMore/AutoInfo/compare/v1.49.0...v1.49.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **output:** deterministic guardrails for M8 floor-layer residues ([#1330](https://github.com/1StepMore/AutoInfo/issues/1330)) ([8412f71](https://github.com/1StepMore/AutoInfo/commit/8412f717cf5f0a682d8dafbf01a9679241529fab))
+
 ## [1.49.0](https://github.com/1StepMore/AutoInfo/compare/v1.48.2...v1.49.0) (2026-12-31)
 
 

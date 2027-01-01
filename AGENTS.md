@@ -47,9 +47,9 @@ python scripts/agent_ready.py --json        # machine-verdict self-check (venv/d
 python -m autoinfo.mcp.server               # MCP stdio server (agent-facing; never interactive)
 autoinfo init --demo medical-research       # scaffold a demo domain
 autoinfo collect --domain medical-research  # fetch items (live per-source progress lines)
-autoinfo process --domain medical-research  # LLM extraction + quality gates (G4/G5 opt-in — see gates)
+autoinfo process --domain medical-research  # extraction + quality gates (G4/G5 opt-in — see gates)
 ```
-
+**默认形态**：`engine=agent`（BYOM，0 key，harness 写答案；缺答案 exit 4，plan/answers 默认 `.autoinfo/byom/*.jsonl`，`nightly_process.py` 走 `scripts/byom_loop.py` 作答环，详见 `docs/dev/byom-nightly.md`）；自选模型 `--engine llm` 才需 `[llm]` extra + key。
 **确定性命令（单一声明；CI 引用不重写）**：`BUILD_CMD=pip install -e ".[dev,ebook,llm]"` ·
 `TEST_CMD=pytest -m "not real_api" -q` · `LINT_CMD=ruff check src/ tests/ && mypy src/`。
 

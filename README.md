@@ -3,19 +3,25 @@
 **Universal information tracking and knowledge base platform.**
 
 Configure sources and topics. AutoInfo handles the rest: automated collection,
-LLM-based structured extraction, summarization, and a queryable knowledge base.
+structured extraction, summarization, and a queryable knowledge base.
+
+Two extraction engines:
+- **Default `engine=agent` (BYOM, 0 keys)** — no provider API key needed; AutoInfo
+  records unanswered requests in a plan JSONL and the agent harness writes the answers.
+- **Opt-in `--engine llm`** — live model calls, requires `pip install -e ".[llm]"`
+  plus your own provider key (BYOK).
 
 > "AutoInfo is your information assistant — not helping you search, but
 > automating the entire pipeline from collection to knowledge curation."
 >
-> Domain-agnostic. Agent-native. BYOK.
+> Domain-agnostic. Agent-native. BYOM by default (BYOK optional).
 
 ## Features
 
 - **Multi-source collection** — 30 collector handlers (RSS, REST APIs, web, webhook, email, PDF, PubMed, Semantic Scholar, DBLP, OpenAlex, USPTO, NYT, Yahoo Finance, Quandl, Reddit, Spotify, YouTube, Bilibili, Apple Podcasts, AP API, Reuters MCP, SSRN, GDELT, HuggingFace/Kaggle, Unpaywall/CORE, HackerNews, AKShare, SEC EDGAR, edX sitemap) with `fetch_depth: fulltext` and live per-source progress.
 - **4-tier knowledge base** — 00-Inbox (deprecated) → 01-Raw (sole entry) → 02-Draft → 03-Wiki (append-only), with git versioning, `[[wiki links]]`, 4 import formats (Markdown/JSON/CSV/OPML).
 - **Hybrid search & Q&A** — FTS5 keyword + sqlite-vec vector embeddings, faceted filters (incl. `filter_custom_fields` on custom_fields JSON), cross-domain search, and FTS5+LLM Q&A with source citations.
-- **LLM extraction & quality gates** — configurable extraction fields, TL;DR/key points/entities/relevance, G0-G7 gates (G0/G4 hard, G1-G3/G5/G7 soft) + D1-D3 delivery gates, translation QA, and CEFR (EN/ZH/JA).
+- **Extraction & quality gates** — default `engine=agent` (BYOM, 0 keys, harness answers) or opt-in `--engine llm` (`[llm]` extra + own key); configurable extraction fields, TL;DR/key points/entities/relevance, G0-G7 gates (G0/G4 hard, G1-G3/G5/G7 soft) + D1-D3 delivery gates, translation QA, and CEFR (EN/ZH/JA).
 - **Product generation** — 8 product families (incl. premium-briefing, enterprise-briefing, magazine-digest) across Markdown/HTML/JSON/PDF/Audio/Agent/EPUB/MOBI/Audiobook/Video; digest, report, tutorial, presentation, export.
 - **Delivery & end users** — 13 delivery channels (SMTP, webhook, REST, file export, Discord, Telegram, WeChat Work/OA, DingTalk, FeiShu, RSS, social publish, push) with retry/fallback, cron schedules, per-user lifecycle/subscription, portal, and delivery logs.
 - **Cost, audit & observability** — per-domain/per-user cost metering and allocation, budget alerts, append-only audit log, per-item trace IDs, structured pipeline logs, Prometheus metrics, and `doctor` diagnostics.
@@ -133,6 +139,23 @@ please open an issue with `uname -a` + the command + the output:
 | CLI module entry | ✅ `python -m autoinfo.cli` runs the same Typer app; `collect` live per-source progress printer |
 | Test suite | ✅ ~7855 tests collected + 38 governance tests (tests/gov/) (incl. validation wave E1-E9 scenarios + regression suite + #141-#164 regression guards + kb-curation wave + hermetic config-seam fixes + llm-concurrency wave + baseline-aware coverage-gate tests + security-assertion group + 2026-09-04 concierge wave + unified-envelope conformance + director-only discovery gating + recoverability wave + category×pyramid ledger / N-run history + build/vendor surface parity + AX metrics gate (M-05 keyless deterministic product-token gate) + #351 year-assertion tuning / #356 real-product scanner + release-scope gate (#406); order-dependency fixes landed 2026-08-12) |
 
+## Quickstart (0 key · engine=agent)
+
+The default engine is `agent` (BYOM): no provider API key is needed. `process` exits
+`4` with pending requests in the plan JSONL, the harness writes answers, and a re-run
+finishes with rc 0.
+
+```bash
+# First run: answers missing → exit 4, pending requests written to P
+autoinfo process --domain medical-research --engine agent --plan P --answers A
+# The harness answers every req_id from P into A (JSONL), then re-run:
+autoinfo process --domain medical-research --engine agent --plan P --answers A
+# → rc 0, items extracted and stored
+
+# Defaults when --plan/--answers are omitted: .autoinfo/byom/plan.jsonl / answers.jsonl
+autoinfo process --help    # shows --engine / --plan / --answers
+```
+
 ## Quick Start
 
 ```bash
@@ -140,6 +163,7 @@ please open an issue with `uname -a` + the command + the output:
 pip install -e ".[dev,ebook]"
 # The `ebook` extra (ebooklib/mutagen) is required for EPUB/MOBI/audiobook
 # output and the full test suite; without it those tests skip.
+# The `llm` extra (litellm) is only required for the opt-in --engine llm path.
 
 # Verify the install
 autoinfo --version
@@ -147,7 +171,7 @@ autoinfo --version
 # Initialize with demo domain
 autoinfo init --demo medical-research
 
-# Configure LLM key
+# Optional: only needed for --engine llm (default engine=agent needs 0 keys)
 export AUTOINFO_LLM_API_KEY="sk-..."
 # See docs/dev/required-api-keys.md for the full list of API keys and environment variables
 
@@ -330,8 +354,9 @@ Sources (RSS/API/Web)
 | Lint & type checking | ruff + mypy (strict) |
 | Secret scanning | gitleaks v8.18.4 pre-commit hook + local `no-credential-url` guard (blocks token-authenticated GitHub URLs of the `https://<token>@` form and `ghp_`/`github_pat_` PAT prefixes in staged files) + the same pinned gitleaks release in CI (`.github/workflows/ci.yml` lint job, PR/push commit range) |
 
-Optional extras: `pip install "autoinfo[web]"` (Playwright),
-`"autoinfo[pdf]"` (PyMuPDF + weasyprint), `"autoinfo[tts]"` (edge-tts),
+Optional extras: `pip install "autoinfo[llm]"` (LiteLLM — required for the opt-in
+`--engine llm` path; the default `engine=agent` needs no extra), `"autoinfo[web]"`
+(Playwright), `"autoinfo[pdf]"` (PyMuPDF + weasyprint), `"autoinfo[tts]"` (edge-tts),
 `"autoinfo[video]"` (Pillow), `"autoinfo[ebook]"` (ebooklib + mutagen),
 `"autoinfo[akshare]"` (AKShare), or `"autoinfo[all]"` for everything
 (`all` already includes every extra above plus `dev`).
@@ -346,7 +371,7 @@ autoinfo doctor                      # System health check (config checks only �
 autoinfo doctor --probe-llm          # Verify LLM connectivity: one real request to the primary + each fallback (sends network traffic, may cost tokens)
 autoinfo doctor --strict             # Exit non-zero on 'degraded' too (e.g. unreachable sources) — for CI; ends with a doctor: <verdict> line
 autoinfo collect --domain <d> ...   # Collect from sources
-autoinfo process --domain <d> ...   # LLM extraction + storage (--since-days N / --newest-first)
+autoinfo process --domain <d> ...   # extraction + storage; default engine=agent (BYOM, --engine/--plan/--answers), opt-in --engine llm (--since-days N / --newest-first)
 autoinfo status                      # Collection stats
 autoinfo summaries list|flag|show   # Browse summaries
 autoinfo sources add|list|remove|test  # Source management

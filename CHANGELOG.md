@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.1](https://github.com/1StepMore/AutoInfo/compare/v1.50.0...v1.50.1) (2027-01-01)
+
+
+### Documentation
+
+* document engine=agent (BYOM) default and [llm] extra ([#1328](https://github.com/1StepMore/AutoInfo/issues/1328)) ([#1336](https://github.com/1StepMore/AutoInfo/issues/1336)) ([a7be008](https://github.com/1StepMore/AutoInfo/commit/a7be0089a3065caa1538c97187e25ff93430499b))
+
 ## [1.50.0](https://github.com/1StepMore/AutoInfo/compare/v1.49.1...v1.50.0) (2027-01-01)
 
 

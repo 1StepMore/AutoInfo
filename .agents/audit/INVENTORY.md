@@ -14,11 +14,11 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | Metric | Value |
 |--------|-------|
 | Total files | 169 |
-| Total lines | 42783 |
+| Total lines | 42792 |
 | Active files | 137 |
 | Archived files | 32 |
 | Category — archive | 32 files / 9521 lines |
-| Category — known-limitations | 2 files / 352 lines |
+| Category — known-limitations | 2 files / 361 lines |
 | Category — schemas | 4 files / 397 lines |
 | Category — adr | 16 files / 995 lines |
 | Category — specs | 14 files / 10957 lines |
@@ -189,7 +189,7 @@ python3 scripts/doc_inventory.py --check  # cross-doc consistency (exit 0 = clea
 | `glossary.md` | 61 | docs/root | active | glossary |
 | `handoff-2026-09-17.md` | 151 | docs/root | active | — |
 | `known-limitations/blocked-sources.md` | 288 | known-limitations | active | — |
-| `known-limitations/demo-quality-residuals.md` | 64 | known-limitations | active | — |
+| `known-limitations/demo-quality-residuals.md` | 73 | known-limitations | active | — |
 | `project-analysis-2026-10-29.md` | 210 | docs/root | active | — |
 | `project-evaluation-2026-09-06.md` | 288 | docs/root | active | — |
 | `project-health-assessment-2026-09-17.md` | 441 | docs/root | active | — |

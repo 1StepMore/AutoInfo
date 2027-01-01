@@ -61,6 +61,16 @@ prefix from the default oldest-first walk of the full cache (AutoInfo#663),
 so a ``--newest-first`` run can no longer mark the fresh window as already
 done.
 
+Engine selection (#1329):
+    The default engine is ``agent`` (BYOM, zero provider keys).  For each due
+    domain this script runs ``scripts/byom_loop.py``: ``autoinfo process
+    --engine agent`` exits 4 (pending) when the plan has unanswered requests,
+    the harness (default ``deveco``) writes answers, and the loop re-runs until
+    rc 0 or ``--byom-max-rounds``.  ``--engine llm`` keeps the legacy direct
+    ``autoinfo process`` path (the E4 fallback), now passing ``--engine llm``
+    explicitly.  Provenance is written per domain by the loop to
+    ``.autoinfo/byom/provenance.jsonl``.
+
 Exit codes:
     0  all selected domains processed successfully, or nothing was due
     1  at least one selected domain failed
@@ -94,6 +104,10 @@ DEFAULT_MIN_BACKLOG_MODE = "dynamic"
 DEFAULT_TIMEOUT = 7200
 DEFAULT_MAX_SECONDS = 2400
 DEFAULT_SECONDS_PER_ITEM = 40
+DEFAULT_ENGINE = "agent"
+DEFAULT_BYOM_MAX_ROUNDS = 8
+DEFAULT_BYOM_HARNESS = "deveco"
+DEFAULT_BYOM_MODEL = "deveco/DeepSeek-V4.1-Flash-1214"
 DYNAMIC_WINDOW_DAYS = 7
 FLOOR_STALE_DAYS = 2
 SCHEMA = "autoinfo-nightly-process/1"
@@ -384,6 +398,8 @@ def _run_process(request: ProcessRequest) -> tuple[int, float]:
         "process",
         "--domain",
         request.domain,
+        "--engine",
+        "llm",
         "--resume-from",
         "auto",
     ]
@@ -406,6 +422,39 @@ def _run_process(request: ProcessRequest) -> tuple[int, float]:
         return 124, round(time.monotonic() - started, 1)
     except OSError:
         return 127, round(time.monotonic() - started, 1)
+
+
+def _run_byom(
+    request: ProcessRequest,
+    *,
+    max_rounds: int = DEFAULT_BYOM_MAX_ROUNDS,
+    model: str = DEFAULT_BYOM_MODEL,
+    harness: str = DEFAULT_BYOM_HARNESS,
+) -> tuple[int, float]:
+    """Run one domain through the BYOM agent answers loop (#1329)."""
+    import byom_loop
+
+    extra = ["--resume-from", "auto"]
+    if request.batch_size > 0:
+        extra += ["--batch-size", str(request.batch_size)]
+    if request.since_days > 0:
+        extra += ["--since-days", str(request.since_days)]
+    if request.newest_first:
+        extra += ["--newest-first"]
+    sandbox = request.repo.resolve()
+    byom_dir = sandbox / ".autoinfo" / "byom"
+    record = byom_loop.run_byom_loop(
+        request.domain,
+        sandbox,
+        plan=byom_dir / f"{request.domain}-plan.jsonl",
+        answers=byom_dir / f"{request.domain}-answers.jsonl",
+        extra_args=extra,
+        harness=harness,
+        model=model,
+        max_rounds=max_rounds,
+        timeout_s=request.timeout_s,
+    )
+    return int(record["rc"]), float(record["duration_s"])
 
 
 def _log_row(row: dict[str, object]) -> None:
@@ -525,6 +574,30 @@ def main(
         action="store_true",
         help="Process the newest cached items first instead of oldest-first.",
     )
+    ap.add_argument(
+        "--engine",
+        choices=("agent", "llm"),
+        default=DEFAULT_ENGINE,
+        help="Processing engine: 'agent' (default, BYOM answers loop via harness) "
+        "or 'llm' (legacy direct provider path, E4 fallback).",
+    )
+    ap.add_argument(
+        "--byom-max-rounds",
+        type=int,
+        default=DEFAULT_BYOM_MAX_ROUNDS,
+        help=f"Max process/harness rounds per domain for engine=agent "
+        f"(default: {DEFAULT_BYOM_MAX_ROUNDS}).",
+    )
+    ap.add_argument(
+        "--byom-harness",
+        default=DEFAULT_BYOM_HARNESS,
+        help=f"Harness used to write BYOM answers (default: {DEFAULT_BYOM_HARNESS}).",
+    )
+    ap.add_argument(
+        "--byom-model",
+        default=DEFAULT_BYOM_MODEL,
+        help=f"Model passed to the BYOM harness (default: {DEFAULT_BYOM_MODEL}).",
+    )
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--json-out", default="")
     ap.add_argument("--md-out", default="")
@@ -540,6 +613,8 @@ def main(
         ap.error("--batch-size must be >= 0")
     if args.timeout < 1:
         ap.error("--timeout must be >= 1")
+    if args.byom_max_rounds < 1:
+        ap.error("--byom-max-rounds must be >= 1")
 
     domains_dir = Path(args.domains_dir)
     collections = Path(args.collections)
@@ -618,7 +693,17 @@ def main(
             }
         )
 
-    run = runner or _run_process
+    if runner is not None:
+        run = runner
+    elif args.engine == "agent":
+        run = lambda request: _run_byom(  # noqa: E731
+            request,
+            max_rounds=args.byom_max_rounds,
+            model=args.byom_model,
+            harness=args.byom_harness,
+        )
+    else:
+        run = _run_process
     budget_enabled = args.max_seconds > 0
     started_at = clock()
     due_count = sum(1 for row in rows if row["action"] == "pending")
@@ -701,6 +786,7 @@ def main(
     report = {
         "schema": SCHEMA,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "engine": args.engine,
         "min_backlog": args.min_backlog,
         "min_backlog_mode": args.min_backlog_mode,
         "max_seconds": args.max_seconds,

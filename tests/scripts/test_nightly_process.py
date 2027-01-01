@@ -1101,3 +1101,119 @@ def test_daily_rate_prefers_processing_items_created_at(tmp_path: Path) -> None:
 
     # 7 ledger rows / 7 days == 1.0, not the 10.0 entries fallback.
     assert np.read_daily_new_rate(db_path, "alpha") == 1.0
+
+
+# ===================================================================
+# AutoInfo#1329 — BYOM agent answers loop wired into nightly_process
+# ===================================================================
+
+
+def test_default_engine_is_agent_and_routes_to_byom(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _seed_domain(tmp_path, count=10)
+    calls: list[np.ProcessRequest] = []
+
+    def fake_byom(request: np.ProcessRequest, **kwargs: object) -> tuple[int, float]:
+        calls.append(request)
+        return 0, 2.0
+
+    def fail_legacy(request: np.ProcessRequest) -> tuple[int, float]:
+        raise AssertionError("legacy _run_process must not be used for engine=agent")
+
+    monkeypatch.setattr(np, "_run_byom", fake_byom)
+    monkeypatch.setattr(np, "_run_process", fail_legacy)
+
+    rc = np.main(
+        _args(tmp_path, "--min-backlog", "10", "--json-out", str(tmp_path / "report.json"))
+    )
+
+    assert rc == 0
+    assert [c.domain for c in calls] == ["alpha"]
+    report = _read_report(tmp_path)
+    assert report["engine"] == "agent"
+    assert report["domains"][0]["exit_code"] == 0
+
+
+def test_llm_engine_keeps_legacy_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _seed_domain(tmp_path, count=10)
+    calls: list[np.ProcessRequest] = []
+
+    def fake_legacy(request: np.ProcessRequest) -> tuple[int, float]:
+        calls.append(request)
+        return 0, 1.0
+
+    def fail_byom(request: np.ProcessRequest, **kwargs: object) -> tuple[int, float]:
+        raise AssertionError("BYOM loop must not be used for engine=llm")
+
+    monkeypatch.setattr(np, "_run_process", fake_legacy)
+    monkeypatch.setattr(np, "_run_byom", fail_byom)
+
+    rc = np.main(
+        _args(
+            tmp_path,
+            "--engine",
+            "llm",
+            "--min-backlog",
+            "10",
+            "--json-out",
+            str(tmp_path / "report.json"),
+        )
+    )
+
+    assert rc == 0
+    assert [c.domain for c in calls] == ["alpha"]
+    assert _read_report(tmp_path)["engine"] == "llm"
+
+
+def test_legacy_runner_passes_engine_llm(tmp_path: Path) -> None:
+    recorded: list[list[str]] = []
+
+    class _Completed:
+        returncode = 0
+
+    def fake_run(cmd: list[str], **kwargs: object) -> _Completed:
+        recorded.append(cmd)
+        return _Completed()
+
+    original = np.subprocess.run
+    np.subprocess.run = fake_run  # type: ignore[assignment]
+    try:
+        np._run_process(np.ProcessRequest("alpha", tmp_path, 30, 3, 7, True))
+    finally:
+        np.subprocess.run = original  # type: ignore[assignment]
+
+    cmd = recorded[0]
+    assert cmd[cmd.index("--engine") + 1] == "llm"
+
+
+def test_run_byom_invokes_loop_with_domain_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import byom_loop
+
+    captured: dict[str, object] = {}
+
+    def fake_loop(domain: str, sandbox: Path, **kwargs: object) -> dict[str, object]:
+        captured["domain"] = domain
+        captured["sandbox"] = sandbox
+        captured.update(kwargs)
+        return {"rc": 4, "duration_s": 3.5}
+
+    monkeypatch.setattr(byom_loop, "run_byom_loop", fake_loop)
+
+    rc, duration = np._run_byom(
+        np.ProcessRequest("alpha", tmp_path, 60, 5, 7, True),
+        max_rounds=3,
+        model="m1",
+        harness="deveco",
+    )
+
+    assert (rc, duration) == (4, 3.5)
+    assert captured["domain"] == "alpha"
+    assert captured["sandbox"] == tmp_path.resolve()
+    assert captured["plan"] == tmp_path.resolve() / ".autoinfo" / "byom" / "alpha-plan.jsonl"
+    assert captured["answers"] == tmp_path.resolve() / ".autoinfo" / "byom" / "alpha-answers.jsonl"
+    assert captured["extra_args"] == [
+        "--resume-from", "auto", "--batch-size", "5", "--since-days", "7", "--newest-first"
+    ]
+    assert captured["max_rounds"] == 3
+    assert captured["model"] == "m1"
+    assert captured["harness"] == "deveco"
+    assert captured["timeout_s"] == 60

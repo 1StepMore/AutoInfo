@@ -82,7 +82,26 @@ _NUMBER_RE = re.compile(r"\d+")
 _URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]{}]+")
 _BOLD_LABEL_RE = re.compile(r"(?m)^\*\*[^*\n]+\*\*")
 _MD_LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
+_BRACKET_LABEL_RE = re.compile(r"\[([^\[\]\n]{1,60})\]")
 _LEAK_PHRASES = ("placeholder", "remove this", "todo", "replace with actual")
+
+
+def _bracket_label_tokens(text: str) -> list[str]:
+    """The non-numeric ``[label]`` tokens in *text* (e.g. ``view source``).
+
+    Issue #1330: #1301's link-set guard only fires on a COMPLETE markdown link,
+    so a reviewer could still translate the label of ``[View Source]`` by
+    quoting the label alone — the two surviving ``[Ver Fonte]`` in the p01
+    digest.  A bracket token that carries no digit is a label, not a citation,
+    so its set must be preserved verbatim.
+    """
+    tokens: list[str] = []
+    for match in _BRACKET_LABEL_RE.finditer(text):
+        body = match.group(1).strip()
+        if not body or any(ch.isdigit() for ch in body):
+            continue
+        tokens.append(body.lower())
+    return sorted(tokens)
 
 
 def _replacement_block_reason(quote: str, replacement: str) -> str | None:
@@ -99,6 +118,8 @@ def _replacement_block_reason(quote: str, replacement: str) -> str | None:
         return "markdown bold label set changed"
     if _MD_LINK_RE.findall(quote) != _MD_LINK_RE.findall(replacement):
         return "markdown link set changed"
+    if _bracket_label_tokens(quote) != _bracket_label_tokens(replacement):
+        return "markdown label set changed"
     return None
 
 
@@ -218,19 +239,32 @@ def review_and_repair(
     llm_config: Config | None = None,
     max_rounds: int = 2,
 ) -> tuple[str, list[str]]:
-    """Review *text* with a bounded LLM pass and return ``(text, unresolved)``."""
-    if not text or max_rounds <= 0:
+    """Review *text* with a bounded LLM pass and return ``(text, unresolved)``.
+
+    Issue #1330: the deterministic repairs run FIRST and again after the LLM
+    rounds, and they run even without an API key.  The LLM reviewer is an
+    opportunistic second line of defence; the mechanical classes it kept
+    missing (bullet fragments, unbalanced quotes, mixed labels, curated
+    misspellings, title/Further-Reading grounding) are fixed deterministically.
+    """
+    if not text:
         return text, []
 
-    from autoinfo.output import _llm_key_available, call_with_fallback
-
-    if not _llm_key_available(llm_config):
-        return text, []
+    from autoinfo.output.text_repairs import deterministic_repair
 
     if not language:
         language = infer_language(text)
 
-    current = text
+    current = deterministic_repair(text, product_type=product_type, language=language)
+
+    if max_rounds <= 0:
+        return current, []
+
+    from autoinfo.output import _llm_key_available, call_with_fallback
+
+    if not _llm_key_available(llm_config):
+        return current, []
+
     skipped: list[str] = []
     for _ in range(max_rounds):
         chunks = _split_chunks(current)
@@ -291,6 +325,11 @@ def review_and_repair(
         skipped.extend(round_skipped)
         if not had_response or not changed:
             break
+
+    # Issue #1330: re-run the deterministic repairs after the LLM rounds — a
+    # reviewer replacement may have re-introduced a fragment, an unbalanced
+    # quote or a label change, and the deterministic layer is the authority.
+    current = deterministic_repair(current, product_type=product_type, language=language)
 
     unresolved: list[str] = []
     seen: set[str] = set()

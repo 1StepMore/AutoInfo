@@ -501,6 +501,44 @@ def test_fragment_ignores_emphasis_wrapped_meta_line() -> None:
     assert "fragment" in _kinds("acredita ter abatido os rivais no campeonato regional")
 
 
+def test_pt_misspelling_positive_and_negative() -> None:
+    assert "pt_misspelling" in _kinds("O probição geral de voos.", language="pt")
+    assert "pt_misspelling" in _kinds("O ex-diretorda comunicação.", language="pt")
+    assert "pt_misspelling" not in _kinds("O probição geral de voos.", language="en")
+    assert "pt_misspelling" not in _kinds("A proibição geral de voos.", language="pt")
+
+
+def test_title_inconsistency_positive_and_negative() -> None:
+    conflicting = (
+        "O Ministro da Saúde apresentou o plano.\n"
+        "A Ministra da Saúde aprovou o texto.\n"
+    )
+    assert "title_inconsistency" in _kinds(conflicting)
+    # Two genuinely different roles are not an inconsistency.
+    distinct = (
+        "O Ministro cubano dos Negócios Estrangeiros falou.\n"
+        "A Ministra da Saúde aprovou o texto.\n"
+    )
+    assert "title_inconsistency" not in _kinds(distinct)
+
+
+def test_further_reading_source_name_positive_and_negative() -> None:
+    def _tutorial(name: str) -> str:
+        return (
+            "# Lesson\n\n## Sources\n\n"
+            "1. **The 2027 In-and-Out List** — https://example.com/list\n\n"
+            "## Further Reading\n\n"
+            f"- {name} — ongoing coverage (Source: https://example.com/list)\n"
+        )
+
+    assert "further_reading_source_name" in _kinds(
+        _tutorial("Inside Higher Education"), product_type="TUTORIAL"
+    )
+    assert "further_reading_source_name" not in _kinds(
+        _tutorial("The 2027 In-and-Out List"), product_type="TUTORIAL"
+    )
+
+
 def test_cross_item_url_ignored_for_tutorial() -> None:
     text = (
         "## Item A\n"

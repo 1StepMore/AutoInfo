@@ -373,5 +373,6 @@ class TestPremiumBriefingSelectedCountConsistency:
         assert isinstance(result, str)
         refs = _urls_in_section(result, "References")
         assert len(refs) == 5
+        # #1330: the claim names the items chosen from the source pool.
         assert "2 selected items" not in result
-        assert "5 selected items" in result
+        assert "5 items selected from 5 sources in References" in result

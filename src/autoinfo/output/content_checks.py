@@ -1143,6 +1143,231 @@ def _invented_word_issues(text: str) -> list[ContentIssue]:
     return issues
 
 
+# 10. pt_misspelling (issue #1330) ------------------------------------------
+#
+# Portuguese morphology traps the LLM reviewer keeps shipping into published
+# products ("probição" for "proibição", "ex-diretorda" for "ex-diretora",
+# "deteu" for "deteve").  There is no Portuguese spell-checker in the runtime,
+# so this is a deliberately MINIMAL curated table of observed misspellings —
+# never a general dictionary, never a regex carrying sample text.  Matching is
+# whole-word and case-insensitive; the repair in ``output.text_repairs`` is the
+# exact inverse (case-preserving substitution).
+_PT_MISSPELLINGS: tuple[tuple[str, str], ...] = (
+    ("probição", "proibição"),
+    ("diretorda", "diretora"),
+    ("deteu", "deteve"),
+)
+
+
+def _pt_misspelling_patterns() -> tuple[tuple[re.Pattern[str], str], ...]:
+    return tuple(
+        (re.compile(rf"(?<!\w){re.escape(wrong)}(?!\w)", re.IGNORECASE), right)
+        for wrong, right in _PT_MISSPELLINGS
+    )
+
+
+_PT_MISSPELLING_PATTERNS = _pt_misspelling_patterns()
+
+
+def _pt_misspelling_issues(text: str, language: str) -> list[ContentIssue]:
+    if not language.strip().lower().startswith("pt"):
+        return []
+    issues: list[ContentIssue] = []
+    seen: set[str] = set()
+    for pattern, right in _PT_MISSPELLING_PATTERNS:
+        for match in pattern.finditer(text):
+            word = match.group(0)
+            if word in seen:
+                continue
+            seen.add(word)
+            issues.append(
+                ContentIssue(
+                    "pt_misspelling",
+                    f"known Portuguese misspelling {word!r} (expected {right!r})",
+                    word,
+                )
+            )
+    return issues
+
+
+# 11. title_inconsistency (issue #1330) -------------------------------------
+#
+# The same office/role rendered with two different gender forms ("Ministro da
+# Saúde" vs "Ministra da Saúde") reads as an entity-inconsistency defect.
+# There is no named-entity table in the runtime, so the scope is deliberately
+# narrow: gendered titles are compared only when the SAME role complement
+# (the two word tokens that follow the title) recurs.  A title used for two
+# genuinely different people ("Ministro cubano dos Negócios Estrangeiros" vs
+# "Ministra da Saúde") carries different complements and is left alone.
+_GENDERED_TITLE_PAIRS: tuple[tuple[str, str], ...] = (
+    ("ministro", "ministra"),
+    ("diretor", "diretora"),
+    ("secretário", "secretária"),
+    ("secretario", "secretaria"),
+    ("presidente", "presidenta"),
+    ("governador", "governadora"),
+    ("coordenador", "coordenadora"),
+)
+
+_TITLE_BASE: dict[str, str] = {}
+for _masc, _fem in _GENDERED_TITLE_PAIRS:
+    _TITLE_BASE[_masc] = _masc
+    _TITLE_BASE[_fem] = _masc
+
+_TITLE_CONTEXT_RE = re.compile(
+    r"\b(?P<title>"
+    + "|".join(sorted(_TITLE_BASE, key=len, reverse=True))
+    + r")\b(?P<context>(?:\s+[^\W\d_]+){0,2})",
+    re.IGNORECASE | re.UNICODE,
+)
+
+
+def _title_form_groups(text: str) -> dict[tuple[str, str], dict[str, tuple[int, str]]]:
+    """Map ``(base, role-complement)`` -> ``{lowered form: (count, sample)}``.
+
+    Lines carrying a URL are skipped: a slug such as ``…-de-diretor-municipal…``
+    is not a title mention, and scanning it would invent a gender conflict.
+    """
+    groups: dict[tuple[str, str], dict[str, tuple[int, str]]] = {}
+    in_fence = False
+    for raw_line in text.splitlines():
+        if _FENCE_RE.match(raw_line):
+            in_fence = not in_fence
+            continue
+        if in_fence or "http://" in raw_line or "https://" in raw_line:
+            continue
+        for match in _TITLE_CONTEXT_RE.finditer(raw_line):
+            title = match.group("title").lower()
+            base = _TITLE_BASE.get(title)
+            if base is None:
+                continue
+            role = re.sub(r"\s+", " ", match.group("context")).strip().lower()
+            forms = groups.setdefault((base, role), {})
+            count, _sample = forms.get(title, (0, match.group("title")))
+            forms[title] = (count + 1, _sample)
+    return groups
+
+
+def _title_inconsistency_issues(text: str) -> list[ContentIssue]:
+    issues: list[ContentIssue] = []
+    for (base, role), forms in _title_form_groups(text).items():
+        if len(forms) < 2:
+            continue
+        ordered = sorted(forms.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        canonical = ordered[0][1][1]
+        for _form, (_count, sample) in ordered[1:]:
+            issues.append(
+                ContentIssue(
+                    "title_inconsistency",
+                    f"entity title {sample!r} uses a different gender form than "
+                    f"{canonical!r} for the same role complement {role!r}",
+                    sample,
+                )
+            )
+    return issues
+
+
+# 12. further_reading_source_name (issue #1330) -----------------------------
+#
+# A tutorial's Further Reading may name its source; that name must be the one
+# the product's own Sources section (or the body) already states.  Observed:
+# "Inside Higher Education — ongoing coverage…" pointing at an insidehighered.com
+# article the Sources section lists as "The 2027 In-and-Out List".  The name is
+# neither related to the Sources title nor grounded anywhere else in the body.
+_FURTHER_NAME_SPLIT_RE = re.compile(r"\s+[—–-]\s+|:\s|,")
+
+
+def _further_item_name(item: str) -> str:
+    """The leading source name a Further Reading bullet attributes."""
+    stripped = item.strip().lstrip("*_ ").strip()
+    match = _FURTHER_NAME_SPLIT_RE.search(stripped)
+    name = stripped[: match.start()] if match else stripped
+    return name.strip().strip("*_ \"'“”‘’").strip()
+
+
+def further_reading_source_mismatches(
+    text: str,
+) -> list[tuple[str, str, str]]:
+    """Return ``(bullet_line, ungrounded_name, grounded_title)`` triples.
+
+    Only bullets whose URL appears in the product's own Sources section are
+    examined (there is nothing authoritative to compare against otherwise).
+    A name that is related to the Sources title for its URL, or that already
+    appears elsewhere in the body, is considered grounded and left alone.
+    """
+    lines = text.splitlines()
+    sources: dict[str, str] = {}
+    further_indices: list[int] = []
+    section: str | None = None
+    in_fence = False
+    for idx, raw in enumerate(lines):
+        if _FENCE_RE.match(raw):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        stripped = raw.strip()
+        heading = _EXEC_SECTION_RE.match(stripped)
+        if heading:
+            norm = _normalize_question(heading.group(1).strip())
+            if norm == _normalize_question(_FURTHER_READING_HEADING):
+                section = "further"
+            elif norm in _REFERENCE_NORM:
+                section = "sources"
+            else:
+                section = None
+            continue
+        if section == "sources":
+            ref_match = _NUMBERED_REF_RE.match(stripped)
+            if ref_match:
+                url_match = _URL_RE.search(stripped)
+                if url_match:
+                    sources[_trim_url(url_match.group(0))] = ref_match.group(2).strip()
+        elif section == "further":
+            if _LIST_PREFIX_RE.match(stripped):
+                further_indices.append(idx)
+    if not further_indices:
+        return []
+    fr_index_set = set(further_indices)
+    grounded_body = "\n".join(
+        line for idx, line in enumerate(lines) if idx not in fr_index_set
+    ).lower()
+    mismatches: list[tuple[str, str, str]] = []
+    for idx in further_indices:
+        raw = lines[idx]
+        url_match = _URL_RE.search(raw)
+        if not url_match:
+            continue
+        title = sources.get(_trim_url(url_match.group(0)))
+        if not title:
+            continue
+        name = _further_item_name(_strip_item_prefix(raw.strip()))
+        if not name:
+            continue
+        if _titles_related(name, title):
+            continue
+        if name.lower() in grounded_body:
+            continue
+        mismatches.append((raw, name, title))
+    return mismatches
+
+
+def _further_reading_source_name_issues(
+    text: str, product_type: str
+) -> list[ContentIssue]:
+    if product_type.strip().upper() != "TUTORIAL":
+        return []
+    return [
+        ContentIssue(
+            "further_reading_source_name",
+            f"Further Reading names its source {name!r}, which the product's own "
+            f"Sources section does not state (listed as {title!r})",
+            name,
+        )
+        for _raw, name, title in further_reading_source_mismatches(text)
+    ]
+
+
 def deterministic_issues(
     text: str, *, product_type: str, language: str = ""
 ) -> list[ContentIssue]:
@@ -1169,4 +1394,7 @@ def deterministic_issues(
     issues.extend(_name_variant_issues(text))
     issues.extend(_repeated_sentence_issues(text))
     issues.extend(_invented_word_issues(text))
+    issues.extend(_pt_misspelling_issues(text, language))
+    issues.extend(_title_inconsistency_issues(text))
+    issues.extend(_further_reading_source_name_issues(text, product_type))
     return issues

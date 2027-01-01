@@ -352,6 +352,7 @@ from autoinfo.quality_constraints import (
     FEATURE_STORY_GROUNDING_CONSTRAINT,
     NO_FABRICATION_CONSTRAINT,
     SYNTHESIS_ADJUSTMENT_DISAMBIGUATION_CONSTRAINT,
+    SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT,
     SYNTHESIS_DEADLINE_FRESHNESS_CONSTRAINT,
     SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
@@ -1896,6 +1897,12 @@ def _build_digest_llm_prompt(
     # presentation prompt's #93 wording).  Canonical string in quality_constraints.
     lines.append("")
     lines.append(URL_VERBATIM_CONSTRAINT)
+    # Issue #1330: trends / recommendations / key findings must be COMPLETE
+    # sentences (capital start + terminal punctuation).  Canonical string in
+    # quality_constraints; the deterministic backstop is
+    # ``text_repairs.repair_fragment_sentences``.
+    lines.append("")
+    lines.append(SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT)
     lines.append("Return all fields in a single JSON object.")
 
     return "\n".join(lines)
@@ -2870,10 +2877,13 @@ def _reconcile_selected_item_count(
     Issue #1292: the rewritten claim still did not say WHAT the number counts
     — a summary reading "details 2 selected items" next to a References list
     of five was read as a contradiction.  When *source_count* is positive the
-    clause ``drawn from S sources in References`` is appended right after the
-    matched phrase, so the unit of N (items) and the size of the source list
-    (S) are both stated.  The ``details N selected items`` substring itself is
-    preserved verbatim.
+    claim names both counts.
+
+    Issue #1330: #1292 appended "drawn from S sources in References", and the
+    two counts still read as a ratio ("2 selected items drawn from 6 sources"
+    is read as 2-of-6).  The claim is now written as an explicit SELECTION —
+    ``details N items selected from M sources in References`` — so N is the
+    items chosen and M is the pool they came from.
     """
     if not isinstance(text, str) or item_count <= 0 or not text.strip():
         return text
@@ -2884,7 +2894,10 @@ def _reconcile_selected_item_count(
             return match.group(0) if int(match.group(2)) == item_count else phrase
         if _SOURCES_CLAUSE_RE.match(text[match.end() :]):
             return phrase
-        return f"{phrase} drawn from {source_count} sources in References"
+        return (
+            f"{match.group(1)}{item_count} items selected from "
+            f"{source_count} sources in References"
+        )
 
     return _SELECTED_COUNT_RE.sub(_replace, text)
 
@@ -2895,11 +2908,13 @@ _SELECTED_COUNT_RE = re.compile(
     re.IGNORECASE,
 )
 
-#: Issue #1292: the unit clause appended by
+#: Issue #1292/#1330: the unit clause appended by
 #: :func:`_reconcile_selected_item_count`; matching it keeps the rewrite
-#: idempotent (a summary reconciled twice must not gain two clauses).
+#: idempotent (a summary reconciled twice must not gain two clauses).  It now
+#: accepts any explicit selection verb ("drawn/selected/chosen from M sources")
+#: so an LLM-authored clause is not duplicated.
 _SOURCES_CLAUSE_RE = re.compile(
-    r"\s+drawn\s+from\s+\d+\s+sources?\s+in\s+References\b",
+    r"\s+(?:drawn|selected|chosen)\s+from\s+\d+\s+sources?\b",
     re.IGNORECASE,
 )
 
@@ -6094,9 +6109,12 @@ _REPORT_PRODUCT_BASE_SECTIONS = (
     "latency SLO breaches; reassess the primary provider when p95 exceeds "
     "800ms'.\n\n"
     "The Executive Summary's opening coverage sentence MUST name exactly the "
-    'number of Key Findings you detail below — e.g. "This briefing details N '
-    'selected items from the period." Never state a coverage count larger '
-    "than the number of Key Findings bullets you actually write."
+    "number of Key Findings you detail below, and if you also name the number "
+    "of sources, write the two counts as a SELECTION — e.g. \"This briefing "
+    "details N items selected from M sources.\" Never state a coverage count "
+    "larger than the number of Key Findings bullets you actually write, and "
+    "never write the two counts as a ratio or side-by-side (\"N selected items "
+    "drawn from M sources\" reads as N-of-M and is forbidden)."
 )
 
 _REPORT_ENTERPRISE_METRICS_SECTION = (

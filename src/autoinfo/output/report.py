@@ -23,6 +23,7 @@ from autoinfo.prompts import get_prompt
 from autoinfo.quality_constraints import (
     EDITORIAL_OPENING_HEDGE_CONSTRAINT,
     NO_FABRICATION_CONSTRAINT,
+    SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT,
     SYNTHESIS_ENTITY_ATTRIBUTION_CONSTRAINT,
     SYNTHESIS_ENTITY_GROUNDING_CONSTRAINT,
     SYNTHESIS_SIGNAL_TRACEABILITY_CONSTRAINT,
@@ -50,8 +51,9 @@ _RETRY_MAX_ENTRY_SUMMARY_CHARS = 80
 
 # Issue #1248: the attribution-fidelity constraint rides the report prompt too,
 # so the condensed retry budget is trimmed by ~600 chars to keep the retry
-# prompt inside the endpoint's proven-safe size (≤8000 chars).
-_RETRY_DETAIL_CHAR_BUDGET = 2800
+# prompt inside the endpoint's proven-safe size (≤8000 chars).  Issue #1330
+# adds the complete-sentence constraint, so the budget is trimmed further.
+_RETRY_DETAIL_CHAR_BUDGET = 2500
 
 
 _RETRY_MAX_ATTEMPTS = 4
@@ -274,6 +276,11 @@ def _build_report_synthesis_prompt(
     # ("the smart money is betting on…").  Hedge discipline pinned (mirrors
     # the magazine editorial_intro constraint from #191).
     prompt += f"\n\n{EDITORIAL_OPENING_HEDGE_CONSTRAINT}"
+    # Issue #1330: key findings / recommendations must be COMPLETE sentences
+    # (capital start + terminal punctuation), never list fragments.  Canonical
+    # string in quality_constraints; the deterministic backstop is
+    # ``text_repairs.repair_fragment_sentences``.
+    prompt += f"\n\n{SYNTHESIS_COMPLETE_SENTENCE_CONSTRAINT}"
     # -- Structured audience adaptation -----------------------------------
     audience = _normalize_report_audience(target_audience)
     audience_prompt = _REPORT_AUDIENCE_PROMPTS.get(audience, "")

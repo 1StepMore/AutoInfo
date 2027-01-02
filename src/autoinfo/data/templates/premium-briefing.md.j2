@@ -30,7 +30,7 @@
 
 {% endif %}
 {% if risks and risks|length > loop.index0 and risks[loop.index0].title %}
-**Risk / Opportunity:** {{ risks[loop.index0].title | default('') }} — likelihood {{ risks[loop.index0].likelihood | default('') }} / impact {{ risks[loop.index0].impact | default('') }}; mitigation: {{ risks[loop.index0].mitigation | default('') }}
+**Risk / Opportunity:** {{ risks[loop.index0].title | default('') }} — Likelihood {{ risks[loop.index0].likelihood | default('') }} / Impact {{ risks[loop.index0].impact | default('') }}; mitigation: {{ risks[loop.index0].mitigation | default('') }}
 
 {% endif %}
 {% if action_required and action_required|length > loop.index0 and action_required[loop.index0] %}
@@ -45,7 +45,7 @@
 
 {% for r in risks %}
 {% if loop.index0 >= _kf_len and r.title %}
-- **{{ r.title | default('') }}** — likelihood {{ r.likelihood | default('') }} / impact {{ r.impact | default('') }}; mitigation: {{ r.mitigation | default('') }}
+- **{{ r.title | default('') }}** — Likelihood {{ r.likelihood | default('') }} / Impact {{ r.impact | default('') }}; mitigation: {{ r.mitigation | default('') }}
 {% endif %}
 {% endfor %}
 {% endif %}

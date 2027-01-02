@@ -35,6 +35,8 @@ from autoinfo.output import (
     ReportData,
     ReportSection,
     _build_digest_llm_prompt,
+    _build_report_entries_detail,
+    _build_report_synthesis_prompt,
     _generate_executive_summary,
     _normalize_digest_product_context,
     _report_data_to_dict,
@@ -355,7 +357,7 @@ class TestDigestProductFieldsFlow:
         # top takeaway and its aligned implication/risk/action.
         assert "> **So what**: Clinics should evaluate time-lapse imaging" in rendered
         # Aligned risk dict renders its fields.
-        assert "**Risk / Opportunity:** Validation lag — likelihood high / impact" in rendered
+        assert "**Risk / Opportunity:** Validation lag — Likelihood high / Impact" in rendered
         # Aligned action renders.
         assert "**Actions:** Run a pilot evaluation of time-lapse imaging" in rendered
 
@@ -514,7 +516,7 @@ class TestReportProductFieldsFlow:
         rendered, prompt = self._render(product_template=_registry_template("premium-briefing"))
         assert "## Implications" in prompt
         assert "> **So what**: Clinics should evaluate time-lapse imaging" in rendered
-        assert "**Risk / Opportunity:** Validation lag — likelihood high / impact" in rendered
+        assert "**Risk / Opportunity:** Validation lag — Likelihood high / Impact" in rendered
         assert "**Actions:** Run a pilot evaluation of time-lapse imaging" in rendered
         assert "Premium Briefing \u00b7 " in rendered
 
@@ -895,3 +897,50 @@ class TestExecutiveSummaryPromptSizeRetry:
         assert result["risks"] == []
         assert result["action_required"] == []
         assert result["key_metrics"] == []
+
+
+# ===================================================================
+# Issue #1347: report synthesis prompt / template root-cause fixes
+# ===================================================================
+
+
+class TestReportSynthesisPromptRootCause1347:
+    """Prompt/template fixes for the p02 premium-briefing blind-review fail."""
+
+    def test_entries_detail_keeps_up_to_300_char_summary(self) -> None:
+        entry = {
+            "entry_id": "e-1",
+            "title": "Study",
+            "summary": "A" * 150 + "B" * 150,
+            "source_url": "https://example.org/e-1",
+            "relevance_score": 90.0,
+        }
+        detail = _build_report_entries_detail(
+            [entry], [{"theme": "T", "description": "d", "entries": [entry]}]
+        )
+        assert "A" * 150 in detail
+        assert "B" * 150 in detail
+
+    def test_synthesis_prompt_forbids_input_reference_and_enumeration(self) -> None:
+        prompt = _build_report_synthesis_prompt("- [T] Study: summary")
+        assert "Never refer to the summaries, the provided entries, or the input itself" in prompt
+        assert "do not enumerate entries that are not among your Key Findings" in prompt
+
+    def test_implications_section_requires_added_value(self) -> None:
+        assert "never restate the Key Finding" in _REPORT_PRODUCT_BASE_SECTIONS
+
+    def test_premium_template_risk_labels_capitalized(self) -> None:
+        from pathlib import Path
+
+        template = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "autoinfo"
+            / "data"
+            / "templates"
+            / "premium-briefing.md.j2"
+        ).read_text(encoding="utf-8")
+        assert "— Likelihood {{" in template
+        assert "/ Impact {{" in template
+        assert "— likelihood" not in template
+        assert "/ impact {{" not in template

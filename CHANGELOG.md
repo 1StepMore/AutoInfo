@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.4](https://github.com/1StepMore/AutoInfo/compare/v1.50.3...v1.50.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **output:** make report footer timestamp day-granular and stable ([#1342](https://github.com/1StepMore/AutoInfo/issues/1342)) ([#1344](https://github.com/1StepMore/AutoInfo/issues/1344)) ([de04e1d](https://github.com/1StepMore/AutoInfo/commit/de04e1d2ad0869b9f1b83d0b80d5c8eebaad0614))
+
 ## [1.50.3](https://github.com/1StepMore/AutoInfo/compare/v1.50.2...v1.50.3) (2027-01-02)
 
 

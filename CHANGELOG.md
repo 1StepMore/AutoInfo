@@ -2,6 +2,14 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.5](https://github.com/1StepMore/AutoInfo/compare/v1.50.4...v1.50.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ingest:** stop person-name regex swallowing sentence punctuation; reconcile summary counts with source headline ([#1348](https://github.com/1StepMore/AutoInfo/issues/1348)) ([#1350](https://github.com/1StepMore/AutoInfo/issues/1350)) ([bc13f74](https://github.com/1StepMore/AutoInfo/commit/bc13f740ed8ebbd975c51206d18a794daf85dcb3))
+* **output:** widen report entry summary budget and constrain synthesis prompt ([#1347](https://github.com/1StepMore/AutoInfo/issues/1347)) ([#1349](https://github.com/1StepMore/AutoInfo/issues/1349)) ([f93b497](https://github.com/1StepMore/AutoInfo/commit/f93b497c27ae3cf1de5374a93eecc5fdfbdac105))
+
 ## [1.50.4](https://github.com/1StepMore/AutoInfo/compare/v1.50.3...v1.50.4) (2027-01-02)
 
 

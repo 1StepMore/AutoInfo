@@ -229,7 +229,7 @@ def _render_empty_report_html(domain: str) -> str:
         title=f"{domain} \u2014 Report",
         domain_name=domain,
         period="",
-        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         executive_summary="",
         executive_summary_html="",
         sections=[],

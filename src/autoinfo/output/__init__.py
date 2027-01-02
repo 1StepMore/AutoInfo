@@ -4748,7 +4748,7 @@ def generate_report(
                 "summary": "",
                 "entries": [],
                 "metadata": {
-                    "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+                    "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                     "domain": report_title_domain,
                     "period": period,
                     "format": format,
@@ -5245,7 +5245,7 @@ def generate_report(
 
     # Issue #1239/#1255: never ship an Action (or risk mitigation) whose stated
     # deadline already passed; strip the past deadline phrase, never annotate.
-    _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    _report_generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     _report_generated_date = _generated_date(_report_generated_at)
     action_required = _flag_overdue_deadlines(action_required, _report_generated_at)
     for _r in risks:

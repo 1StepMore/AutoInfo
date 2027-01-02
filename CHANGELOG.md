@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.2](https://github.com/1StepMore/AutoInfo/compare/v1.50.1...v1.50.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **output:** run review pass + factual review under engine=agent ([#1338](https://github.com/1StepMore/AutoInfo/issues/1338)) ([#1339](https://github.com/1StepMore/AutoInfo/issues/1339)) ([58923f7](https://github.com/1StepMore/AutoInfo/commit/58923f77fc317c0788bcc6dfa3389948a4446a44))
+
 ## [1.50.1](https://github.com/1StepMore/AutoInfo/compare/v1.50.0...v1.50.1) (2027-01-01)
 
 

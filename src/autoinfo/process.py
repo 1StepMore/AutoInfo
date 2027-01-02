@@ -286,6 +286,7 @@ def _ground_extraction_entity_attribution(
     """
     from autoinfo.grounding import (  # noqa: PLC0415
         collect_canonical_person_names,
+        reconcile_summary_with_source_numbers,
         strip_entity_attribution_residuals,
         strip_meta_description,
     )
@@ -311,7 +312,16 @@ def _ground_extraction_entity_attribution(
             canonical_names=canonical_names,
         )
         removed.extend(names)
-        return fixed or text
+        repaired = fixed or text
+        reconciled, count_changes = reconcile_summary_with_source_numbers(
+            repaired,
+            title=str(item.title or ""),
+            source_url=str(item.source_url or ""),
+        )
+        if count_changes:
+            repaired = reconciled
+            removed.extend(count_changes)
+        return repaired
 
     extraction.tl_dr = _repair(extraction.tl_dr)
 

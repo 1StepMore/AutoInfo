@@ -622,6 +622,18 @@ class TestTruncatedTitleRepair:
             '"Com a preventiva, o Presidente perderia o controlo do tempo'
         )
 
+    def test_accented_title_matches_ascii_slug(self) -> None:
+        title = (
+            "João Souto: \u201cGosto do conceito de serendipity, estes \u2018aca..."
+        )
+        url = (
+            "https://observador.pt/programas/convidado-extra/"
+            "joao-souto-gosto-do-conceito-de-serendipity-estes-acasos-da-vida/"
+        )
+        assert repair_truncated_title(title, url) == (
+            "João Souto: \u201cGosto do conceito de serendipity, estes \u2018acasos da vida"
+        )
+
     def test_complete_title_is_untouched(self) -> None:
         title = "Com a preventiva, o Presidente perderia o controlo do tempo"
         assert repair_truncated_title(title, "https://example.org/x/") == title

@@ -2,6 +2,13 @@
 
 All notable changes to the AutoInfo project will be documented in this file.
 
+## [1.50.3](https://github.com/1StepMore/AutoInfo/compare/v1.50.2...v1.50.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **grounding:** accent-fold title/slug comparison in repair_truncated_title ([#1341](https://github.com/1StepMore/AutoInfo/issues/1341)) ([#1343](https://github.com/1StepMore/AutoInfo/issues/1343)) ([ede6e97](https://github.com/1StepMore/AutoInfo/commit/ede6e97a2df26e9c968c502021da7bcacfbaef85))
+
 ## [1.50.2](https://github.com/1StepMore/AutoInfo/compare/v1.50.1...v1.50.2) (2027-01-02)
 
 

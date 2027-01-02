@@ -260,9 +260,10 @@ def review_and_repair(
     if max_rounds <= 0:
         return current, []
 
+    from autoinfo.llm import agent_engine_enabled
     from autoinfo.output import _llm_key_available, call_with_fallback
 
-    if not _llm_key_available(llm_config):
+    if not agent_engine_enabled(llm_config) and not _llm_key_available(llm_config):
         return current, []
 
     skipped: list[str] = []

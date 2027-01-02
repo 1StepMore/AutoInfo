@@ -58,6 +58,14 @@ from typing import Any
 from autoinfo.mcp import server
 from autoinfo.mcp.validation import load_scenarios, run_scenario
 
+# #1338: the output content gate (review_pass / factual_review) is engine-aware
+# now — under the default `engine=agent` a keyless run raises AgentAnswerPending
+# (BYOM needs answers/plan).  This gate's contract is "keyless, no-network
+# scenarios run as-is", i.e. the legacy path where LLM-dependent review is
+# skipped.  Pin the legacy engine for the gate's in-process scenario runs so
+# they keep their portability signal (E4: old path still runs).
+os.environ.setdefault("AUTOINFO_LLM_ENGINE", "llm")
+
 # Known-red baseline: scenario name -> reason it still fails in the keyless,
 # networkless CI checkout.  Every entry is checked in both directions: an
 # unlisted non-pass fails the gate, and a listed scenario that PASSES fails the

@@ -1265,6 +1265,14 @@ def strip_meta_description(text: str) -> tuple[str, list[str]]:
     return " ".join(kept).strip(), removed
 
 
+def _accent_fold(token: str) -> str:
+    """Fold diacritics and case for slug/title comparison (#1341)."""
+    import unicodedata  # noqa: PLC0415
+
+    decomposed = unicodedata.normalize("NFKD", token)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower()
+
+
 def repair_truncated_title(title: str, source_url: str = "") -> str:
     """Restore a mid-word truncated title using the URL slug (#1255).
 
@@ -1272,6 +1280,7 @@ def repair_truncated_title(title: str, source_url: str = "") -> str:
     perderia-o-controlo-do-tempo/`` → ``"... controlo do tempo"``.  Fire only
     when the title ends with an ellipsis, the slug starts with the title's
     complete words, and missing slug words remain.  Otherwise unchanged.
+    Token comparison folds accents so ``joão`` matches slug ``joao`` (#1341).
     """
     raw = str(title or "").strip()
     if not raw or not source_url:
@@ -1293,9 +1302,11 @@ def repair_truncated_title(title: str, source_url: str = "") -> str:
     title_tokens = [t.lower() for t in re.findall(r"[^\W_]+", body, re.UNICODE)]
     if not title_tokens:
         return raw
-    # The last token is the partial word cut mid-way; compare complete tokens.
-    complete = title_tokens[:-1]
-    if not complete or slug_words[: len(complete)] != complete:
+    # The last token is the partial word cut mid-way; compare complete tokens
+    # after folding accents so accented titles match ASCII slugs (#1341).
+    complete = [_accent_fold(t) for t in title_tokens[:-1]]
+    folded_slug_words = [_accent_fold(w) for w in slug_words]
+    if not complete or folded_slug_words[: len(complete)] != complete:
         return raw
     missing = slug_words[len(complete) :]
     if not missing:
@@ -1307,7 +1318,8 @@ def repair_truncated_title(title: str, source_url: str = "") -> str:
     match = re.search(rf"[^\W_]*{re.escape(last_partial)}[^\W_]*$", cut, re.UNICODE)
     if match:
         cut = cut[: match.start()].rstrip()
-    separator = "" if cut.endswith(("-", "\u2014")) else " "
+    opener = cut[-1] if cut else ""
+    separator = "" if cut.endswith(("-", "\u2014")) or opener in "\u2018\u201c'\"([" else " "
     return f"{cut}{separator}{' '.join(missing)}".strip()
 
 

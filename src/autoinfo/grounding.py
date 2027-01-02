@@ -1335,8 +1335,14 @@ def _canonical_person_name(tokens: list[str]) -> bool:
     return True
 
 
+# A name token never swallows sentence punctuation: ``_WORD`` includes ``.``
+# for abbreviations, but a multi-letter token ending in ``.`` is a sentence
+# boundary, not part of the next name (``Irão. Especialistas`` was matched as
+# one two-token "person" and rewritten into a half-sentence concatenation).
+_NAME_WORD = r"\w&'\u2019-"
+_NAME_TOKEN = rf"[{_UPPER}](?:[{_NAME_WORD}]+|\.)"
 _PERSON_NAME_RE = re.compile(
-    rf"\b([{_UPPER}][{_WORD}]+(?:\s+[{_UPPER}][{_WORD}]+){{1,2}})\b"
+    rf"\b({_NAME_TOKEN}(?:\s+{_NAME_TOKEN}){{1,2}})\b"
 )
 
 
@@ -1372,7 +1378,7 @@ _ROLE_PREFIXES: frozenset[str] = frozenset(
 )
 
 _RUN_PERSON_RE = re.compile(
-    rf"\b([{_UPPER}][{_WORD}]+(?:\s+[{_UPPER}][{_WORD}]+){{0,5}})\b"
+    rf"\b({_NAME_TOKEN}(?:\s+{_NAME_TOKEN}){{0,5}})\b"
 )
 
 
@@ -1454,6 +1460,337 @@ def strip_ungrounded_person_names(
     out = re.sub(r"\s{2,}", " ", out)
     out = re.sub(r"\s+([,.;:!?])", r"\1", out)
     return out.strip(), removed
+
+
+# ---------------------------------------------------------------------------
+# Numeric consistency against the source headline (issue #1348)
+# ---------------------------------------------------------------------------
+#
+# An LLM summary stated "Dois indivíduos foram esfaqueados em Peniche" while
+# the source headline/slug said "três pessoas esfaqueadas em Peniche".  G7's
+# number check only asks "does this value appear somewhere in the source", and
+# "2 facas" in the body made "dois" look grounded.  The mismatch is at the
+# claim level: a count the summary attaches to the headline event disagrees
+# with the count the source headline attaches to the same event.
+#
+# The rule is language-generic (pt/en/es number words + digits), not tied to
+# any sample: when a summary number and a headline/slug number share event
+# context and no headline claim corroborates the summary value, rewrite the
+# summary token to the headline's value.  Deterministic, no LLM.
+
+_NUMBER_WORD_STYLE: dict[str, tuple[str, str]] = {}
+
+for _w in ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"):
+    _NUMBER_WORD_STYLE[_w] = ("en", "")
+for _w, _g in (
+    ("dois", "m"),
+    ("duas", "f"),
+    ("tres", "n"),
+    ("quatro", "n"),
+    ("cinco", "n"),
+    ("seis", "n"),
+    ("sete", "n"),
+    ("oito", "n"),
+    ("nove", "n"),
+    ("dez", "n"),
+):
+    _NUMBER_WORD_STYLE[_w] = ("pt", _g)
+for _w, _g in (
+    ("dos", "m"),
+    ("cuatro", "n"),
+    ("cinco", "n"),
+    ("seis", "n"),
+    ("siete", "n"),
+    ("ocho", "n"),
+    ("nueve", "n"),
+    ("diez", "n"),
+):
+    _NUMBER_WORD_STYLE[_w] = ("es", _g)
+
+_NUMBER_WORD_VALUES: dict[str, int] = {
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "dois": 2,
+    "duas": 2,
+    "tres": 3,
+    "quatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "sete": 7,
+    "oito": 8,
+    "nove": 9,
+    "dez": 10,
+    "dos": 2,
+    "cuatro": 4,
+    "siete": 7,
+    "ocho": 8,
+    "nueve": 9,
+    "diez": 10,
+}
+
+_PT_NUMBER_FORMS: dict[int, tuple[str, str]] = {
+    2: ("dois", "duas"),
+    3: ("três", "três"),
+    4: ("quatro", "quatro"),
+    5: ("cinco", "cinco"),
+    6: ("seis", "seis"),
+    7: ("sete", "sete"),
+    8: ("oito", "oito"),
+    9: ("nove", "nove"),
+    10: ("dez", "dez"),
+}
+_EN_NUMBER_FORMS: dict[int, str] = {
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+}
+_ES_NUMBER_FORMS: dict[int, str] = {
+    2: "dos",
+    3: "tres",
+    4: "cuatro",
+    5: "cinco",
+    6: "seis",
+    7: "siete",
+    8: "ocho",
+    9: "nueve",
+    10: "diez",
+}
+
+_NUMBER_WORD_FORMS = sorted(
+    set(_NUMBER_WORD_STYLE) | {"três"},
+    key=len,
+    reverse=True,
+)
+_NUMBER_TOKEN_RE = re.compile(
+    r"(?<![\w])(?:\d+(?:[.,]\d+)*|"
+    + "|".join(re.escape(form) for form in _NUMBER_WORD_FORMS)
+    + r")(?![\w])",
+    re.IGNORECASE,
+)
+
+_CONTEXT_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "and", "for", "from", "with", "that", "this", "these", "those",
+        "are", "was", "were", "been", "being", "have", "has", "had", "not",
+        "but", "its", "their", "they", "them", "his", "her", "she", "him",
+        "who", "whom", "which", "what", "when", "where", "why", "how", "also",
+        "after", "before", "during", "over", "under", "between", "into",
+        "about", "against", "among", "through", "than", "then", "there",
+        "o", "os", "as", "um", "uma", "uns", "umas", "de", "do", "da", "dos",
+        "das", "em", "no", "na", "nos", "nas", "por", "pelo", "pela", "pelos",
+        "pelas", "para", "com", "sem", "ou", "mas", "que", "se", "ao", "aos",
+        "foi", "foram", "ser", "estar", "está", "estão", "são", "era", "eram",
+        "tem", "tinha", "tinham", "como", "quando", "onde", "qual", "quais",
+        "este", "esta", "estes", "estas", "esse", "essa", "esses", "essas",
+        "isso", "isto", "aquele", "aquela", "mais", "menos", "muito", "muita",
+        "muitos", "muitas", "já", "não", "sim", "também", "após", "depois",
+        "antes", "durante", "entre", "sobre", "até", "desde", "contra",
+        "el", "la", "los", "las", "un", "una", "unos", "unas", "del", "en",
+        "con", "sin", "que", "fue", "fueron", "son", "eran", "como", "cuando",
+        "donde", "cual", "este", "esta", "estos", "estas", "ese", "esa",
+        "esos", "esas", "eso", "esto", "más", "menos", "muy", "también",
+        "tras", "después", "hasta",
+    }
+)
+
+
+def _parse_numeric_token(raw: str) -> float | None:
+    """Parse a digit run or a pt/en/es number word into a float value."""
+    token = str(raw or "").strip()
+    if not token:
+        return None
+    folded = _accent_fold(token.lower())
+    if folded in _NUMBER_WORD_VALUES:
+        return float(_NUMBER_WORD_VALUES[folded])
+    cleaned = token
+    if "," in cleaned and "." not in cleaned:
+        parts = cleaned.split(",")
+        if len(parts) == 2 and 1 <= len(parts[1]) <= 2:
+            cleaned = f"{parts[0]}.{parts[1]}"
+        else:
+            cleaned = cleaned.replace(",", "")
+    else:
+        cleaned = cleaned.replace(",", "")
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
+def _context_tokens(text: str) -> set[str]:
+    """Accent-folded content tokens around a count, with stopwords removed."""
+    tokens: set[str] = set()
+    for raw in re.findall(r"[^\W_]+", text.lower()):
+        folded = _accent_fold(raw)
+        if len(folded) < 3 or folded in _CONTEXT_STOPWORDS:
+            continue
+        if folded in _NUMBER_WORD_VALUES or folded.isdigit():
+            continue
+        tokens.add(folded)
+    return tokens
+
+
+def _claim_window(text: str, start: int, end: int, radius: int = 4) -> str:
+    """The few words around a number token, so neighbouring context decides."""
+    left = text[:start].rstrip()
+    right = text[end:].lstrip()
+    left_words = left.split()
+    right_words = right.split()
+    return " ".join([*left_words[-radius:], text[start:end], *right_words[:radius]])
+
+
+def _context_overlap(a: set[str], b: set[str]) -> bool:
+    """Two claims share event context (exact token or a 4+ char stem)."""
+    if not a or not b:
+        return False
+    if a & b:
+        return True
+    for x in a:
+        for y in b:
+            prefix = min(len(x), len(y), 5)
+            if prefix >= 4 and x[:prefix] == y[:prefix]:
+                return True
+    return False
+
+
+def _extract_count_claims(text: str) -> list[tuple[int, int, float, str, set[str]]]:
+    """Numeric claims in *text* as ``(start, end, value, raw, context)``."""
+    claims: list[tuple[int, int, float, str, set[str]]] = []
+    for match in _NUMBER_TOKEN_RE.finditer(text):
+        value = _parse_numeric_token(match.group(0))
+        if value is None:
+            continue
+        window = _claim_window(text, match.start(), match.end())
+        claims.append(
+            (match.start(), match.end(), value, match.group(0), _context_tokens(window))
+        )
+    return claims
+
+
+def _format_plain_number(value: float) -> str:
+    if value.is_integer():
+        return str(int(value))
+    return f"{value:g}"
+
+
+def _render_replacement(
+    original_raw: str,
+    target_value: float,
+    target_raw: str,
+    at_sentence_start: bool,
+) -> str:
+    """Render the headline value in the style/language of the summary token."""
+    if original_raw[:1].isdigit():
+        replacement = _format_plain_number(target_value)
+    else:
+        style = _NUMBER_WORD_STYLE.get(_accent_fold(original_raw.lower()))
+        if not style or not target_value.is_integer():
+            replacement = target_raw
+        else:
+            lang, gender = style
+            value_int = int(target_value)
+            if lang == "en":
+                replacement = _EN_NUMBER_FORMS.get(value_int, target_raw)
+            elif lang == "es":
+                replacement = _ES_NUMBER_FORMS.get(value_int, target_raw)
+            else:
+                forms = _PT_NUMBER_FORMS.get(value_int)
+                if not forms:
+                    replacement = target_raw
+                else:
+                    replacement = forms[1] if gender == "f" else forms[0]
+    if (original_raw[:1].isupper() or at_sentence_start) and replacement:
+        replacement = replacement[:1].upper() + replacement[1:]
+    return replacement
+
+
+def _headline_text(title: str, source_url: str) -> str:
+    """The source headline plus the URL slug's last path segment."""
+    parts = [str(title or "").strip()]
+    url = str(source_url or "").strip()
+    if url:
+        from urllib.parse import unquote, urlsplit  # noqa: PLC0415
+
+        path = urlsplit(url).path.strip("/")
+        if "/" in path:
+            path = path.rsplit("/", 1)[-1]
+        slug = unquote(path).replace("-", " ").replace("_", " ").strip()
+        if slug:
+            parts.append(slug)
+    return " ".join(part for part in parts if part)
+
+
+def _starts_sentence(text: str, pos: int) -> bool:
+    prefix = text[:pos].rstrip()
+    return not prefix or prefix[-1] in ".!?\n"
+
+
+def reconcile_summary_with_source_numbers(
+    text: str,
+    *,
+    title: str = "",
+    source_url: str = "",
+) -> tuple[str, list[str]]:
+    """Reconcile a summary count that contradicts the source headline (#1348).
+
+    A summary count is only rewritten when (a) a headline/slug count shares
+    event context with it, (b) no headline count with that context corroborates
+    the summary value, and (c) every conflicting headline count agrees on one
+    value.  Anything ambiguous is left untouched — a missed repair is harmless,
+    a wrong edit is not.
+
+    Returns ``(repaired_text, changes)`` where *changes* records ``old=>new``.
+    """
+    if not text.strip():
+        return text, []
+    headline = _headline_text(title, source_url)
+    if not headline:
+        return text, []
+    headline_claims = _extract_count_claims(headline)
+    if not headline_claims:
+        return text, []
+    changes: list[str] = []
+    edits: list[tuple[int, int, str]] = []
+    for start, end, value, raw, context in _extract_count_claims(text):
+        related = [
+            claim
+            for claim in headline_claims
+            if _context_overlap(context, claim[4])
+        ]
+        if not related:
+            continue
+        if any(abs(claim[2] - value) < 1e-9 for claim in related):
+            continue
+        target_values = {round(claim[2], 6) for claim in related}
+        if len(target_values) != 1:
+            continue
+        target = related[0]
+        replacement = _render_replacement(
+            raw, target[2], target[3], _starts_sentence(text, start)
+        )
+        if not replacement or replacement == raw:
+            continue
+        edits.append((start, end, replacement))
+        changes.append(f"{raw}=>{replacement}")
+    if not edits:
+        return text, []
+    repaired = text
+    for start, end, replacement in reversed(edits):
+        repaired = repaired[:start] + replacement + repaired[end:]
+    return repaired, changes
 
 
 def strip_entity_attribution_residuals(

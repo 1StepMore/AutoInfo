@@ -49,11 +49,24 @@ _RETRY_MAX_DETAIL_ENTRIES = 12
 _RETRY_MAX_ENTRY_SUMMARY_CHARS = 80
 
 
+# Issue #1347: entries carry up to 300 chars of summary on the primary path so
+# the model can cite detailed results instead of apologising that they are "not
+# stated in the provided summaries".  The capped detail budget keeps the total
+# prompt bounded; the condensed retry trims further to stay inside the
+# endpoint's proven-safe size (≤8000 chars).
+_PRIMARY_MAX_ENTRY_SUMMARY_CHARS = 300
+
+
+_PRIMARY_DETAIL_CHAR_BUDGET = 6000
+
+
 # Issue #1248: the attribution-fidelity constraint rides the report prompt too,
 # so the condensed retry budget is trimmed by ~600 chars to keep the retry
 # prompt inside the endpoint's proven-safe size (≤8000 chars).  Issue #1330
-# adds the complete-sentence constraint, so the budget is trimmed further.
-_RETRY_DETAIL_CHAR_BUDGET = 2500
+# adds the complete-sentence constraint, and issue #1347 adds the
+# no-input-reference / no-restated-implication constraints, so the budget is
+# trimmed further.
+_RETRY_DETAIL_CHAR_BUDGET = 2150
 
 
 _RETRY_MAX_ATTEMPTS = 4
@@ -133,7 +146,7 @@ def _build_report_entries_detail(
     entries: list[dict[str, Any]],
     groupings: list[dict[str, Any]],
     max_detail_entries: int = 40,
-    max_entry_summary_chars: int = 120,
+    max_entry_summary_chars: int = _PRIMARY_MAX_ENTRY_SUMMARY_CHARS,
     detail_char_budget: int | None = None,
     rmb_usd_rate: float | None = None,
 ) -> str:
@@ -219,7 +232,10 @@ def _build_report_synthesis_prompt(
         f"Themes and entries:\n{entries_detail}\n\n"
         "Return plain Markdown with this exact structure:\n\n"
         "## Executive Summary\n"
-        "<2-3 paragraphs>\n\n"
+        "<2-3 paragraphs>\n"
+        "Never refer to the summaries, the provided entries, or the input "
+        "itself — write for the reader. In the Executive Summary, do not "
+        "enumerate entries that are not among your Key Findings.\n\n"
         "## Key Findings\n"
         "- <finding 1>\n"
         "- <finding 2>\n\n"
@@ -416,7 +432,11 @@ def _generate_executive_summary(
             "recommendations": fallback["recommendations"],
         }
 
-    entries_detail = _build_report_entries_detail(entries, groupings)
+    entries_detail = _build_report_entries_detail(
+        entries,
+        groupings,
+        detail_char_budget=_PRIMARY_DETAIL_CHAR_BUDGET,
+    )
     prompt = _build_report_synthesis_prompt(
         entries_detail,
         custom_instructions=custom_instructions,
